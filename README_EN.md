@@ -3,12 +3,16 @@
 [简体中文](README.md) | [English](README_EN.md)
 
 [![CI](https://github.com/sindinyellow/sealo/actions/workflows/ci.yml/badge.svg)](https://github.com/sindinyellow/sealo/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-sealo.sindir.org-2563EB?style=flat)](https://sealo.sindir.org/cloud)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Go Version](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go)](go.mod)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](web/package.json)
 
 > **Positioning**: A **100% open-source (MIT), self-hosted, seat-unlimited & channel-unlimited WhatsApp Anti-Poaching AI-SCRM** built for cross-border trade and global sales teams.  
 > **Core Mission**: *Seal the Deal, Seal Your Assets.* — Protect customer ownership, prevent off-platform payment diversion, and reduce account ban risks.
+
+> ☁️ **Live Online Demo (No Setup Required)**: [https://sealo.sindir.org/cloud](https://sealo.sindir.org/cloud)  
+> Click **Instant Trial** or create an account to spin up your own physically isolated Sealo instance and database. Try QR login directly or enable **Sandbox Simulation** in System Settings for a zero-phone walkthrough.
 
 ---
 

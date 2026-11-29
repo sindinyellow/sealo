@@ -3,12 +3,16 @@
 [简体中文](README.md) | [English](README_EN.md)
 
 [![CI](https://github.com/sindinyellow/sealo/actions/workflows/ci.yml/badge.svg)](https://github.com/sindinyellow/sealo/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-sealo.sindir.org-2563EB?style=flat)](https://sealo.sindir.org/cloud)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Go Version](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go)](go.mod)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](web/package.json)
 
 > **定位**：专为出海企业与外贸团队打造的 **100% 完全开源（MIT 协议）、不限坐席与账号规模、可私有化部署的 WhatsApp 防飞单 AI-SCRM 系统**。  
 > **核心理念**：*Seal the Deal, Seal Your Assets.*（帮外贸团队锁死订单转化、锁住客户资产、降低私单飞单与封号风险）
+
+> ☁️ **在线体验（免部署）**：[https://sealo.sindir.org/cloud](https://sealo.sindir.org/cloud)  
+> 支持「免注册，直接体验」与自定义账号注册，每租户自动分配独立进程与物理隔离数据库，进入工作台后可直接扫码或在「系统设置 → 沙盘演练模式」零手机号体验完整防飞单流程。
 
 > 💡 **两大黄金防飞单落地模式（通吃大单 B2B 与高频海外零售）**：
 > 1. **模式一（B2B / 定制大单推荐）：「公司主号锁源头 + 员工私号强绑跟进 + 实时防飞单审计」**  
