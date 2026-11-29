@@ -6,7 +6,7 @@ Thank you for your interest in contributing to **Sealo**!
 
 ### Prerequisites
 - **Go** `1.26+`
-- **Node.js** `18+` (recommended `20+`) and **pnpm**
+- **Node.js** `22+` and **pnpm** (`11+`)
 
 ### Local Workflow
 1. Fork and clone the repository:

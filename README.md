@@ -68,7 +68,7 @@ docker compose --profile postgres up -d --build
 
 #### 环境要求
 * Go `1.26+`
-* Node.js `18+`（推荐 `20+`）& `pnpm`
+* Node.js `22+` & `pnpm` (`11+`)
 
 #### Linux / macOS
 ```bash

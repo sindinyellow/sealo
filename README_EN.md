@@ -61,7 +61,7 @@ docker compose --profile postgres up -d --build
 
 ### Option B: Build Single Binary from Source
 
-**Prerequisites**: Go `1.26+`, Node.js `18+` (recommended `20+`), and `pnpm`.
+**Prerequisites**: Go `1.26+`, Node.js `22+`, and `pnpm` (`11+`).
 
 ```bash
 # Linux / macOS

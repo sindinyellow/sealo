@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: Build Frontend SPA
-FROM node:20-alpine AS web-builder
+FROM node:22-alpine AS web-builder
 WORKDIR /app/web
-RUN corepack enable && corepack prepare pnpm@latest --activate
-COPY web/package.json web/pnpm-lock.yaml ./
+RUN npm install -g pnpm@11
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build && touch dist/.keep
