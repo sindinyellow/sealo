@@ -1,0 +1,44 @@
+services:
+  sealo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sealo
+    restart: unless-stopped
+    ports:
+      - "${SEALO_BIND_IP:-0.0.0.0}:${SEALO_PORT:-8080}:8080"
+    environment:
+      TZ: ${TZ:-UTC}
+      SEALO_HTTP_ADDR: ${SEALO_HTTP_ADDR:-:8080}
+      SEALO_DATA_DIR: /app/data
+      SEALO_DB_DRIVER: ${SEALO_DB_DRIVER:-sqlite}
+      SEALO_DB_DSN: ${SEALO_DB_DSN:-/app/data/sealo.db}
+      SEALO_WA_STORE_DSN: ${SEALO_WA_STORE_DSN:-/app/data/wa_store.db}
+      SEALO_JWT_SECRET: ${SEALO_JWT_SECRET:-}
+      SEALO_ALLOWED_ORIGINS: ${SEALO_ALLOWED_ORIGINS:-}
+      SEALO_NO_BROWSER: "1"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: sealo-postgres
+    profiles: ["postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sealo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sealo_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-sealo}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sealo}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

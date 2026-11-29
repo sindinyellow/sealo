@@ -1,0 +1,35 @@
+# Runtime data & local databases
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Binaries & test outputs
+/bin/
+dist/
+*.exe
+*.out
+coverage.txt
+/sealo
+
+# Local secrets & environment files
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+config.local.yaml
+
+# Frontend dependencies & build artifacts
+/web/node_modules/
+/web/dist/*
+!/web/dist/.keep
+*.tsbuildinfo
+
+# OS & Editor metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

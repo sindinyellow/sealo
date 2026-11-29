@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Modern Flagship SaaS Palette (Attio / Intercom / Feishu Desktop) */
+    --background: 216 28% 96.5%;      /* #F3F5F9 App Frame */
+    --foreground: 222 47% 11%;        /* #0F172A Crisp Slate Ink */
+    --card: 0 0% 100%;                /* #FFFFFF Pure Surface */
+    --card-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;           /* #2563EB Flagship Royal Blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 96%;         /* #F1F5F9 Soft Secondary */
+    --secondary-foreground: 222 47% 11%;
+    --muted: 214 32% 96%;
+    --muted-foreground: 215 16% 47%;  /* #64748B Balanced Secondary */
+    --accent: 214 95% 96%;            /* #EFF6FF Blue Tint */
+    --accent-foreground: 221 83% 45%;
+    --border: 214 27% 90%;            /* #E2E8F0 Crisp Hairline */
+    --input: 214 24% 86%;             /* #CBD5E1 Tactile Field Border */
+    --ring: 221 83% 53%;
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 224 36% 7%;         /* #0B0F19 Deep Obsidian Frame */
+    --foreground: 210 40% 96%;        /* #F1F5F9 Crisp Light */
+    --card: 222 32% 10.5%;            /* #121826 Elevated Dark Surface */
+    --card-foreground: 210 40% 96%;
+    --primary: 217 91% 60%;           /* #3B82F6 Luminous Blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 26% 15%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 220 26% 15%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 213 94% 68%;
+    --border: 218 25% 18%;            /* #222B3C Dark Hairline */
+    --input: 218 25% 22%;
+    --ring: 217 91% 60%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'HarmonyOS Sans SC',
+      'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Attio / Intercom Double-Layer Tactile Surface */
+  .ui-card {
+    @apply bg-white dark:bg-[#121826] rounded-xl border border-[#E2E8F0]/90 dark:border-[#222B3C];
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+  }
+
+  .ui-card-hover {
+    @apply ui-card transition-all duration-150 hover:border-[#CBD5E1] dark:hover:border-[#334155];
+  }
+  .ui-card-hover:hover {
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 10px 24px -6px rgba(15, 23, 42, 0.07);
+  }
+
+  .ui-float {
+    @apply bg-white dark:bg-[#151C2C] rounded-2xl border border-[#E2E8F0] dark:border-[#283347];
+    box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+  }
+
+  .ui-input {
+    @apply h-10 px-3.5 text-[13.5px] rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#0D121D] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] transition-all duration-150;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+  }
+
+  .ui-input:hover {
+    @apply border-[#94A3B8] dark:border-[#3B4963];
+  }
+
+  .ui-input:focus {
+    @apply outline-none border-[#2563EB] dark:border-[#3B82F6] ring-[3px] ring-[#2563EB]/15 dark:ring-[#3B82F6]/20;
+  }
+
+  .ui-btn-primary {
+    @apply h-9 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(37, 99, 235, 0.25);
+  }
+
+  .ui-btn-secondary {
+    @apply h-9 px-3.5 rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#161E2E] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B] text-[#1E293B] dark:text-[#E2E8F0] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-toast {
+  animation: toastIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-toast-out {
+  animation: toastOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.animate-modal {
+  animation: modalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-toast,
+  .animate-toast-out,
+  .animate-modal {
+    animation: none;
+  }
+}
+
+/* Sleek high-DPI scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
