@@ -84,6 +84,13 @@ Run tests and checks:
 make lint
 make test
 ```
+```powershell
+$env:GOARCH = "amd64"; $env:CGO_ENABLED = "0"
+go vet ./...
+go test -count=1 ./...
+pnpm --dir web exec tsc --noEmit
+node web/tests/run_ui_tests.mjs
+```
 
 ### Option C: 30-Second Zero-Phone Sandbox Demo
 

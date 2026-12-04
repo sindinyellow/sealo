@@ -163,8 +163,10 @@ export interface AIPendingDraft {
   target_lang: string;
   chinese_draft: string;
   final_text: string;
-  status: 'pending' | 'sent' | 'cancelled' | 'expired';
+  status: 'pending' | 'sending' | 'sent' | 'cancelled' | 'expired' | 'failed' | 'delivery_unknown';
   sent_message_id?: number;
+  sending_started_at?: string;
+  delivery_error?: string;
   expires_at: string;
   created_at: string;
   updated_at: string;
@@ -268,6 +270,7 @@ export interface ContactItem {
   last_msg_preview: string;
   last_msg_direction?: 'in' | 'out' | string;
   last_msg_at?: string;
+  last_msg_sent_at?: string;
   unreplied_minutes?: number;
   last_channel_mode?: 'shared_main' | 'bound_private' | string;
   last_channel_type?: ChannelType | string;

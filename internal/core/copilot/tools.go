@@ -616,10 +616,15 @@ func (rt *toolRuntime) handlePrepareOrSendReply(ctx context.Context, raw json.Ra
 		}), nil
 	}
 
-	// Expire older pending drafts for this user+session before storing the new draft
-	_ = rt.svc.db.Model(&model.AIPendingDraft{}).
+	// Expire older pending drafts for this user+session before storing the new draft (leaving sending drafts untouched)
+	if err := rt.svc.db.Model(&model.AIPendingDraft{}).
 		Where("session_key = ? AND user_id = ? AND status = ?", rt.sessionKey, rt.user.ID, model.DraftStatusPending).
-		Update("status", model.DraftStatusExpired).Error
+		Updates(map[string]any{
+			"status":     model.DraftStatusExpired,
+			"updated_at": time.Now(),
+		}).Error; err != nil {
+		return toJSONString(map[string]any{"error": "更新历史待确认草稿状态失败"}), nil
+	}
 
 	draft := model.AIPendingDraft{
 		SessionKey:   rt.sessionKey,

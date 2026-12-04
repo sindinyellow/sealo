@@ -189,7 +189,10 @@ func (s *Server) handleUpdateKnowledgeCategory(c *gin.Context) {
 			return err
 		}
 		if newName != oldName {
-			if err := tx.Model(&model.KnowledgeItem{}).Where("category = ?", oldName).Update("category", newName).Error; err != nil {
+			if err := tx.Model(&model.KnowledgeItem{}).Where("category = ?", oldName).Updates(map[string]any{
+				"category": newName,
+				"version":  gorm.Expr("COALESCE(version, 0) + 1"),
+			}).Error; err != nil {
 				return err
 			}
 		}
@@ -224,7 +227,10 @@ func (s *Server) handleDeleteKnowledgeCategory(c *gin.Context) {
 
 	var movedCount int64
 	if err := s.db.Transaction(func(tx *gorm.DB) error {
-		res := tx.Model(&model.KnowledgeItem{}).Where("category = ?", cat.Name).Update("category", "默认分类")
+		res := tx.Model(&model.KnowledgeItem{}).Where("category = ?", cat.Name).Updates(map[string]any{
+			"category": "默认分类",
+			"version":  gorm.Expr("COALESCE(version, 0) + 1"),
+		})
 		if res.Error != nil {
 			return res.Error
 		}
@@ -401,6 +407,7 @@ func (s *Server) handleToggleKnowledgeItem(c *gin.Context) {
 	}
 	if err := s.db.Model(&item).Updates(map[string]any{
 		"enabled":    *req.Enabled,
+		"version":    gorm.Expr("COALESCE(version, 0) + 1"),
 		"updated_at": time.Now(),
 	}).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "状态更新失败"})

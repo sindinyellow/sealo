@@ -270,6 +270,7 @@ func (s *Server) handleReceiveWABAWebhook(c *gin.Context) {
 						_, _ = s.pipeline.HandleInboundReaction(inbox.InboundReactionInput{
 							ChannelID:     ch.ID,
 							TargetWAMsgID: strings.TrimSpace(m.Reaction.MessageID),
+							ChatJID:       pnJID,
 							ActorKey:      "customer",
 							ActorName:     actorName,
 							FromMe:        false,

@@ -31,6 +31,9 @@ type SendReactionRequest struct {
 type InboundReactionInput struct {
 	ChannelID     uint
 	TargetWAMsgID string
+	GroupJID      string
+	ChatJID       string
+	AltJID        string
 	ActorKey      string
 	ActorName     string
 	FromMe        bool
@@ -323,16 +326,15 @@ func (p *Pipeline) HandleInboundReaction(in InboundReactionInput) (*model.Messag
 		return nil, errors.New("missing target wa_msg_id")
 	}
 
-	var msg model.Message
-	if err := p.db.Where("channel_id = ? AND wa_msg_id = ?", in.ChannelID, targetID).Limit(1).Find(&msg).Error; err != nil || msg.ID == 0 {
-		if err2 := p.db.Joins("JOIN contacts c ON c.id = messages.contact_id").
-			Where("c.is_group = ? AND messages.wa_msg_id = ?", true, targetID).
-			Order("messages.id desc").
-			Limit(1).
-			Find(&msg).Error; err2 != nil || msg.ID == 0 {
-			return nil, nil
-		}
+	found, findErr := p.findScopedTargetMessage(in.ChannelID, targetID, ChatScope{
+		GroupJID: in.GroupJID,
+		ChatJID:  in.ChatJID,
+		AltJID:   in.AltJID,
+	})
+	if findErr != nil || found == nil || found.ID == 0 {
+		return nil, nil
 	}
+	msg := *found
 
 	ts := in.Timestamp.Unix()
 	if in.Timestamp.IsZero() {

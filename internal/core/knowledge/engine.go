@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -70,6 +71,7 @@ type indexedChunk struct {
 
 type cachedIndex struct {
 	items       map[uint]model.KnowledgeItem
+	hitCounts   map[uint]*atomic.Int64
 	chunks      []indexedChunk
 	idf         map[string]float64
 	avgBodyLen  float64
@@ -78,16 +80,21 @@ type cachedIndex struct {
 }
 
 var (
-	indexCacheMu sync.RWMutex
-	indexCaches  = make(map[*gorm.DB]*cachedIndex)
+	indexCacheMu   sync.RWMutex
+	indexCaches    = make(map[*gorm.DB]*cachedIndex)
+	indexCacheGens = make(map[*gorm.DB]uint64)
+
+	testBeforeCacheCommit func()
 )
 
-// InvalidateCache removes the cached in-memory index for db so subsequent searches reload fresh chunks.
+// InvalidateCache removes the cached in-memory index for db and advances its generation
+// so any concurrent in-flight loadOrBuildIndex cannot repopulate a stale snapshot.
 func InvalidateCache(db *gorm.DB) {
 	if db == nil {
 		return
 	}
 	indexCacheMu.Lock()
+	indexCacheGens[db]++
 	delete(indexCaches, db)
 	indexCacheMu.Unlock()
 }
@@ -247,11 +254,12 @@ func SaveItemWithChunks(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, 
 
 	err := db.Transaction(func(tx *gorm.DB) error {
 		if item.ID == 0 {
+			item.Version = 1
 			if err := tx.Create(&item).Error; err != nil {
 				return err
 			}
 		} else {
-			if err := tx.Model(&model.KnowledgeItem{}).Where("id = ?", item.ID).Updates(map[string]any{
+			res := tx.Model(&model.KnowledgeItem{}).Where("id = ?", item.ID).Updates(map[string]any{
 				"item_type":          item.ItemType,
 				"category":           item.Category,
 				"title":              item.Title,
@@ -264,10 +272,15 @@ func SaveItemWithChunks(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, 
 				"embed_status":       item.EmbedStatus,
 				"embed_model":        item.EmbedModel,
 				"embed_error":        item.EmbedError,
+				"version":            gorm.Expr("COALESCE(version, 0) + 1"),
 				"updated_by_user_id": item.UpdatedByUserID,
 				"updated_at":         now,
-			}).Error; err != nil {
-				return err
+			})
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected == 0 {
+				return gorm.ErrRecordNotFound
 			}
 			if err := tx.Where("item_id = ?", item.ID).Delete(&model.KnowledgeChunk{}).Error; err != nil {
 				return err
@@ -303,22 +316,23 @@ func SaveItemWithChunks(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, 
 }
 
 // ReindexSingleItem recomputes chunks and embedding vectors for a single KnowledgeItem.
+// All state & chunk mutations verify an item snapshot CAS so concurrent edits, disables, or deletions are never overwritten.
 func ReindexSingleItem(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, itemID uint) error {
 	if db == nil || itemID == 0 {
 		return errors.New("invalid item")
 	}
-	var item model.KnowledgeItem
-	if err := db.First(&item, itemID).Error; err != nil {
+	var snap model.KnowledgeItem
+	if err := db.First(&snap, itemID).Error; err != nil {
 		return err
 	}
-	if !item.Enabled {
+	if !snap.Enabled {
 		return nil
 	}
 	if !embedCfg.IsActive() {
 		return errors.New("向量模型未启用")
 	}
 
-	drafts := BuildItemChunks(item)
+	drafts := BuildItemChunks(snap)
 	texts := make([]string, len(drafts))
 	for i, d := range drafts {
 		texts[i] = d.Text
@@ -329,26 +343,54 @@ func ReindexSingleItem(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, i
 		return ctx.Err()
 	}
 
+	applyCASWhere := func(q *gorm.DB) *gorm.DB {
+		return q.Where(
+			"id = ? AND enabled = ? AND COALESCE(version, 0) = ?",
+			snap.ID, true, snap.Version,
+		)
+	}
+
 	now := time.Now()
 	if embedErr != nil {
-		_ = db.Model(&model.KnowledgeItem{}).Where("id = ?", item.ID).Updates(map[string]any{
+		res := applyCASWhere(db.Model(&model.KnowledgeItem{})).Updates(map[string]any{
 			"embed_status": model.KnowledgeEmbedFailed,
 			"embed_model":  strings.TrimSpace(embedCfg.Model),
 			"embed_error":  truncateKnowledgeErr(embedErr.Error(), 240),
+			"version":      gorm.Expr("COALESCE(version, 0) + 1"),
 			"updated_at":   now,
-		}).Error
-		InvalidateCache(db)
+		})
+		if res.Error == nil && res.RowsAffected > 0 {
+			InvalidateCache(db)
+		}
 		return embedErr
 	}
 
 	modelName := strings.TrimSpace(embedCfg.Model)
+	applied := false
 	err := db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("item_id = ?", item.ID).Delete(&model.KnowledgeChunk{}).Error; err != nil {
+		// Claim and verify the CAS row FIRST inside the write transaction before touching KnowledgeChunk rows.
+		res := applyCASWhere(tx.Model(&model.KnowledgeItem{})).Updates(map[string]any{
+			"chunk_count":  len(drafts),
+			"embed_status": model.KnowledgeEmbedReady,
+			"embed_model":  modelName,
+			"embed_error":  "",
+			"version":      gorm.Expr("COALESCE(version, 0) + 1"),
+			"updated_at":   now,
+		})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return nil
+		}
+		applied = true
+
+		if err := tx.Where("item_id = ?", snap.ID).Delete(&model.KnowledgeChunk{}).Error; err != nil {
 			return err
 		}
 		for i, d := range drafts {
 			row := model.KnowledgeChunk{
-				ItemID:        item.ID,
+				ItemID:        snap.ID,
 				ChunkIndex:    d.Index,
 				ChunkText:     d.Text,
 				TokenEstimate: d.TokenEstimate,
@@ -364,15 +406,9 @@ func ReindexSingleItem(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, i
 				return err
 			}
 		}
-		return tx.Model(&model.KnowledgeItem{}).Where("id = ?", item.ID).Updates(map[string]any{
-			"chunk_count":  len(drafts),
-			"embed_status": model.KnowledgeEmbedReady,
-			"embed_model":  modelName,
-			"embed_error":  "",
-			"updated_at":   now,
-		}).Error
+		return nil
 	})
-	if err == nil {
+	if err == nil && applied {
 		InvalidateCache(db)
 	}
 	return err
@@ -531,8 +567,13 @@ func Search(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, req SearchRe
 		if results[i].FinalScore != results[j].FinalScore {
 			return results[i].FinalScore > results[j].FinalScore
 		}
-		hi := idx.items[results[i].ItemID].HitCount
-		hj := idx.items[results[j].ItemID].HitCount
+		var hi, hj int64
+		if c := idx.hitCounts[results[i].ItemID]; c != nil {
+			hi = c.Load()
+		}
+		if c := idx.hitCounts[results[j].ItemID]; c != nil {
+			hj = c.Load()
+		}
 		if hi != hj {
 			return hi > hj
 		}
@@ -550,22 +591,21 @@ func Search(ctx context.Context, db *gorm.DB, embedCfg EmbedConfig, req SearchRe
 		now := time.Now()
 		_ = db.Model(&model.KnowledgeItem{}).
 			Where("id IN ?", hitIDs).
-			Updates(map[string]any{
+			UpdateColumns(map[string]any{
 				"hit_count":   gorm.Expr("hit_count + 1"),
 				"last_hit_at": now,
 			}).Error
 
-		indexCacheMu.Lock()
-		if cur, ok := indexCaches[db]; ok {
+		indexCacheMu.RLock()
+		cur := indexCaches[db]
+		indexCacheMu.RUnlock()
+		if cur != nil {
 			for _, id := range hitIDs {
-				if it, exists := cur.items[id]; exists {
-					it.HitCount++
-					it.LastHitAt = &now
-					cur.items[id] = it
+				if ctr := cur.hitCounts[id]; ctr != nil {
+					ctr.Add(1)
 				}
 			}
 		}
-		indexCacheMu.Unlock()
 	}
 
 	return results, retrievalMode, nil
@@ -607,6 +647,7 @@ func loadOrBuildIndex(db *gorm.DB) (*cachedIndex, error) {
 		indexCacheMu.RUnlock()
 		return cur, nil
 	}
+	startGen := indexCacheGens[db]
 	indexCacheMu.RUnlock()
 
 	var items []model.KnowledgeItem
@@ -614,9 +655,13 @@ func loadOrBuildIndex(db *gorm.DB) (*cachedIndex, error) {
 		return nil, err
 	}
 	itemMap := make(map[uint]model.KnowledgeItem, len(items))
+	hitCounts := make(map[uint]*atomic.Int64, len(items))
 	itemIDs := make([]uint, 0, len(items))
 	for _, it := range items {
 		itemMap[it.ID] = it
+		ctr := &atomic.Int64{}
+		ctr.Store(it.HitCount)
+		hitCounts[it.ID] = ctr
 		itemIDs = append(itemIDs, it.ID)
 	}
 
@@ -696,6 +741,7 @@ func loadOrBuildIndex(db *gorm.DB) (*cachedIndex, error) {
 
 	built := &cachedIndex{
 		items:       itemMap,
+		hitCounts:   hitCounts,
 		chunks:      indexed,
 		idf:         idf,
 		avgBodyLen:  avgLen,
@@ -703,8 +749,14 @@ func loadOrBuildIndex(db *gorm.DB) (*cachedIndex, error) {
 		queryVecCap: 128,
 	}
 
+	if testBeforeCacheCommit != nil {
+		testBeforeCacheCommit()
+	}
+
 	indexCacheMu.Lock()
-	indexCaches[db] = built
+	if indexCacheGens[db] == startGen {
+		indexCaches[db] = built
+	}
 	indexCacheMu.Unlock()
 
 	return built, nil
@@ -979,7 +1031,7 @@ func (c *IndexCoordinator) findPendingItemIDs(modelName string, forceAll bool) (
 	var items []model.KnowledgeItem
 	q := c.db.Select("id").Where("enabled = ?", true)
 	if !forceAll {
-		q = q.Where("(embed_status IN ? OR embed_model != ?)", []string{
+		q = q.Where("(embed_status IN ? OR COALESCE(embed_model, '') != ?)", []string{
 			model.KnowledgeEmbedNone,
 			model.KnowledgeEmbedPending,
 			model.KnowledgeEmbedFailed,

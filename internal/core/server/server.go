@@ -284,6 +284,7 @@ func (s *Server) Router() *gin.Engine {
 			authed.POST("/copilot/chat", s.handleCopilotChat)
 			authed.POST("/copilot/drafts/:id/confirm", s.handleCopilotConfirmDraft)
 			authed.POST("/copilot/drafts/:id/cancel", s.handleCopilotCancelDraft)
+			authed.POST("/copilot/drafts/:id/reconcile", s.handleCopilotReconcileDraft)
 			authed.DELETE("/copilot/messages", s.handleCopilotClearMessages)
 
 			admin := authed.Group("")

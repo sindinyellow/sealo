@@ -64,6 +64,10 @@ func FormatShortTimestamp(t time.Time) string {
 // BuildMessageNewPayloads constructs Admin (unmasked) and Agent (masked, omitting blocked/revoked) WS payloads.
 func BuildMessageNewPayloads(db *gorm.DB, ch model.WAChannel, contact model.Contact, msg model.Message, preview string, senderName string) (map[string]any, map[string]any) {
 	lastMsgAt := FormatShortTimestamp(msg.SentAt)
+	lastMsgSentAt := ""
+	if !msg.SentAt.IsZero() {
+		lastMsgSentAt = msg.SentAt.Format(time.RFC3339Nano)
+	}
 	adminItem := TimelineMessagePayload{
 		Message:     msg,
 		ChannelName: ch.Name,
@@ -85,6 +89,7 @@ func BuildMessageNewPayloads(db *gorm.DB, ch model.WAChannel, contact model.Cont
 		"ai_takeover":      contact.AITakeover,
 		"last_msg_preview": preview,
 		"last_msg_at":      lastMsgAt,
+		"last_msg_sent_at": lastMsgSentAt,
 		"sender_name":      senderName,
 		"message":          adminItem,
 	}
@@ -122,6 +127,7 @@ func BuildMessageNewPayloads(db *gorm.DB, ch model.WAChannel, contact model.Cont
 		"ai_takeover":      contact.AITakeover,
 		"last_msg_preview": agentPreview,
 		"last_msg_at":      lastMsgAt,
+		"last_msg_sent_at": lastMsgSentAt,
 		"sender_name":      senderName,
 		"message":          agentItem,
 	}
@@ -136,11 +142,12 @@ type Pipeline struct {
 	transport    TextTransport
 	sandboxCheck func() bool
 
-	mu     sync.Mutex
-	timers map[string]*time.Timer
-	closed bool
-	stopCh chan struct{}
-	wg     sync.WaitGroup
+	mu            sync.Mutex
+	convSummaryMu sync.Mutex
+	timers        map[string]*time.Timer
+	closed        bool
+	stopCh        chan struct{}
+	wg            sync.WaitGroup
 }
 
 func NewPipeline(db *gorm.DB, hub *ws.Hub) *Pipeline {
@@ -321,16 +328,119 @@ func (p *Pipeline) IngestHistoryMessage(in IngestMsgInput) (*model.Message, *mod
 	return p.ingestMessage(in)
 }
 
+type wsMsgOrderKey struct {
+	hub   *ws.Hub
+	msgID uint
+}
+
+type liveMsgPublishEntry struct {
+	done chan struct{}
+	once sync.Once
+}
+
+func (e *liveMsgPublishEntry) finish() {
+	e.once.Do(func() {
+		close(e.done)
+	})
+}
+
+var (
+	wsCreateOrderMu sync.Mutex
+	wsCreatePending = make(map[wsMsgOrderKey]*liveMsgPublishEntry)
+)
+
+func registerLiveMsgPublish(hub *ws.Hub, msgID uint) func() {
+	if hub == nil || msgID == 0 {
+		return func() {}
+	}
+	key := wsMsgOrderKey{hub: hub, msgID: msgID}
+	entry := &liveMsgPublishEntry{done: make(chan struct{})}
+
+	wsCreateOrderMu.Lock()
+	prev := wsCreatePending[key]
+	wsCreatePending[key] = entry
+	wsCreateOrderMu.Unlock()
+
+	if prev != nil {
+		prev.finish()
+	}
+
+	return func() {
+		wsCreateOrderMu.Lock()
+		if cur, ok := wsCreatePending[key]; ok && cur == entry {
+			delete(wsCreatePending, key)
+		}
+		wsCreateOrderMu.Unlock()
+		entry.finish()
+	}
+}
+
+func waitLiveMsgPublish(hub *ws.Hub, msgID uint) {
+	if hub == nil || msgID == 0 {
+		return
+	}
+	key := wsMsgOrderKey{hub: hub, msgID: msgID}
+	wsCreateOrderMu.Lock()
+	entry := wsCreatePending[key]
+	wsCreateOrderMu.Unlock()
+	if entry != nil {
+		<-entry.done
+	}
+}
+
+// lockContactIngestionTx serializes message ingestion per logical Contact across goroutines,
+// multiple Pipeline instances, and multi-process DB deployments without requiring unique schema changes
+// on wa_msg_id (which would fail on legacy databases or empty/cross-group IDs).
+func lockContactIngestionTx(tx *gorm.DB, contactID uint) error {
+	if tx == nil || contactID == 0 {
+		return nil
+	}
+	switch strings.ToLower(tx.Dialector.Name()) {
+	case "postgres", "postgresql":
+		const pgAdvisoryLockContactBase int64 = 0x5345 << 48
+		lockKey := pgAdvisoryLockContactBase | (int64(contactID) & 0x0000FFFFFFFFFFFF)
+		return tx.Exec("SELECT pg_advisory_xact_lock(?)", lockKey).Error
+	default:
+		// SQLite WAL: write-first statement promotes the deferred transaction to an immediate write lock
+		// before any SELECT executes, ensuring fresh post-commit visibility and honoring busy_timeout.
+		return tx.Exec("UPDATE contacts SET is_group = is_group WHERE id = ?", contactID).Error
+	}
+}
+
+const (
+	ingestOutcomeCreated = iota
+	ingestOutcomeUpgraded
+	ingestOutcomeDeduplicated
+)
+
 func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Contact, bool, error) {
 	var ch model.WAChannel
 	if err := p.db.First(&ch, in.ChannelID).Error; err != nil {
 		return nil, nil, false, fmt.Errorf("channel %d not found: %w", in.ChannelID, err)
 	}
 
-	// Deduplicate if message (e.g. sent from workbench or previously synced) was already persisted
-	if in.WAMsgID != "" {
+	hasWAMsgID := strings.TrimSpace(in.WAMsgID) != ""
+	normGroupJID := identity.NormalizeJID(in.GroupJID)
+	if normGroupJID == "" {
+		normPNJID := identity.NormalizeJID(in.PNJID)
+		if strings.HasSuffix(normPNJID, "@g.us") {
+			normGroupJID = normPNJID
+		}
+	}
+	isGroupInput := strings.HasSuffix(normGroupJID, "@g.us")
+
+	// Fast-path deduplication for non-group messages only.
+	// Group chats must resolve the target group contact first so two different groups on the same channel
+	// carrying the same non-empty wa_msg_id never collide.
+	if hasWAMsgID && !isGroupInput {
 		var existing model.Message
-		if err := p.db.Where("channel_id = ? AND wa_msg_id = ?", in.ChannelID, in.WAMsgID).Limit(1).Find(&existing).Error; err == nil && existing.ID != 0 {
+		if err := p.db.Joins("LEFT JOIN contacts c ON c.id = messages.contact_id").
+			Where("messages.channel_id = ? AND messages.wa_msg_id = ? AND (c.id IS NULL OR c.is_group = ?)", in.ChannelID, in.WAMsgID, false).
+			Order("messages.id asc").
+			Limit(1).
+			Find(&existing).Error; err != nil {
+			return nil, nil, false, err
+		} else if existing.ID != 0 {
 			var c model.Contact
 			_ = p.db.First(&c, existing.ContactID).Error
 			return &existing, &c, false, nil
@@ -351,6 +461,18 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 	})
 	if err != nil {
 		return nil, nil, false, err
+	}
+
+	if hasWAMsgID && contact.IsGroup {
+		var existing model.Message
+		if err := p.db.Where("contact_id = ? AND channel_id = ? AND wa_msg_id = ?", contact.ID, ch.ID, in.WAMsgID).
+			Order("id asc").
+			Limit(1).
+			Find(&existing).Error; err != nil {
+			return nil, contact, false, err
+		} else if existing.ID != 0 && !(existing.Direction == "in" && in.Direction == "out" && in.Source == "mobile_app") {
+			return &existing, contact, false, nil
+		}
 	}
 
 	var priorMsgCount int64
@@ -380,99 +502,6 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 		return nil, contact, false, err
 	}
 
-	// Cross-channel deduplication for shared WhatsApp groups:
-	// Multiple internal numbers in the same group receive the same WAMsgID.
-	// If a shared_main channel saw the message first as "in" and the bound_private channel then receives it as "out"/"mobile_app",
-	// upgrade the existing record to mobile_app outbound and run Shield post-send audit.
-	if contact.IsGroup && in.WAMsgID != "" {
-		var existing model.Message
-		if err := p.db.Where("contact_id = ? AND wa_msg_id = ?", contact.ID, in.WAMsgID).Limit(1).Find(&existing).Error; err == nil && existing.ID != 0 {
-			if existing.Direction == "in" && in.Direction == "out" && in.Source == "mobile_app" {
-				oldConvID := existing.ConversationID
-				senderUID := ch.OwnerUserID
-				if senderUID == nil {
-					senderUID = in.SenderUserID
-				}
-				updateCols := map[string]any{
-					"direction":       "out",
-					"source":          "mobile_app",
-					"channel_id":      ch.ID,
-					"conversation_id": conv.ID,
-					"sender_user_id":  senderUID,
-					"ack_status":      "sent",
-				}
-				if pn := strings.TrimSpace(in.ParticipantName); pn != "" {
-					updateCols["participant_name"] = pn
-					existing.ParticipantName = pn
-				}
-				if sp := strings.TrimSpace(in.SenderPhone); sp != "" {
-					updateCols["sender_phone"] = sp
-					existing.SenderPhone = sp
-				}
-				if sj := strings.TrimSpace(in.SenderJID); sj != "" {
-					updateCols["sender_jid"] = sj
-					existing.SenderJID = sj
-				}
-				_ = p.db.Model(&existing).Updates(updateCols).Error
-				existing.Direction = "out"
-				existing.Source = "mobile_app"
-				existing.ChannelID = ch.ID
-				existing.ConversationID = conv.ID
-				existing.SenderUserID = senderUID
-				existing.AckStatus = "sent"
-
-				if !in.IsHistorySync && oldConvID != 0 {
-					_ = p.db.Model(&model.Conversation{}).
-						Where("id = ? AND unread_count > 0", oldConvID).
-						Update("unread_count", gorm.Expr("unread_count - 1")).Error
-				}
-				outPreview := strings.TrimSpace(existing.Content)
-				if len([]rune(outPreview)) > 80 {
-					outPreview = string([]rune(outPreview)[:80]) + "..."
-				}
-				if !in.IsHistorySync || conv.LastMsgAt == nil || !existing.SentAt.Before(*conv.LastMsgAt) {
-					_ = p.db.Model(conv).Updates(map[string]any{
-						"last_msg_preview": outPreview,
-						"last_msg_at":      existing.SentAt,
-					}).Error
-				}
-
-				if !in.IsHistorySync {
-					if decision := shield.Inspect(p.db, existing.Content); decision != nil && decision.Blocked {
-						_ = p.db.Model(&existing).Update("risk_flag", decision.Category).Error
-						existing.RiskFlag = decision.Category
-						p.RecordRiskAlert(model.RiskAlert{
-							Severity:    "critical",
-							EventType:   "mobile_rogue_payment",
-							ChannelID:   &ch.ID,
-							ActorUserID: senderUID,
-							ContactID:   &contact.ID,
-							MessageID:   &existing.ID,
-							Summary:     fmt.Sprintf("🚨 手机App群内违规收款告警（群：%s）：%s（命中：%s）", contact.DisplayName, decision.Reason, decision.MatchedToken),
-						})
-					}
-
-					senderName := ""
-					if senderUID != nil && *senderUID != 0 {
-						var su model.User
-						if p.db.Select("display_name").First(&su, *senderUID).Error == nil {
-							senderName = su.DisplayName
-						}
-					}
-					p.cancelAutoReplyTimersForContact(contact.ID)
-					if contact.AITakeover && ai.LoadConfig(p.db).AutoPauseOnHuman {
-						p.PauseAITakeoverOnHuman(contact.ID, senderUID, senderName, "员工在绑定手机端群内回复消息，已自动暂停 AI 自动托管并切回人工接待")
-						contact.AITakeover = false
-					}
-					adminEv, agentEv := BuildMessageNewPayloads(p.db, ch, *contact, existing, outPreview, senderName)
-					targets := p.collectContactTargets(*contact, conv.AssignedUserID, senderUID)
-					p.dispatchContactEvent(ch, contact, targets, "message.new", adminEv, agentEv)
-				}
-			}
-			return &existing, contact, false, nil
-		}
-	}
-
 	msgType := in.MsgType
 	if msgType == "" {
 		msgType = "text"
@@ -496,6 +525,27 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 		}
 	}
 
+	// Update conversation preview (strictly forward-only) & unread counter (every new real-time inbound).
+	preview := strings.TrimSpace(in.Content)
+	if contact.IsGroup && in.Direction == "in" {
+		speaker := strings.TrimSpace(in.ParticipantName)
+		if speaker == "" {
+			speaker = strings.TrimSpace(in.SenderPhone)
+		}
+		if speaker != "" {
+			preview = speaker + ": " + preview
+		}
+	}
+	if len([]rune(preview)) > 80 {
+		preview = string([]rune(preview)[:80]) + "..."
+	}
+	incUnread := !in.IsHistorySync && in.Direction == "in"
+
+	msgSenderUID := in.SenderUserID
+	if msgSenderUID == nil && in.Direction == "out" && in.Source == "mobile_app" {
+		msgSenderUID = ch.OwnerUserID
+	}
+
 	msg := model.Message{
 		ConversationID:  conv.ID,
 		ContactID:       contact.ID,
@@ -503,7 +553,7 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 		WAMsgID:         in.WAMsgID,
 		Direction:       in.Direction,
 		Source:          in.Source,
-		SenderUserID:    in.SenderUserID,
+		SenderUserID:    msgSenderUID,
 		ParticipantName: strings.TrimSpace(in.ParticipantName),
 		SenderPhone:     strings.TrimSpace(in.SenderPhone),
 		SenderJID:       strings.TrimSpace(in.SenderJID),
@@ -512,10 +562,237 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 		MediaURL:        in.MediaURL,
 		TranslatedText:  initialTranslated,
 		AckStatus:       ack,
+		UnreadCounted:   incUnread,
 		SentAt:          sentAt,
 	}
-	if err := p.db.Create(&msg).Error; err != nil {
-		return nil, contact, false, err
+
+	var outcome int
+	var resultMsg model.Message
+	var upgradeSenderUID *uint
+	var unreadDecremented bool
+	var latestPreview string
+	var latestAt time.Time
+	var releaseWSPublish func()
+	defer func() {
+		if releaseWSPublish != nil {
+			releaseWSPublish()
+		}
+	}()
+
+	// Atomic per-contact lookup + upgrade/dedup/create inside one transaction so concurrent dual-channel arrivals
+	// for the same non-empty WAMsgID in a shared group always converge to a single persistent message ID.
+	p.convSummaryMu.Lock()
+	txErr := p.db.Transaction(func(tx *gorm.DB) error {
+		if err := lockContactIngestionTx(tx, contact.ID); err != nil {
+			return err
+		}
+
+		if hasWAMsgID {
+			var existing model.Message
+			if contact.IsGroup {
+				if err := tx.Where("contact_id = ? AND wa_msg_id = ?", contact.ID, in.WAMsgID).Order("id asc").Limit(1).Find(&existing).Error; err != nil {
+					return err
+				}
+			} else {
+				if err := tx.Joins("LEFT JOIN contacts c ON c.id = messages.contact_id").
+					Where("messages.channel_id = ? AND messages.wa_msg_id = ? AND (c.id IS NULL OR c.is_group = ?)", ch.ID, in.WAMsgID, false).
+					Order("messages.id asc").
+					Limit(1).
+					Find(&existing).Error; err != nil {
+					return err
+				}
+			}
+
+			if existing.ID != 0 {
+				if contact.IsGroup && existing.Direction == "in" && in.Direction == "out" && in.Source == "mobile_app" {
+					oldConvID := existing.ConversationID
+					senderUID := ch.OwnerUserID
+					if senderUID == nil {
+						senderUID = in.SenderUserID
+					}
+					upgradeSenderUID = senderUID
+					updateCols := map[string]any{
+						"direction":       "out",
+						"source":          "mobile_app",
+						"channel_id":      ch.ID,
+						"conversation_id": conv.ID,
+						"sender_user_id":  senderUID,
+						"ack_status":      "sent",
+						"unread_counted":  false,
+					}
+					pn := strings.TrimSpace(in.ParticipantName)
+					if pn != "" {
+						updateCols["participant_name"] = pn
+					}
+					sp := strings.TrimSpace(in.SenderPhone)
+					if sp != "" {
+						updateCols["sender_phone"] = sp
+					}
+					sj := strings.TrimSpace(in.SenderJID)
+					if sj != "" {
+						updateCols["sender_jid"] = sj
+					}
+
+					outPreview := strings.TrimSpace(existing.Content)
+					if len([]rune(outPreview)) > 80 {
+						outPreview = string([]rune(outPreview)[:80]) + "..."
+					}
+
+					var upgraded bool
+					var consumedUnread bool
+					// Write-first conditional claim: consume attributed unread at most once across concurrent workers/retries.
+					res := tx.Model(&model.Message{}).
+						Where("id = ? AND direction = ? AND unread_counted = ?", existing.ID, "in", true).
+						Updates(updateCols)
+					if res.Error != nil {
+						return res.Error
+					}
+					if res.RowsAffected > 0 {
+						upgraded = true
+						consumedUnread = true
+					} else {
+						res2 := tx.Model(&model.Message{}).
+							Where("id = ? AND direction = ? AND unread_counted = ?", existing.ID, "in", false).
+							Updates(updateCols)
+						if res2.Error != nil {
+							return res2.Error
+						}
+						if res2.RowsAffected > 0 {
+							upgraded = true
+						}
+					}
+					if !upgraded {
+						_ = tx.First(&existing, existing.ID).Error
+						resultMsg = existing
+						outcome = ingestOutcomeDeduplicated
+						return nil
+					}
+
+					if consumedUnread && oldConvID != 0 {
+						decRes := tx.Model(&model.Conversation{}).
+							Where("id = ? AND unread_count > 0", oldConvID).
+							Update("unread_count", gorm.Expr("unread_count - 1"))
+						if decRes.Error != nil {
+							return decRes.Error
+						}
+						unreadDecremented = decRes.RowsAffected > 0
+					}
+
+					var sumErr error
+					latestPreview, latestAt, _, sumErr = updateConversationSummaryTx(tx, conv.ID, existing.SentAt, outPreview, false, in.IsHistorySync)
+					if sumErr != nil {
+						return sumErr
+					}
+
+					existing.Direction = "out"
+					existing.Source = "mobile_app"
+					existing.ChannelID = ch.ID
+					existing.ConversationID = conv.ID
+					existing.SenderUserID = senderUID
+					existing.AckStatus = "sent"
+					existing.UnreadCounted = false
+					if pn != "" {
+						existing.ParticipantName = pn
+					}
+					if sp != "" {
+						existing.SenderPhone = sp
+					}
+					if sj != "" {
+						existing.SenderJID = sj
+					}
+					resultMsg = existing
+					outcome = ingestOutcomeUpgraded
+					return nil
+				}
+
+				resultMsg = existing
+				outcome = ingestOutcomeDeduplicated
+				return nil
+			}
+		}
+
+		if err := tx.Create(&msg).Error; err != nil {
+			return err
+		}
+		if !in.IsHistorySync && contact.IsGroup && in.Direction == "in" && p.hub != nil {
+			releaseWSPublish = registerLiveMsgPublish(p.hub, msg.ID)
+		}
+		var sumErr error
+		latestPreview, latestAt, _, sumErr = updateConversationSummaryTx(tx, conv.ID, sentAt, preview, incUnread, in.IsHistorySync)
+		if sumErr != nil {
+			return sumErr
+		}
+		resultMsg = msg
+		outcome = ingestOutcomeCreated
+		return nil
+	})
+	if txErr != nil && releaseWSPublish != nil {
+		releaseWSPublish()
+		releaseWSPublish = nil
+	}
+	p.convSummaryMu.Unlock()
+	if txErr != nil {
+		return nil, contact, false, txErr
+	}
+
+	if outcome == ingestOutcomeDeduplicated {
+		return &resultMsg, contact, false, nil
+	}
+
+	if outcome == ingestOutcomeUpgraded {
+		if !in.IsHistorySync {
+			if decision := shield.Inspect(p.db, resultMsg.Content); decision != nil && decision.Blocked {
+				_ = p.db.Model(&resultMsg).Update("risk_flag", decision.Category).Error
+				resultMsg.RiskFlag = decision.Category
+				p.RecordRiskAlert(model.RiskAlert{
+					Severity:    "critical",
+					EventType:   "mobile_rogue_payment",
+					ChannelID:   &ch.ID,
+					ActorUserID: upgradeSenderUID,
+					ContactID:   &contact.ID,
+					MessageID:   &resultMsg.ID,
+					Summary:     fmt.Sprintf("🚨 手机App群内违规收款告警（群：%s）：%s（命中：%s）", contact.DisplayName, decision.Reason, decision.MatchedToken),
+				})
+			}
+
+			senderName := ""
+			if upgradeSenderUID != nil && *upgradeSenderUID != 0 {
+				var su model.User
+				if p.db.Select("display_name").First(&su, *upgradeSenderUID).Error == nil {
+					senderName = su.DisplayName
+				}
+			}
+			p.cancelAutoReplyTimersForContact(contact.ID)
+			if contact.AITakeover && ai.LoadConfig(p.db).AutoPauseOnHuman {
+				p.PauseAITakeoverOnHuman(contact.ID, upgradeSenderUID, senderName, "员工在绑定手机端群内回复消息，已自动暂停 AI 自动托管并切回人工接待")
+				contact.AITakeover = false
+			}
+			outPreview := strings.TrimSpace(resultMsg.Content)
+			if len([]rune(outPreview)) > 80 {
+				outPreview = string([]rune(outPreview)[:80]) + "..."
+			}
+			if latestPreview == "" {
+				latestPreview = outPreview
+			}
+			adminEv, agentEv := BuildMessageNewPayloads(p.db, ch, *contact, resultMsg, latestPreview, senderName)
+			applySummaryTimeToPayloads(adminEv, agentEv, latestAt)
+			unreadDelta := 0
+			if unreadDecremented {
+				unreadDelta = -1
+			}
+			if adminEv != nil {
+				adminEv["reclassified_from_inbound"] = true
+				adminEv["unread_delta"] = unreadDelta
+			}
+			if agentEv != nil {
+				agentEv["reclassified_from_inbound"] = true
+				agentEv["unread_delta"] = unreadDelta
+			}
+			targets := p.collectContactTargets(*contact, conv.AssignedUserID, upgradeSenderUID)
+			waitLiveMsgPublish(p.hub, resultMsg.ID)
+			p.dispatchContactEvent(ch, contact, targets, "message.new", adminEv, agentEv)
+		}
+		return &resultMsg, contact, false, nil
 	}
 
 	if in.IsHistorySync && !sentAt.IsZero() {
@@ -587,32 +864,6 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 		}(ch, msg.ID, contact.ID, contact.OwnerUserID, conv.AssignedUserID, in.Content)
 	}
 
-	// Update conversation preview & unread counter
-	preview := strings.TrimSpace(in.Content)
-	if contact.IsGroup && in.Direction == "in" {
-		speaker := strings.TrimSpace(in.ParticipantName)
-		if speaker == "" {
-			speaker = strings.TrimSpace(in.SenderPhone)
-		}
-		if speaker != "" {
-			preview = speaker + ": " + preview
-		}
-	}
-	if len([]rune(preview)) > 80 {
-		preview = string([]rune(preview)[:80]) + "..."
-	}
-	shouldUpdateConv := !in.IsHistorySync || conv.LastMsgAt == nil || sentAt.After(*conv.LastMsgAt) || (conv.LastMsgPreview == "" && !sentAt.Before(*conv.LastMsgAt))
-	if shouldUpdateConv {
-		updates := map[string]any{
-			"last_msg_preview": preview,
-			"last_msg_at":      sentAt,
-		}
-		if !in.IsHistorySync && in.Direction == "in" {
-			updates["unread_count"] = gorm.Expr("unread_count + 1")
-		}
-		_ = p.db.Model(conv).Updates(updates).Error
-	}
-
 	// Auto-activate nurture leads back to regular follow-up when customer sends a new inbound message
 	if !in.IsHistorySync && in.Direction == "in" && !contact.IsGroup && model.NormalizeQualStatus(contact.QualStatus) == model.QualNurture {
 		_ = p.db.Model(contact).Updates(map[string]any{
@@ -653,6 +904,7 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 		p.cancelAutoReplyTimersForContact(contact.ID)
 		if decision := shield.Inspect(p.db, in.Content); decision != nil && decision.Blocked {
 			_ = p.db.Model(&msg).Update("risk_flag", decision.Category).Error
+			msg.RiskFlag = decision.Category
 			actorUID := ch.OwnerUserID
 			if actorUID == nil {
 				actorUID = in.SenderUserID
@@ -683,20 +935,31 @@ func (p *Pipeline) ingestMessage(in IngestMsgInput) (*model.Message, *model.Cont
 
 	if !in.IsHistorySync {
 		senderName := ""
-		if in.SenderUserID != nil && *in.SenderUserID != 0 {
+		if msgSenderUID != nil && *msgSenderUID != 0 {
 			var su model.User
-			if p.db.Select("display_name").First(&su, *in.SenderUserID).Error == nil {
+			if p.db.Select("display_name").First(&su, *msgSenderUID).Error == nil {
 				senderName = su.DisplayName
 			}
 		}
-		adminEv, agentEv := BuildMessageNewPayloads(p.db, ch, *contact, msg, preview, senderName)
-		targets := p.collectContactTargets(*contact, conv.AssignedUserID, in.SenderUserID)
+		if latestPreview == "" {
+			latestPreview = preview
+		}
+		adminEv, agentEv := BuildMessageNewPayloads(p.db, ch, *contact, msg, latestPreview, senderName)
+		applySummaryTimeToPayloads(adminEv, agentEv, latestAt)
+		targets := p.collectContactTargets(*contact, conv.AssignedUserID, msgSenderUID)
 		p.dispatchContactEvent(ch, contact, targets, "message.new", adminEv, agentEv)
+		if releaseWSPublish != nil {
+			releaseWSPublish()
+			releaseWSPublish = nil
+		}
 
 		// Debounced real AI auto-reply across personal_qr, waba_api, and simulated channels
 		if in.Direction == "in" && !contact.IsGroup && msgType == "text" && contact.AITakeover {
 			p.scheduleCustomerAutoReply(ch, *contact)
 		}
+	} else if releaseWSPublish != nil {
+		releaseWSPublish()
+		releaseWSPublish = nil
 	}
 
 	return &msg, contact, true, nil
@@ -1059,6 +1322,10 @@ func (p *Pipeline) getOrCreateConversationAt(ch *model.WAChannel, contact *model
 		Status:         "open",
 	}
 	if err := p.db.Create(&conv).Error; err != nil {
+		var existing model.Conversation
+		if err2 := p.db.Where("contact_id = ? AND channel_id = ?", contact.ID, ch.ID).Limit(1).Find(&existing).Error; err2 == nil && existing.ID != 0 {
+			return &existing, nil
+		}
 		return nil, err
 	}
 
@@ -1175,59 +1442,306 @@ func (p *Pipeline) pickRoundRobinAssignee(channelID uint) *uint {
 	return &picked
 }
 
-// HandleRevoke preserves the original message in the database blackbox, marks it revoked, and alerts Admins.
-func (p *Pipeline) HandleRevoke(channelID uint, targetWAMsgID string) (*model.Message, error) {
-	var msg model.Message
-	if err := p.db.Where("channel_id = ? AND wa_msg_id = ?", channelID, targetWAMsgID).Limit(1).Find(&msg).Error; err != nil || msg.ID == 0 {
-		if err2 := p.db.Joins("JOIN contacts c ON c.id = messages.contact_id").
-			Where("c.is_group = ? AND messages.wa_msg_id = ?", true, targetWAMsgID).
-			Order("messages.id desc").
-			Limit(1).
-			Find(&msg).Error; err2 != nil || msg.ID == 0 {
-			return nil, fmt.Errorf("target message not found for revoke: %s", targetWAMsgID)
+// ChatScope identifies the target WhatsApp chat (group JID, peer JID, or local Contact ID)
+// used to scope receipts, revokes, and inbound reactions when multiple chats share a wa_msg_id.
+type ChatScope struct {
+	ContactID uint
+	GroupJID  string
+	ChatJID   string
+	AltJID    string
+}
+
+var (
+	errTargetNotFound  = errors.New("target message not found")
+	errAmbiguousTarget = errors.New("ambiguous target message across chats")
+)
+
+func (p *Pipeline) resolveChatScope(scope ChatScope) (contactID uint, hasScope bool, isGroupScope bool) {
+	if p == nil || p.db == nil {
+		return 0, false, false
+	}
+	if scope.ContactID != 0 {
+		var ct model.Contact
+		if err := p.db.Select("id, is_group").First(&ct, scope.ContactID).Error; err == nil && ct.ID != 0 {
+			return ct.ID, true, ct.IsGroup
+		}
+		return 0, true, false
+	}
+
+	groupJID := identity.NormalizeJID(scope.GroupJID)
+	chatJID := identity.NormalizeJID(scope.ChatJID)
+	altJID := identity.NormalizeJID(scope.AltJID)
+	if groupJID == "" {
+		if strings.HasSuffix(chatJID, "@g.us") {
+			groupJID = chatJID
+		} else if strings.HasSuffix(altJID, "@g.us") {
+			groupJID = altJID
 		}
 	}
 
-	now := time.Now()
-	msg.IsRevoked = true
-	msg.RevokedAt = &now
-	if err := p.db.Save(&msg).Error; err != nil {
+	if strings.HasSuffix(groupJID, "@g.us") {
+		var ident model.ContactIdentity
+		if err := p.db.Select("contact_id").Where("id_value = ?", groupJID).Limit(1).Find(&ident).Error; err == nil && ident.ContactID != 0 {
+			return ident.ContactID, true, true
+		}
+		var ct model.Contact
+		if err := p.db.Select("id").Where("is_group = ? AND group_jid = ?", true, groupJID).Limit(1).Find(&ct).Error; err == nil && ct.ID != 0 {
+			return ct.ID, true, true
+		}
+		return 0, true, true
+	}
+
+	var jids []string
+	for _, j := range []string{chatJID, altJID} {
+		if j == "" || strings.HasSuffix(j, "@g.us") {
+			continue
+		}
+		dup := false
+		for _, existing := range jids {
+			if existing == j {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			jids = append(jids, j)
+		}
+	}
+	if len(jids) == 0 {
+		return 0, false, false
+	}
+
+	var ident model.ContactIdentity
+	if err := p.db.Select("contact_id").Where("id_value IN ?", jids).Limit(1).Find(&ident).Error; err == nil && ident.ContactID != 0 {
+		var ct model.Contact
+		if err := p.db.Select("id, is_group").First(&ct, ident.ContactID).Error; err == nil && ct.ID != 0 {
+			return ct.ID, true, ct.IsGroup
+		}
+		return ident.ContactID, true, false
+	}
+
+	for _, j := range jids {
+		if !strings.HasSuffix(j, "@s.whatsapp.net") {
+			continue
+		}
+		digits := identity.ExtractDigits(j)
+		if digits == "" {
+			continue
+		}
+		rawPhone := "+" + digits
+		var phoneIdent model.ContactIdentity
+		if err := p.db.Select("contact_id").Where("raw_phone = ?", rawPhone).Limit(1).Find(&phoneIdent).Error; err == nil && phoneIdent.ContactID != 0 {
+			var ct model.Contact
+			if err := p.db.Select("id, is_group").First(&ct, phoneIdent.ContactID).Error; err == nil && ct.ID != 0 {
+				return ct.ID, true, ct.IsGroup
+			}
+			return phoneIdent.ContactID, true, false
+		}
+		var ct model.Contact
+		if err := p.db.Select("id, is_group").Where("is_group = ? AND primary_phone = ?", false, rawPhone).Limit(1).Find(&ct).Error; err == nil && ct.ID != 0 {
+			return ct.ID, true, false
+		}
+	}
+	return 0, true, false
+}
+
+func distinctMessageContactIDs(msgs []model.Message) []uint {
+	seen := make(map[uint]struct{}, len(msgs))
+	out := make([]uint, 0, len(msgs))
+	for _, m := range msgs {
+		if _, ok := seen[m.ContactID]; !ok {
+			seen[m.ContactID] = struct{}{}
+			out = append(out, m.ContactID)
+		}
+	}
+	return out
+}
+
+func (p *Pipeline) findScopedTargetMessage(channelID uint, targetWAMsgID string, scope ChatScope) (*model.Message, error) {
+	targetID := strings.TrimSpace(targetWAMsgID)
+	if targetID == "" {
+		return nil, errTargetNotFound
+	}
+
+	scopedContactID, hasScope, isGroupScope := p.resolveChatScope(scope)
+	var msg model.Message
+	if hasScope {
+		if scopedContactID == 0 {
+			return nil, errTargetNotFound
+		}
+		if err := p.db.Where("channel_id = ? AND contact_id = ? AND wa_msg_id = ?", channelID, scopedContactID, targetID).
+			Order("id desc").Limit(1).Find(&msg).Error; err == nil && msg.ID != 0 {
+			return &msg, nil
+		}
+		if isGroupScope {
+			if err := p.db.Where("contact_id = ? AND wa_msg_id = ?", scopedContactID, targetID).
+				Order("id desc").Limit(1).Find(&msg).Error; err == nil && msg.ID != 0 {
+				return &msg, nil
+			}
+		}
+		return nil, errTargetNotFound
+	}
+
+	var chMatches []model.Message
+	if err := p.db.Where("channel_id = ? AND wa_msg_id = ?", channelID, targetID).
+		Order("id desc").Find(&chMatches).Error; err != nil {
+		return nil, err
+	}
+	chContacts := distinctMessageContactIDs(chMatches)
+	if len(chContacts) > 1 {
+		return nil, errAmbiguousTarget
+	}
+	if len(chContacts) == 1 {
+		var otherGroupCount int64
+		_ = p.db.Model(&model.Message{}).
+			Joins("JOIN contacts c ON c.id = messages.contact_id").
+			Joins("JOIN conversations cv ON cv.contact_id = messages.contact_id AND cv.channel_id = ?", channelID).
+			Where("c.is_group = ? AND messages.wa_msg_id = ? AND messages.contact_id != ?", true, targetID, chContacts[0]).
+			Count(&otherGroupCount).Error
+		if otherGroupCount > 0 {
+			return nil, errAmbiguousTarget
+		}
+		return &chMatches[0], nil
+	}
+
+	var groupMatches []model.Message
+	if err := p.db.Joins("JOIN contacts c ON c.id = messages.contact_id").
+		Where("c.is_group = ? AND messages.wa_msg_id = ?", true, targetID).
+		Order("messages.id desc").
+		Find(&groupMatches).Error; err != nil {
+		return nil, err
+	}
+	if len(groupMatches) == 0 {
+		return nil, errTargetNotFound
+	}
+	groupContacts := distinctMessageContactIDs(groupMatches)
+	if len(groupContacts) == 1 {
+		return &groupMatches[0], nil
+	}
+
+	var convContactIDs []uint
+	if err := p.db.Model(&model.Conversation{}).
+		Where("channel_id = ? AND contact_id IN ?", channelID, groupContacts).
+		Distinct("contact_id").
+		Pluck("contact_id", &convContactIDs).Error; err == nil && len(convContactIDs) == 1 {
+		targetCID := convContactIDs[0]
+		for i := range groupMatches {
+			if groupMatches[i].ContactID == targetCID {
+				return &groupMatches[i], nil
+			}
+		}
+	}
+	return nil, errAmbiguousTarget
+}
+
+// HandleRevoke preserves the original message in the database blackbox, marks it revoked, and alerts Admins.
+func (p *Pipeline) HandleRevoke(channelID uint, targetWAMsgID string) (*model.Message, error) {
+	return p.HandleRevokeWithScope(channelID, targetWAMsgID, ChatScope{})
+}
+
+// HandleRevokeWithScope revokes a target message scoped to a known WhatsApp chat, refusing ambiguous matches.
+func (p *Pipeline) HandleRevokeWithScope(channelID uint, targetWAMsgID string, scope ChatScope) (*model.Message, error) {
+	if p == nil || p.db == nil {
+		return nil, errors.New("pipeline not initialized")
+	}
+	targetID := strings.TrimSpace(targetWAMsgID)
+	if targetID == "" {
+		return nil, fmt.Errorf("target message not found for revoke: %s", targetWAMsgID)
+	}
+	found, err := p.findScopedTargetMessage(channelID, targetID, scope)
+	if err != nil {
+		if errors.Is(err, errAmbiguousTarget) {
+			return nil, fmt.Errorf("ambiguous target message for revoke: %s", targetID)
+		}
+		if errors.Is(err, errTargetNotFound) {
+			return nil, fmt.Errorf("target message not found for revoke: %s", targetID)
+		}
 		return nil, err
 	}
 
-	alertChannelID := channelID
-	if msg.ChannelID != 0 {
-		alertChannelID = msg.ChannelID
+	var (
+		freshMsg   model.Message
+		revokedNow bool
+		alert      model.RiskAlert
+		revokedAt  time.Time
+		alertChID  uint
+	)
+	now := time.Now()
+	if err := p.db.Transaction(func(tx *gorm.DB) error {
+		// Write-first conditional claim: only updates revoke columns so concurrent ACK/upgrade/unread
+		// writes are never clobbered, and ensures concurrent/replayed revokes succeed at most once.
+		res := tx.Model(&model.Message{}).
+			Where("id = ? AND is_revoked = ?", found.ID, false).
+			UpdateColumns(map[string]any{
+				"is_revoked": true,
+				"revoked_at": now,
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if err := tx.First(&freshMsg, found.ID).Error; err != nil {
+			return err
+		}
+		if res.RowsAffected == 0 {
+			if !freshMsg.IsRevoked {
+				return errors.New("failed to mark message revoked")
+			}
+			return nil
+		}
+
+		revokedNow = true
+		if freshMsg.RevokedAt != nil {
+			revokedAt = *freshMsg.RevokedAt
+		} else {
+			revokedAt = now
+		}
+
+		alertChID = channelID
+		if freshMsg.ChannelID != 0 {
+			alertChID = freshMsg.ChannelID
+		}
+
+		severity := "warn"
+		actorLabel := "海外客户"
+		if freshMsg.Direction == "out" {
+			severity = "high"
+			actorLabel = "内部员工手机端"
+		}
+		snippet := freshMsg.Content
+		if len([]rune(snippet)) > 60 {
+			snippet = string([]rune(snippet)[:60]) + "..."
+		}
+
+		alert = model.RiskAlert{
+			Severity:    severity,
+			EventType:   "msg_revoked",
+			ChannelID:   &alertChID,
+			ActorUserID: freshMsg.SenderUserID,
+			ContactID:   &freshMsg.ContactID,
+			MessageID:   &freshMsg.ID,
+			Summary:     fmt.Sprintf("🕵️ 防撤回黑匣子捕获：%s撤回了消息「%s」，原话已固证保留", actorLabel, snippet),
+		}
+		if err := tx.Create(&alert).Error; err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 
-	severity := "warn"
-	actorLabel := "海外客户"
-	if msg.Direction == "out" {
-		severity = "high"
-		actorLabel = "内部员工手机端"
+	if revokedNow {
+		p.dispatchRiskAlertSideEffects(alert)
+		if p.hub != nil {
+			p.hub.BroadcastAdmins("message.revoked", map[string]any{
+				"message_id": freshMsg.ID,
+				"contact_id": freshMsg.ContactID,
+				"channel_id": alertChID,
+				"wa_msg_id":  targetID,
+				"revoked_at": revokedAt,
+			})
+		}
 	}
-	snippet := msg.Content
-	if len([]rune(snippet)) > 60 {
-		snippet = string([]rune(snippet)[:60]) + "..."
-	}
-
-	p.RecordRiskAlert(model.RiskAlert{
-		Severity:    severity,
-		EventType:   "msg_revoked",
-		ChannelID:   &alertChannelID,
-		ActorUserID: msg.SenderUserID,
-		ContactID:   &msg.ContactID,
-		MessageID:   &msg.ID,
-		Summary:     fmt.Sprintf("🕵️ 防撤回黑匣子捕获：%s撤回了消息「%s」，原话已固证保留", actorLabel, snippet),
-	})
-
-	p.hub.BroadcastAdmins("message.revoked", map[string]any{
-		"message_id": msg.ID,
-		"channel_id": alertChannelID,
-		"wa_msg_id":  targetWAMsgID,
-		"revoked_at": now,
-	})
-	return &msg, nil
+	return &freshMsg, nil
 }
 
 // HandleDeviceKicked fires an instant critical alert when an employee logs out Sealo from their phone.
@@ -1329,16 +1843,33 @@ func (p *Pipeline) dispatchContactEvent(ch model.WAChannel, contact *model.Conta
 	p.hub.SendRoleAware(targets, true, eventType, adminPayload, agentPayload)
 }
 
-// ClearContactUnread clears unread counters across all conversations for a contact
+// ClearContactUnread clears unread counters across all conversations for a contact,
+// atomically clears unread_counted attribution on cleared conversations' messages,
 // and broadcasts a real-time contact.read event when any unread rows were cleared.
 func ClearContactUnread(db *gorm.DB, hub *ws.Hub, contact model.Contact, excludedSimChIDs map[uint]bool) bool {
 	if db == nil || contact.ID == 0 {
 		return false
 	}
-	res := db.Model(&model.Conversation{}).
-		Where("contact_id = ? AND unread_count > 0", contact.ID).
-		Update("unread_count", 0)
-	if res.Error != nil || res.RowsAffected == 0 {
+	var cleared bool
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		res := tx.Model(&model.Conversation{}).
+			Where("contact_id = ? AND unread_count > 0", contact.ID).
+			Update("unread_count", 0)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return nil
+		}
+		if err := tx.Model(&model.Message{}).
+			Where("contact_id = ? AND unread_counted = ? AND conversation_id IN (SELECT id FROM conversations WHERE contact_id = ? AND unread_count = 0)",
+				contact.ID, true, contact.ID).
+			Update("unread_counted", false).Error; err != nil {
+			return err
+		}
+		cleared = true
+		return nil
+	}); err != nil || !cleared {
 		return false
 	}
 	if hub != nil {
@@ -1396,9 +1927,91 @@ func (p *Pipeline) AttachInboundMedia(msgID uint, mediaURL string) {
 	p.dispatchContactEvent(ch, &contact, targets, "message.media_ready", payload, agentPayload)
 }
 
+// UpdateConversationSummary monotonically advances last_msg_at/last_msg_preview forward-only
+// and atomically increments unread_count independently when incUnread is true.
+func (p *Pipeline) UpdateConversationSummary(convID uint, sentAt time.Time, preview string, incUnread bool, isHistorySync bool) (latestPreview string, latestAt time.Time, advanced bool) {
+	if p == nil || p.db == nil || convID == 0 {
+		return preview, sentAt, false
+	}
+	p.convSummaryMu.Lock()
+	defer p.convSummaryMu.Unlock()
+
+	latestPreview, latestAt, advanced, _ = updateConversationSummaryTx(p.db, convID, sentAt, preview, incUnread, isHistorySync)
+	return latestPreview, latestAt, advanced
+}
+
+func updateConversationSummaryTx(tx *gorm.DB, convID uint, sentAt time.Time, preview string, incUnread bool, isHistorySync bool) (latestPreview string, latestAt time.Time, advanced bool, err error) {
+	if tx == nil || convID == 0 {
+		return preview, sentAt, false, nil
+	}
+	latestPreview = preview
+	latestAt = sentAt
+
+	var fresh model.Conversation
+	if err = tx.First(&fresh, convID).Error; err != nil {
+		return latestPreview, latestAt, false, err
+	}
+
+	shouldAdvance := fresh.LastMsgAt == nil ||
+		sentAt.After(*fresh.LastMsgAt) ||
+		(!sentAt.Before(*fresh.LastMsgAt) && (!isHistorySync || strings.TrimSpace(fresh.LastMsgPreview) == ""))
+
+	updates := map[string]any{}
+	if shouldAdvance {
+		updates["last_msg_preview"] = preview
+		updates["last_msg_at"] = sentAt
+		advanced = true
+		latestPreview = preview
+		latestAt = sentAt
+	} else {
+		latestPreview = fresh.LastMsgPreview
+		if fresh.LastMsgAt != nil {
+			latestAt = *fresh.LastMsgAt
+		}
+	}
+
+	if incUnread {
+		updates["unread_count"] = gorm.Expr("unread_count + 1")
+	}
+	if len(updates) == 0 {
+		return latestPreview, latestAt, advanced, nil
+	}
+	if err = tx.Model(&model.Conversation{}).Where("id = ?", convID).Updates(updates).Error; err != nil {
+		return latestPreview, latestAt, false, err
+	}
+	return latestPreview, latestAt, advanced, nil
+}
+
+func applySummaryTimeToPayloads(adminEv, agentEv map[string]any, summaryAt time.Time) {
+	if summaryAt.IsZero() {
+		return
+	}
+	formatted := FormatShortTimestamp(summaryAt)
+	isoSentAt := summaryAt.Format(time.RFC3339Nano)
+	if adminEv != nil {
+		if formatted != "" {
+			adminEv["last_msg_at"] = formatted
+		}
+		adminEv["last_msg_sent_at"] = isoSentAt
+	}
+	if agentEv != nil {
+		if formatted != "" {
+			agentEv["last_msg_at"] = formatted
+		}
+		agentEv["last_msg_sent_at"] = isoSentAt
+	}
+}
+
 // HandleReceipt updates outbound message delivery ticks (sent -> delivered -> read) without regression.
+// Only rows that atomically satisfy ack_status IN allowedPrev are updated and broadcast.
 func (p *Pipeline) HandleReceipt(channelID uint, waMsgIDs []string, status string) {
-	if len(waMsgIDs) == 0 {
+	p.HandleReceiptWithScope(channelID, waMsgIDs, status, ChatScope{})
+}
+
+// HandleReceiptWithScope updates outbound message delivery ticks scoped to a known WhatsApp chat.
+// When scope is empty, ambiguous wa_msg_id values spanning multiple contacts on the same channel are skipped.
+func (p *Pipeline) HandleReceiptWithScope(channelID uint, waMsgIDs []string, status string, scope ChatScope) {
+	if p == nil || p.db == nil || len(waMsgIDs) == 0 {
 		return
 	}
 	var allowedPrev []string
@@ -1413,22 +2026,89 @@ func (p *Pipeline) HandleReceipt(channelID uint, waMsgIDs []string, status strin
 		return
 	}
 
-	var msgs []model.Message
-	p.db.Select("id, contact_id, conversation_id, sender_user_id, wa_msg_id").
-		Where("channel_id = ? AND wa_msg_id IN ? AND ack_status IN ?", channelID, waMsgIDs, allowedPrev).
-		Find(&msgs)
-	if len(msgs) == 0 {
+	uniqueIDs := make([]string, 0, len(waMsgIDs))
+	seen := make(map[string]struct{}, len(waMsgIDs))
+	for _, id := range waMsgIDs {
+		clean := strings.TrimSpace(id)
+		if clean == "" {
+			continue
+		}
+		if _, ok := seen[clean]; !ok {
+			seen[clean] = struct{}{}
+			uniqueIDs = append(uniqueIDs, clean)
+		}
+	}
+	if len(uniqueIDs) == 0 {
 		return
 	}
 
-	msgIDs := make([]uint, 0, len(msgs))
-	updatedWAIDs := make([]string, 0, len(msgs))
-	contactIDSet := make(map[uint]struct{}, len(msgs))
-	convIDSet := make(map[uint]struct{}, len(msgs))
-	targetPtrs := make([]*uint, 0, len(msgs)*3)
+	scopedContactID, hasScope, _ := p.resolveChatScope(scope)
+	var candidates []model.Message
+	if hasScope {
+		if scopedContactID == 0 {
+			return
+		}
+		if err := p.db.Select("id, contact_id, conversation_id, sender_user_id, wa_msg_id").
+			Where("channel_id = ? AND contact_id = ? AND wa_msg_id IN ? AND ack_status IN ?", channelID, scopedContactID, uniqueIDs, allowedPrev).
+			Find(&candidates).Error; err != nil || len(candidates) == 0 {
+			return
+		}
+	} else {
+		var allMatched []model.Message
+		if err := p.db.Select("id, contact_id, conversation_id, sender_user_id, wa_msg_id, ack_status").
+			Where("channel_id = ? AND wa_msg_id IN ?", channelID, uniqueIDs).
+			Find(&allMatched).Error; err != nil || len(allMatched) == 0 {
+			return
+		}
+		contactsByWA := make(map[string]map[uint]struct{}, len(uniqueIDs))
+		for _, m := range allMatched {
+			set := contactsByWA[m.WAMsgID]
+			if set == nil {
+				set = make(map[uint]struct{}, 2)
+				contactsByWA[m.WAMsgID] = set
+			}
+			set[m.ContactID] = struct{}{}
+		}
+		allowedSet := make(map[string]struct{}, len(allowedPrev))
+		for _, prev := range allowedPrev {
+			allowedSet[prev] = struct{}{}
+		}
+		candidates = make([]model.Message, 0, len(allMatched))
+		for _, m := range allMatched {
+			if len(contactsByWA[m.WAMsgID]) > 1 {
+				continue
+			}
+			if _, ok := allowedSet[m.AckStatus]; ok {
+				candidates = append(candidates, m)
+			}
+		}
+		if len(candidates) == 0 {
+			return
+		}
+	}
 
-	for i := range msgs {
-		m := msgs[i]
+	updated := make([]model.Message, 0, len(candidates))
+	for _, m := range candidates {
+		res := p.db.Model(&model.Message{}).
+			Where("id = ? AND ack_status IN ?", m.ID, allowedPrev).
+			Update("ack_status", status)
+		if res.Error != nil || res.RowsAffected == 0 {
+			continue
+		}
+		updated = append(updated, m)
+	}
+	if len(updated) == 0 || p.hub == nil {
+		return
+	}
+
+	msgIDs := make([]uint, 0, len(updated))
+	updatedWAIDs := make([]string, 0, len(updated))
+	contactIDSet := make(map[uint]struct{}, len(updated))
+	convIDSet := make(map[uint]struct{}, len(updated))
+	targetPtrs := make([]*uint, 0, len(updated)*3)
+
+	for i := range updated {
+		m := updated[i]
 		msgIDs = append(msgIDs, m.ID)
 		updatedWAIDs = append(updatedWAIDs, m.WAMsgID)
 		if m.ContactID != 0 {
@@ -1441,10 +2121,6 @@ func (p *Pipeline) HandleReceipt(channelID uint, waMsgIDs []string, status strin
 			targetPtrs = append(targetPtrs, m.SenderUserID)
 		}
 	}
-
-	_ = p.db.Model(&model.Message{}).
-		Where("id IN ?", msgIDs).
-		Update("ack_status", status).Error
 
 	contactIDs := make([]uint, 0, len(contactIDSet))
 	for cid := range contactIDSet {
@@ -1495,11 +2171,24 @@ func (p *Pipeline) HandleReceipt(channelID uint, waMsgIDs []string, status strin
 }
 
 func (p *Pipeline) RecordRiskAlert(alert model.RiskAlert) {
+	if p == nil || p.db == nil {
+		return
+	}
 	if err := p.db.Create(&alert).Error; err != nil {
+		return
+	}
+	p.dispatchRiskAlertSideEffects(alert)
+}
+
+func (p *Pipeline) dispatchRiskAlertSideEffects(alert model.RiskAlert) {
+	if p == nil {
 		return
 	}
 	if p.hub != nil {
 		p.hub.BroadcastAdmins("alert.new", alert)
+	}
+	if p.db == nil {
+		return
 	}
 
 	var notifiers []model.AlertNotifier

@@ -99,6 +99,8 @@ $env:GOARCH="amd64"
 $env:CGO_ENABLED="0"
 go vet ./...
 go test -count=1 ./...
+pnpm --dir web exec tsc --noEmit
+node web/tests/run_ui_tests.mjs
 ```
 
 ### 方式 C：30 秒零手机号沙盘体验

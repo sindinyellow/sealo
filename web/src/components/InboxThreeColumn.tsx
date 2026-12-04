@@ -731,6 +731,7 @@ interface OptimisticOutboundItem {
   localBlobUrl: string;
   msgType: 'text' | AttachmentMediaKind;
   sentAt: string;
+  enqueuedEpoch: number;
   status: 'sending' | 'failed' | 'blocked';
   errorReason?: string;
 }
@@ -746,6 +747,21 @@ interface OptimisticWhisperItem {
   createdAt: string;
   status: 'sending' | 'failed';
   errorReason?: string;
+}
+
+interface OutboundSendSnapshot {
+  contactId: number;
+  channelId: number;
+  channelName: string;
+  channelType: string;
+  shareMode: 'shared_main' | 'bound_private';
+  targetLang: string;
+  contentToSend: string;
+  rawDraft: string;
+  origNote: string;
+  autoTrans: boolean;
+  file: File | null;
+  quotedSnapshot: { id: number; sender: string; text: string } | null;
 }
 
 interface HistorySyncMeta {
@@ -777,6 +793,203 @@ type TimelineEntry =
 type AccordionKey = 'contact' | 'basic' | 'notes' | 'tags';
 type RightDrawerTab = 'profile' | 'followups';
 type FollowUpFilterType = 'all' | 'manual' | 'whisper' | 'system';
+
+interface RecentConfirmedEntry<T> {
+  item: T;
+  confirmedEpoch: number;
+  confirmedAtMs: number;
+}
+
+interface ContactSummarySnapshot {
+  last_msg_preview: string;
+  last_msg_direction?: 'in' | 'out' | string;
+  last_msg_at?: string;
+  last_msg_sent_at?: string;
+  unreplied_minutes?: number;
+  last_channel_mode?: 'shared_main' | 'bound_private' | string;
+  last_channel_type?: ContactItem['last_channel_type'];
+}
+
+interface AuthoritativeContactSummary extends ContactSummarySnapshot {
+  tsMs: number;
+  msgId: number;
+  eventEpoch: number;
+  isGroup?: boolean;
+  qualStatus?: ContactItem['qual_status'];
+  aiTakeover?: boolean;
+  hasSharedMain?: boolean;
+  hasPrivateChannel?: boolean;
+  hasWabaApi?: boolean;
+}
+
+const MAX_RECENT_CONFIRMED_PER_CONTACT = 20;
+const MAX_RECENT_CONFIRMED_CONTACTS = 50;
+const RECENT_CONFIRMED_TTL_MS = 60_000;
+const MAX_FOLLOWUPS_LIMIT = 50;
+const MAX_CLIENT_KEY_CACHE = 500;
+const MAX_SEEN_REALTIME_MSG_IDS = 2000;
+const CONTACTS_UNREAD_RECONCILE_DELAY_MS = 350;
+const CONTACTS_UNREAD_RECONCILE_MAX_WAIT_MS = 1200;
+const LEGACY_ACK_SYNC_DELAY_MS = 120;
+const TIMELINE_RECONCILE_QUIET_MS = 180;
+const TIMELINE_RECONCILE_MAX_WAIT_MS = 1000;
+
+interface SeenRealtimeMsgEntry {
+  contactId: number;
+  direction: 'in' | 'out';
+  inboundState: 'none' | 'unread' | 'read';
+  inboundEpoch: number;
+  outboundSeenEpoch: number;
+  correctionApplied: boolean;
+}
+
+function setBoundedSeenRealtimeMsg(
+  map: Map<number, SeenRealtimeMsgEntry>,
+  msgId: number,
+  entry: SeenRealtimeMsgEntry
+) {
+  map.delete(msgId);
+  map.set(msgId, entry);
+  while (map.size > MAX_SEEN_REALTIME_MSG_IDS) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey === undefined) break;
+    map.delete(oldestKey);
+  }
+}
+
+function parseTimeMs(raw?: string): number {
+  if (!raw) return 0;
+  const ms = Date.parse(raw);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function isServerMsgOlder(
+  candTsMs: number,
+  candMsgId: number,
+  knownTsMs: number,
+  knownMsgId: number
+): boolean {
+  if (knownTsMs > 0 && candTsMs > 0) {
+    if (candTsMs < knownTsMs) return true;
+    if (candTsMs > knownTsMs) return false;
+    return knownMsgId > 0 && candMsgId > 0 && candMsgId < knownMsgId;
+  }
+  if (knownTsMs > 0 && candTsMs <= 0) {
+    if (knownMsgId > 0 && candMsgId > 0) return candMsgId < knownMsgId;
+    return true;
+  }
+  if (knownMsgId > 0 && candMsgId > 0) {
+    return candMsgId < knownMsgId;
+  }
+  return false;
+}
+
+function recordRecentConfirmed<T extends { id: number }>(
+  map: Map<number, RecentConfirmedEntry<T>[]>,
+  contactId: number,
+  item: T,
+  confirmedEpoch: number,
+  prepend: boolean,
+  onEvict?: (evictedContactId: number, evictedEntries: RecentConfirmedEntry<T>[]) => void
+) {
+  const nowMs = Date.now();
+  const rawPrev = map.get(contactId) || [];
+  const prev: RecentConfirmedEntry<T>[] = [];
+  const evicted: RecentConfirmedEntry<T>[] = [];
+  for (const entry of rawPrev) {
+    if (entry.item.id === item.id) continue;
+    if (nowMs - entry.confirmedAtMs <= RECENT_CONFIRMED_TTL_MS) {
+      prev.push(entry);
+    } else {
+      evicted.push(entry);
+    }
+  }
+  const nextEntry: RecentConfirmedEntry<T> = { item, confirmedEpoch, confirmedAtMs: nowMs };
+  const combined = prepend ? [nextEntry, ...prev] : [...prev, nextEntry];
+  let nextList = combined;
+  if (combined.length > MAX_RECENT_CONFIRMED_PER_CONTACT) {
+    if (prepend) {
+      evicted.push(...combined.slice(MAX_RECENT_CONFIRMED_PER_CONTACT));
+      nextList = combined.slice(0, MAX_RECENT_CONFIRMED_PER_CONTACT);
+    } else {
+      const cut = combined.length - MAX_RECENT_CONFIRMED_PER_CONTACT;
+      evicted.push(...combined.slice(0, cut));
+      nextList = combined.slice(cut);
+    }
+  }
+  if (onEvict && evicted.length > 0) {
+    onEvict(contactId, evicted);
+  }
+  // Refresh insertion order for bounded LRU across contacts
+  map.delete(contactId);
+  map.set(contactId, nextList);
+  while (map.size > MAX_RECENT_CONFIRMED_CONTACTS) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey === undefined) break;
+    const oldestEntries = map.get(oldestKey);
+    map.delete(oldestKey);
+    if (onEvict && oldestEntries && oldestEntries.length > 0) {
+      onEvict(oldestKey, oldestEntries);
+    }
+  }
+}
+
+function setBoundedClientKey(map: Map<number, string>, id: number, key: string) {
+  map.delete(id);
+  map.set(id, key);
+  while (map.size > MAX_CLIENT_KEY_CACHE) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey === undefined) break;
+    map.delete(oldestKey);
+  }
+}
+
+function computeNextWabaWindow(
+  w: ChannelWindowMeta,
+  msgSentAt: string,
+  nowMs: number
+): ChannelWindowMeta {
+  const prevMs = parseTimeMs(w.last_inbound_at);
+  const msgMs = parseTimeMs(msgSentAt);
+  if (prevMs > 0 && (msgMs <= 0 || msgMs <= prevMs)) {
+    return {
+      ...w,
+      can_reach: true,
+      unreachable_reason: '',
+      has_history: true,
+      has_inbound: true,
+    };
+  }
+  if (msgMs > 0) {
+    const nextRem = Math.max(0, Math.min(86400, Math.floor((msgMs + 24 * 3600 * 1000 - nowMs) / 1000)));
+    if (prevMs === 0 && (w.window_remaining_sec || 0) > 0 && nextRem <= w.window_remaining_sec) {
+      return {
+        ...w,
+        can_reach: true,
+        unreachable_reason: '',
+        has_history: true,
+        has_inbound: true,
+      };
+    }
+    return {
+      ...w,
+      can_reach: true,
+      unreachable_reason: '',
+      has_history: true,
+      has_inbound: true,
+      window_open: nextRem > 0,
+      last_inbound_at: msgSentAt,
+      window_remaining_sec: nextRem,
+    };
+  }
+  return {
+    ...w,
+    can_reach: true,
+    unreachable_reason: '',
+    has_history: true,
+    has_inbound: true,
+  };
+}
 
 export const InboxThreeColumn: React.FC = () => {
   const {
@@ -886,6 +1099,8 @@ export const InboxThreeColumn: React.FC = () => {
   const [hasWabaApi, setHasWabaApi] = useState(false);
   const [identities, setIdentities] = useState<ContactIdentity[]>([]);
   const [messages, setMessages] = useState<TimelineMessage[]>([]);
+  const messagesRef = useRef<TimelineMessage[]>([]);
+  messagesRef.current = messages;
   const [sendableChannels, setSendableChannels] = useState<WAChannel[]>([]);
   const [channelWindows, setChannelWindows] = useState<ChannelWindowMeta[]>([]);
   const [historySyncMeta, setHistorySyncMeta] = useState<HistorySyncMeta | null>(null);
@@ -910,8 +1125,12 @@ export const InboxThreeColumn: React.FC = () => {
   } | null>(null);
 
   const [search, setSearch] = useState('');
-  const [draft, setDraft] = useState('');
-  const [whisperDraft, setWhisperDraft] = useState('');
+  const [draftByContact, setDraftByContact] = useState<Record<number, string>>({});
+  const [whisperDraftByContact, setWhisperDraftByContact] = useState<Record<number, string>>({});
+  const draftByContactRef = useRef<Record<number, string>>({});
+  const whisperDraftByContactRef = useRef<Record<number, string>>({});
+  draftByContactRef.current = draftByContact;
+  whisperDraftByContactRef.current = whisperDraftByContact;
   const [previewTranslated, setPreviewTranslated] = useState('');
   const [translating, setTranslating] = useState(false);
 
@@ -927,31 +1146,139 @@ export const InboxThreeColumn: React.FC = () => {
   const whisperWorkerBusyRef = useRef(false);
   const clientKeyByMsgIdRef = useRef<Map<number, string>>(new Map());
   const clientKeyByFollowUpIdRef = useRef<Map<number, string>>(new Map());
+  const recentConfirmedMsgsRef = useRef<Map<number, RecentConfirmedEntry<TimelineMessage>[]>>(new Map());
+  const recentConfirmedFollowUpsRef = useRef<Map<number, RecentConfirmedEntry<ContactFollowUp>[]>>(new Map());
+  const syncEpochRef = useRef(0);
+  const contactsReqSeqRef = useRef(0);
+  const inboxTreeReqSeqRef = useRef(0);
+  const latestContactMsgMetaRef = useRef<Map<number, { tsMs: number; msgId: number }>>(new Map());
+  const recentContactSummaryRef = useRef<Map<number, AuthoritativeContactSummary>>(new Map());
+  const lastUnreadMutationEpochRef = useRef<Map<number, number>>(new Map());
+  const seenRealtimeMsgStateRef = useRef<Map<number, SeenRealtimeMsgEntry>>(new Map());
+  const contactsUnreadReconcileTimerRef = useRef<number | null>(null);
+  const contactsUnreadReconcileArmedAtRef = useRef<number>(0);
+  const lastContactReadEpochRef = useRef<Map<number, number>>(new Map());
+  const lastInboundEventEpochRef = useRef<Map<number, number>>(new Map());
+  const optimisticSummaryBackupRef = useRef<
+    Map<number, { tempIds: Set<number>; backup: ContactSummarySnapshot }>
+  >(new Map());
   const selectedIdRef = useRef<number | null>(selectedId);
   selectedIdRef.current = selectedId;
+  const activeContactRef = useRef<ContactItem | null>(activeContact);
+  activeContactRef.current = activeContact;
+  const targetLangRef = useRef<string>(targetLang);
+  targetLangRef.current = targetLang;
+  const previewTranslateSeqRef = useRef(0);
+  const translatingReqSeqRef = useRef(0);
+  const previewMetaRef = useRef<{
+    contactId: number;
+    sourceDraft: string;
+    targetLang: string;
+  } | null>(null);
   const contactsRef = useRef<ContactItem[]>([]);
   contactsRef.current = contacts;
   const timelineReqSeqRef = useRef(0);
+  const activeTimelineReqRef = useRef<{
+    reqSeq: number;
+    contactId: number;
+    reqStartEpoch: number;
+    startedAtMs: number;
+    hadMutation: boolean;
+    cacheIncomplete: boolean;
+  } | null>(null);
+  const timelineReconcileTimerRef = useRef<number | null>(null);
+  const timelineReconcileArmedAtRef = useRef<number>(0);
+  const timelineReconcilePendingContactIdRef = useRef<number | null>(null);
+  const unreconciledLiveMsgIdsRef = useRef<{
+    contactId: number | null;
+    ids: Map<number, number>;
+  }>({ contactId: null, ids: new Map() });
+  const legacyAckSyncTimerRef = useRef<number | null>(null);
+  const legacyAckSyncPendingContactIdRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
   const pendingResetContactIdRef = useRef<number | null>(null);
   const autoSelectedContactIdRef = useRef<number | null>(null);
   const loadContactsRef = useRef<() => Promise<void>>(async () => {});
-  const loadTimelineRef = useRef<(cid: number, resetChannel?: boolean) => Promise<void>>(async () => {});
-  const pendingAckByWaIdRef = useRef<Map<string, 'sent' | 'delivered' | 'read'>>(new Map());
+  const loadTimelineRef = useRef<
+    (cid: number, resetChannel?: boolean, isReconcile?: boolean) => Promise<void>
+  >(async () => {});
+  const pendingAckByScopedWaRef = useRef<Map<string, 'sent' | 'delivered' | 'read'>>(new Map());
+  const pendingAckByMsgIdRef = useRef<Map<number, 'sent' | 'delivered' | 'read'>>(new Map());
   const blobRevokeTimersRef = useRef<number[]>([]);
   const confirmedColdPairsRef = useRef<Set<string>>(new Set());
-  const [pendingColdSend, setPendingColdSend] = useState<{
-    contactId: number;
-    contactName: string;
-    contactPhone: string;
-    channelId: number;
-    channelName: string;
-    channelPhone: string;
-    contentToSend: string;
-    rawDraft: string;
-    origNote: string;
-    autoTrans: boolean;
-    fileName: string;
-  } | null>(null);
+  const [pendingColdSend, setPendingColdSend] = useState<
+    (OutboundSendSnapshot & {
+      contactName: string;
+      contactPhone: string;
+      channelPhone: string;
+      fileName: string;
+    }) | null
+  >(null);
+
+  const setDraftForContact = useCallback(
+    (contactId: number | null | undefined, next: string | ((prev: string) => string)) => {
+      if (!contactId) return;
+      setDraftByContact((prev) => {
+        const cur = prev[contactId] ?? '';
+        const val = typeof next === 'function' ? next(cur) : next;
+        if (val === cur) return prev;
+        const copy = { ...prev };
+        if (val === '') {
+          delete copy[contactId];
+        } else {
+          copy[contactId] = val;
+        }
+        draftByContactRef.current = copy;
+        return copy;
+      });
+    },
+    []
+  );
+
+  const setWhisperDraftForContact = useCallback(
+    (contactId: number | null | undefined, next: string | ((prev: string) => string)) => {
+      if (!contactId) return;
+      setWhisperDraftByContact((prev) => {
+        const cur = prev[contactId] ?? '';
+        const val = typeof next === 'function' ? next(cur) : next;
+        if (val === cur) return prev;
+        const copy = { ...prev };
+        if (val === '') {
+          delete copy[contactId];
+        } else {
+          copy[contactId] = val;
+        }
+        whisperDraftByContactRef.current = copy;
+        return copy;
+      });
+    },
+    []
+  );
+
+  const draft = selectedId ? (draftByContact[selectedId] ?? '') : '';
+  const whisperDraft = selectedId ? (whisperDraftByContact[selectedId] ?? '') : '';
+
+  const setDraft = useCallback(
+    (next: string | ((prev: string) => string)) => {
+      setDraftForContact(selectedIdRef.current, next);
+    },
+    [setDraftForContact]
+  );
+
+  const setWhisperDraft = useCallback(
+    (next: string | ((prev: string) => string)) => {
+      setWhisperDraftForContact(selectedIdRef.current, next);
+    },
+    [setWhisperDraftForContact]
+  );
+
+  const invalidatePreviewTranslation = useCallback(() => {
+    ++previewTranslateSeqRef.current;
+    translatingReqSeqRef.current = previewTranslateSeqRef.current;
+    setTranslating(false);
+    setPreviewTranslated('');
+    previewMetaRef.current = null;
+  }, []);
 
   useEffect(() => {
     setPendingColdSend(null);
@@ -971,8 +1298,167 @@ export const InboxThreeColumn: React.FC = () => {
     }
   }, [quickScope]);
 
+  const clearContactsUnreadReconcileTimer = useCallback(() => {
+    if (contactsUnreadReconcileTimerRef.current !== null) {
+      window.clearTimeout(contactsUnreadReconcileTimerRef.current);
+      contactsUnreadReconcileTimerRef.current = null;
+    }
+    contactsUnreadReconcileArmedAtRef.current = 0;
+  }, []);
+
+  const clearTimelineReconcileTimer = useCallback(() => {
+    if (timelineReconcileTimerRef.current !== null) {
+      window.clearTimeout(timelineReconcileTimerRef.current);
+      timelineReconcileTimerRef.current = null;
+    }
+    timelineReconcileArmedAtRef.current = 0;
+  }, []);
+
+  const clearLegacyAckSyncTimer = useCallback(() => {
+    if (legacyAckSyncTimerRef.current !== null) {
+      window.clearTimeout(legacyAckSyncTimerRef.current);
+      legacyAckSyncTimerRef.current = null;
+    }
+    legacyAckSyncPendingContactIdRef.current = null;
+  }, []);
+
+  const clearTimelineReconcileState = useCallback(() => {
+    clearTimelineReconcileTimer();
+    clearLegacyAckSyncTimer();
+    timelineReconcilePendingContactIdRef.current = null;
+    unreconciledLiveMsgIdsRef.current = { contactId: null, ids: new Map() };
+  }, [clearTimelineReconcileTimer, clearLegacyAckSyncTimer]);
+
+  const recordUnreconciledMsgId = useCallback((contactId: number, msgId?: number) => {
+    if (!contactId || !msgId || msgId <= 0) return;
+    if (unreconciledLiveMsgIdsRef.current.contactId !== contactId) {
+      unreconciledLiveMsgIdsRef.current = { contactId, ids: new Map() };
+    }
+    unreconciledLiveMsgIdsRef.current.ids.set(msgId, ++syncEpochRef.current);
+  }, []);
+
+  const scheduleTimelineReconcile = useCallback((contactId: number) => {
+    if (!isMountedRef.current || !contactId || selectedIdRef.current !== contactId) {
+      return;
+    }
+    timelineReconcilePendingContactIdRef.current = contactId;
+    const nowMs = Date.now();
+    if (timelineReconcileArmedAtRef.current === 0) {
+      timelineReconcileArmedAtRef.current = nowMs;
+    }
+    const elapsed = nowMs - timelineReconcileArmedAtRef.current;
+    const delay = Math.min(
+      TIMELINE_RECONCILE_QUIET_MS,
+      Math.max(0, TIMELINE_RECONCILE_MAX_WAIT_MS - elapsed)
+    );
+    if (timelineReconcileTimerRef.current !== null) {
+      window.clearTimeout(timelineReconcileTimerRef.current);
+    }
+    timelineReconcileTimerRef.current = window.setTimeout(() => {
+      timelineReconcileTimerRef.current = null;
+      timelineReconcileArmedAtRef.current = 0;
+      if (!isMountedRef.current || selectedIdRef.current !== contactId) {
+        return;
+      }
+      if (activeTimelineReqRef.current?.contactId === contactId) {
+        return;
+      }
+      void loadTimelineRef.current(contactId, false, true);
+    }, delay);
+  }, []);
+
+  const scheduleBoundedLegacyAckSync = useCallback((contactId: number) => {
+    if (!isMountedRef.current || !contactId || selectedIdRef.current !== contactId) {
+      return;
+    }
+    if (activeTimelineReqRef.current?.contactId === contactId) {
+      legacyAckSyncPendingContactIdRef.current = contactId;
+      return;
+    }
+    if (timelineReconcileTimerRef.current !== null || legacyAckSyncTimerRef.current !== null) {
+      return;
+    }
+    legacyAckSyncTimerRef.current = window.setTimeout(() => {
+      legacyAckSyncTimerRef.current = null;
+      if (!isMountedRef.current || selectedIdRef.current !== contactId) {
+        return;
+      }
+      if (activeTimelineReqRef.current?.contactId === contactId) {
+        legacyAckSyncPendingContactIdRef.current = contactId;
+        return;
+      }
+      void loadTimelineRef.current(contactId, false);
+    }, LEGACY_ACK_SYNC_DELAY_MS);
+  }, []);
+
+  const markTimelineReqMutated = useCallback(
+    (contactId: number, markIncomplete = false, liveMsgId?: number) => {
+      const tracker = activeTimelineReqRef.current;
+      if (tracker && (contactId <= 0 || tracker.contactId === contactId)) {
+        tracker.hadMutation = true;
+        if (markIncomplete) {
+          tracker.cacheIncomplete = true;
+        }
+        recordUnreconciledMsgId(tracker.contactId, liveMsgId);
+        return;
+      }
+      if (contactId > 0 && timelineReconcilePendingContactIdRef.current === contactId) {
+        recordUnreconciledMsgId(contactId, liveMsgId);
+        if (timelineReconcileTimerRef.current !== null) {
+          scheduleTimelineReconcile(contactId);
+        }
+      }
+    },
+    [recordUnreconciledMsgId, scheduleTimelineReconcile]
+  );
+
+  const markTimelineReqCacheEvicted = useCallback(
+    (evictedContactId: number, evictedEntries: RecentConfirmedEntry<TimelineMessage>[]) => {
+      const tracker = activeTimelineReqRef.current;
+      if (!tracker || tracker.contactId !== evictedContactId) {
+        return;
+      }
+      let sawInFlight = false;
+      for (const entry of evictedEntries) {
+        if (entry.confirmedEpoch > tracker.reqStartEpoch) {
+          sawInFlight = true;
+          recordUnreconciledMsgId(evictedContactId, entry.item.id);
+        }
+      }
+      if (sawInFlight) {
+        tracker.hadMutation = true;
+        tracker.cacheIncomplete = true;
+      }
+    },
+    [recordUnreconciledMsgId]
+  );
+
+  const scheduleContactsUnreadReconcile = useCallback(() => {
+    const nowMs = Date.now();
+    if (contactsUnreadReconcileArmedAtRef.current === 0) {
+      contactsUnreadReconcileArmedAtRef.current = nowMs;
+    }
+    const elapsed = nowMs - contactsUnreadReconcileArmedAtRef.current;
+    const delay = Math.min(
+      CONTACTS_UNREAD_RECONCILE_DELAY_MS,
+      Math.max(0, CONTACTS_UNREAD_RECONCILE_MAX_WAIT_MS - elapsed)
+    );
+    if (contactsUnreadReconcileTimerRef.current !== null) {
+      window.clearTimeout(contactsUnreadReconcileTimerRef.current);
+    }
+    contactsUnreadReconcileTimerRef.current = window.setTimeout(() => {
+      contactsUnreadReconcileTimerRef.current = null;
+      contactsUnreadReconcileArmedAtRef.current = 0;
+      if (!isMountedRef.current) return;
+      void loadContactsRef.current();
+    }, delay);
+  }, []);
+
   const clearLocalContactUnread = useCallback((contactId: number) => {
     if (!contactId) return;
+    const readEpoch = ++syncEpochRef.current;
+    lastContactReadEpochRef.current.set(contactId, readEpoch);
+    lastUnreadMutationEpochRef.current.set(contactId, readEpoch);
     setContacts((prev) =>
       prev.some((c) => c.id === contactId && (c.unread_count || 0) > 0)
         ? prev.map((c) => (c.id === contactId ? { ...c, unread_count: 0 } : c))
@@ -1010,9 +1496,18 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
+      ++timelineReqSeqRef.current;
+      ++contactsReqSeqRef.current;
+      ++inboxTreeReqSeqRef.current;
+      activeTimelineReqRef.current = null;
+      clearContactsUnreadReconcileTimer();
+      clearTimelineReconcileState();
       if (historyRefreshTimerRef.current !== null) {
         window.clearTimeout(historyRefreshTimerRef.current);
+        historyRefreshTimerRef.current = null;
       }
       for (const t of blobRevokeTimersRef.current) {
         window.clearTimeout(t);
@@ -1061,6 +1556,8 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Media staging, drag-and-drop & Lightbox
   const [stagedFile, setStagedFile] = useState<File | null>(null);
+  const stagedFileRef = useRef<File | null>(null);
+  stagedFileRef.current = stagedFile;
   const [stagedPreviewUrl, setStagedPreviewUrl] = useState<string>('');
   const [stagedVideoPreviewFailed, setStagedVideoPreviewFailed] = useState(false);
   const [mediaLoadFailedIds, setMediaLoadFailedIds] = useState<Record<number, boolean>>({});
@@ -1252,8 +1749,10 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const loadInboxTree = async () => {
+    const reqSeq = ++inboxTreeReqSeqRef.current;
     try {
       const res = await apiFetch<InboxTreeResponse>('/api/v1/inbox/tree');
+      if (!isMountedRef.current || reqSeq !== inboxTreeReqSeqRef.current) return;
       setTreeData(res);
     } catch {
       // ignore
@@ -1261,22 +1760,248 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const loadContacts = async () => {
+    clearContactsUnreadReconcileTimer();
+    const reqSeq = ++contactsReqSeqRef.current;
+    const reqStartEpoch = ++syncEpochRef.current;
     try {
       const [contactsRes] = await Promise.all([
         apiFetch<{ contacts: ContactItem[] }>('/api/v1/contacts'),
         loadInboxTree(),
       ]);
+      if (!isMountedRef.current || reqSeq !== contactsReqSeqRef.current) {
+        return;
+      }
+
       const curSelected = selectedIdRef.current;
       const isActivelyAckedSelected =
         Boolean(curSelected) && autoSelectedContactIdRef.current !== curSelected;
-      const nextContacts = isActivelyAckedSelected
-        ? contactsRes.contacts.map((c) =>
-            c.id === curSelected && (c.unread_count || 0) > 0 ? { ...c, unread_count: 0 } : c
-          )
-        : contactsRes.contacts;
-      setContacts(nextContacts);
-      if (curSelected && !nextContacts.some((c) => c.id === curSelected)) {
+      const curLiveById = new Map<number, ContactItem>();
+      for (const existing of contactsRef.current) {
+        curLiveById.set(existing.id, existing);
+      }
+
+      const nextMeta = new Map(latestContactMsgMetaRef.current);
+      const activeIds = new Set<number>();
+      const bumpedMeta = new Map<number, { tsMs: number; msgId: number; eventEpoch: number }>();
+      const unreadConflictIds = new Set<number>();
+      const optimisticLiveSummaryIds = new Set<number>();
+
+      const nextContacts = contactsRes.contacts.map((raw) => {
+        activeIds.add(raw.id);
+        const serverTs = parseTimeMs(raw.last_msg_sent_at);
+        const prevMeta = nextMeta.get(raw.id);
+        const recentSummary = recentContactSummaryRef.current.get(raw.id);
+
+        const serverStrictlyNewerThanSummary =
+          Boolean(recentSummary) && recentSummary!.tsMs > 0 && serverTs > recentSummary!.tsMs;
+        const shouldProtectSummary = Boolean(
+          recentSummary &&
+            recentSummary.eventEpoch > reqStartEpoch &&
+            !serverStrictlyNewerThanSummary
+        );
+
+        let merged: ContactItem = { ...raw };
+        if (shouldProtectSummary && recentSummary) {
+          merged = {
+            ...merged,
+            is_group: Boolean(merged.is_group || recentSummary.isGroup),
+            qual_status: recentSummary.qualStatus || merged.qual_status,
+            ai_takeover:
+              recentSummary.aiTakeover !== undefined
+                ? recentSummary.aiTakeover
+                : merged.ai_takeover,
+            last_msg_preview: recentSummary.last_msg_preview,
+            last_msg_direction: recentSummary.last_msg_direction,
+            last_msg_at: recentSummary.last_msg_at || merged.last_msg_at,
+            last_msg_sent_at: recentSummary.last_msg_sent_at || merged.last_msg_sent_at,
+            unreplied_minutes:
+              recentSummary.unreplied_minutes !== undefined
+                ? recentSummary.unreplied_minutes
+                : merged.unreplied_minutes,
+            last_channel_mode: recentSummary.last_channel_mode || merged.last_channel_mode,
+            last_channel_type: recentSummary.last_channel_type || merged.last_channel_type,
+            has_shared_main: Boolean(merged.has_shared_main || recentSummary.hasSharedMain),
+            has_private_channel: Boolean(
+              merged.has_private_channel || recentSummary.hasPrivateChannel
+            ),
+            has_waba_api: Boolean(merged.has_waba_api || recentSummary.hasWabaApi),
+          };
+          nextMeta.set(raw.id, { tsMs: recentSummary.tsMs, msgId: recentSummary.msgId });
+          bumpedMeta.set(raw.id, {
+            tsMs: recentSummary.tsMs,
+            msgId: recentSummary.msgId,
+            eventEpoch: recentSummary.eventEpoch,
+          });
+        } else {
+          if (recentSummary && recentSummary.eventEpoch <= reqStartEpoch) {
+            recentContactSummaryRef.current.delete(raw.id);
+          }
+
+          const optEntry = optimisticSummaryBackupRef.current.get(raw.id);
+          if (optEntry && optEntry.tempIds.size > 0) {
+            const serverAdvancedPastPreOpt =
+              serverTs > (prevMeta?.tsMs || 0) &&
+              serverTs > parseTimeMs(optEntry.backup.last_msg_sent_at);
+            if (serverAdvancedPastPreOpt) {
+              optimisticSummaryBackupRef.current.delete(raw.id);
+            } else {
+              optimisticLiveSummaryIds.add(raw.id);
+              optEntry.backup = {
+                last_msg_preview: raw.last_msg_preview,
+                last_msg_direction: raw.last_msg_direction,
+                last_msg_at: raw.last_msg_at,
+                last_msg_sent_at: raw.last_msg_sent_at,
+                unreplied_minutes: raw.unreplied_minutes,
+                last_channel_mode: raw.last_channel_mode,
+                last_channel_type: raw.last_channel_type,
+              };
+              const live = curLiveById.get(raw.id);
+              if (live) {
+                merged = {
+                  ...merged,
+                  last_msg_preview: live.last_msg_preview,
+                  last_msg_direction: live.last_msg_direction,
+                  last_msg_at: live.last_msg_at,
+                  unreplied_minutes: live.unreplied_minutes,
+                };
+              }
+            }
+          }
+
+          if (serverTs > 0) {
+            nextMeta.set(raw.id, {
+              tsMs: serverTs,
+              msgId: prevMeta && prevMeta.tsMs === serverTs ? prevMeta.msgId : 0,
+            });
+          } else {
+            nextMeta.delete(raw.id);
+          }
+        }
+
+        const lastUnreadMutationEpoch = lastUnreadMutationEpochRef.current.get(raw.id) || 0;
+        if (isActivelyAckedSelected && raw.id === curSelected) {
+          merged.unread_count = 0;
+        } else if (lastUnreadMutationEpoch > reqStartEpoch) {
+          unreadConflictIds.add(raw.id);
+        } else {
+          merged.unread_count = raw.unread_count || 0;
+          if (merged.unread_count > 0) {
+            const prevInEpoch = lastInboundEventEpochRef.current.get(raw.id) || 0;
+            if (reqStartEpoch > prevInEpoch) {
+              lastInboundEventEpochRef.current.set(raw.id, reqStartEpoch);
+            }
+          }
+        }
+
+        return merged;
+      });
+
+      for (const cid of Array.from(nextMeta.keys())) {
+        if (!activeIds.has(cid)) nextMeta.delete(cid);
+      }
+      for (const cid of Array.from(recentContactSummaryRef.current.keys())) {
+        if (!activeIds.has(cid)) recentContactSummaryRef.current.delete(cid);
+      }
+      for (const cid of Array.from(lastUnreadMutationEpochRef.current.keys())) {
+        if (!activeIds.has(cid)) lastUnreadMutationEpochRef.current.delete(cid);
+      }
+      for (const [mid, entry] of Array.from(seenRealtimeMsgStateRef.current.entries())) {
+        if (!activeIds.has(entry.contactId)) {
+          seenRealtimeMsgStateRef.current.delete(mid);
+          continue;
+        }
+        if (
+          !unreadConflictIds.has(entry.contactId) &&
+          entry.direction === 'out' &&
+          !entry.correctionApplied &&
+          entry.outboundSeenEpoch > 0 &&
+          entry.outboundSeenEpoch <= reqStartEpoch
+        ) {
+          entry.correctionApplied = true;
+        }
+      }
+      for (const cid of Array.from(recentConfirmedMsgsRef.current.keys())) {
+        if (!activeIds.has(cid)) recentConfirmedMsgsRef.current.delete(cid);
+      }
+      for (const cid of Array.from(recentConfirmedFollowUpsRef.current.keys())) {
+        if (!activeIds.has(cid)) recentConfirmedFollowUpsRef.current.delete(cid);
+      }
+      for (const cid of Array.from(lastContactReadEpochRef.current.keys())) {
+        if (!activeIds.has(cid)) lastContactReadEpochRef.current.delete(cid);
+      }
+      for (const cid of Array.from(lastInboundEventEpochRef.current.keys())) {
+        if (!activeIds.has(cid)) lastInboundEventEpochRef.current.delete(cid);
+      }
+      for (const cid of Array.from(optimisticSummaryBackupRef.current.keys())) {
+        if (!activeIds.has(cid)) optimisticSummaryBackupRef.current.delete(cid);
+      }
+
+      let orderedContacts = nextContacts;
+      if (bumpedMeta.size > 0) {
+        const pinnedBumped = nextContacts
+          .filter((c) => c.is_pinned && bumpedMeta.has(c.id))
+          .sort((a, b) => {
+            const ma = bumpedMeta.get(a.id)!;
+            const mb = bumpedMeta.get(b.id)!;
+            if (mb.tsMs !== ma.tsMs) return mb.tsMs - ma.tsMs;
+            if (mb.msgId !== ma.msgId) return mb.msgId - ma.msgId;
+            return mb.eventEpoch - ma.eventEpoch;
+          });
+        const pinnedRest = nextContacts.filter((c) => c.is_pinned && !bumpedMeta.has(c.id));
+        const unpinnedBumped = nextContacts
+          .filter((c) => !c.is_pinned && bumpedMeta.has(c.id))
+          .sort((a, b) => {
+            const ma = bumpedMeta.get(a.id)!;
+            const mb = bumpedMeta.get(b.id)!;
+            if (mb.tsMs !== ma.tsMs) return mb.tsMs - ma.tsMs;
+            if (mb.msgId !== ma.msgId) return mb.msgId - ma.msgId;
+            return mb.eventEpoch - ma.eventEpoch;
+          });
+        const unpinnedRest = nextContacts.filter((c) => !c.is_pinned && !bumpedMeta.has(c.id));
+        orderedContacts = [...pinnedBumped, ...pinnedRest, ...unpinnedBumped, ...unpinnedRest];
+      }
+
+      latestContactMsgMetaRef.current = nextMeta;
+      if (unreadConflictIds.size === 0 && optimisticLiveSummaryIds.size === 0) {
+        setContacts(orderedContacts);
+      } else {
+        setContacts((prevContacts) => {
+          const prevById = new Map<number, ContactItem>();
+          for (const existing of prevContacts) {
+            prevById.set(existing.id, existing);
+          }
+          return orderedContacts.map((item) => {
+            const live = prevById.get(item.id);
+            if (!live) return item;
+            let patched = item;
+            if (unreadConflictIds.has(item.id)) {
+              patched = {
+                ...patched,
+                unread_count: live.unread_count,
+              };
+            }
+            if (optimisticLiveSummaryIds.has(item.id)) {
+              patched = {
+                ...patched,
+                last_msg_preview: live.last_msg_preview,
+                last_msg_direction: live.last_msg_direction,
+                last_msg_at: live.last_msg_at,
+                unreplied_minutes: live.unreplied_minutes,
+              };
+            }
+            return patched;
+          });
+        });
+      }
+      if (unreadConflictIds.size > 0) {
+        scheduleContactsUnreadReconcile();
+      }
+      if (curSelected && !orderedContacts.some((c) => c.id === curSelected)) {
+        ++timelineReqSeqRef.current;
+        activeTimelineReqRef.current = null;
+        clearTimelineReconcileState();
         autoSelectedContactIdRef.current = null;
+        selectedIdRef.current = null;
         setSelectedId(null);
         setActiveContact(null);
         setMessages([]);
@@ -1285,8 +2010,8 @@ export const InboxThreeColumn: React.FC = () => {
         setGroupCollabUserIds([]);
         setGroupPrivJoinedIds([]);
         setGroupParticipantIds([]);
-      } else if (!curSelected && nextContacts.length > 0) {
-        const firstId = nextContacts[0].id;
+      } else if (!curSelected && orderedContacts.length > 0) {
+        const firstId = orderedContacts[0].id;
         autoSelectedContactIdRef.current = firstId;
         selectedIdRef.current = firstId;
         setSelectedId(firstId);
@@ -1296,12 +2021,35 @@ export const InboxThreeColumn: React.FC = () => {
     }
   };
 
-  const loadTimeline = async (contactId: number, resetChannel = false) => {
+  const loadTimeline = async (contactId: number, resetChannel = false, isReconcile = false) => {
+    if (!isMountedRef.current || !contactId || selectedIdRef.current !== contactId) {
+      return;
+    }
+    clearTimelineReconcileTimer();
+    clearLegacyAckSyncTimer();
+    if (!isReconcile && timelineReconcilePendingContactIdRef.current !== contactId) {
+      timelineReconcilePendingContactIdRef.current = null;
+      if (
+        unreconciledLiveMsgIdsRef.current.contactId !== null &&
+        unreconciledLiveMsgIdsRef.current.contactId !== contactId
+      ) {
+        unreconciledLiveMsgIdsRef.current = { contactId: null, ids: new Map() };
+      }
+    }
     if (resetChannel) {
       pendingResetContactIdRef.current = contactId;
     }
     const isAutoPeek = autoSelectedContactIdRef.current === contactId;
     const reqSeq = ++timelineReqSeqRef.current;
+    const reqStartEpoch = ++syncEpochRef.current;
+    activeTimelineReqRef.current = {
+      reqSeq,
+      contactId,
+      reqStartEpoch,
+      startedAtMs: Date.now(),
+      hadMutation: false,
+      cacheIncomplete: false,
+    };
     try {
       const res = await apiFetch<{
         contact: ContactItem;
@@ -1321,9 +2069,18 @@ export const InboxThreeColumn: React.FC = () => {
         private_joined_user_ids?: number[];
         participant_user_ids?: number[];
       }>(`/api/v1/contacts/${contactId}/timeline${isAutoPeek ? '?peek=1' : ''}`);
-      if (selectedIdRef.current !== contactId || reqSeq !== timelineReqSeqRef.current) {
+      if (!isMountedRef.current || selectedIdRef.current !== contactId || reqSeq !== timelineReqSeqRef.current) {
         return;
       }
+      const tracker =
+        activeTimelineReqRef.current && activeTimelineReqRef.current.reqSeq === reqSeq
+          ? activeTimelineReqRef.current
+          : null;
+      if (tracker) {
+        activeTimelineReqRef.current = null;
+      }
+      const isSameRenderedContact = activeContactRef.current?.id === contactId;
+
       if (!isAutoPeek && autoSelectedContactIdRef.current !== contactId) {
         clearLocalContactUnread(contactId);
       }
@@ -1331,14 +2088,98 @@ export const InboxThreeColumn: React.FC = () => {
       if (shouldReset) {
         pendingResetContactIdRef.current = null;
       }
-      setActiveContact(res.contact);
-      setHasSharedMain(!!res.has_shared_main);
-      setHasPrivateChannel(!!res.has_private_channel);
-      setHasWabaApi(!!res.has_waba_api);
+
+      const nowMs = Date.now();
+      const cachedMsgs = recentConfirmedMsgsRef.current.get(contactId) || [];
+      const hasExpiredInFlightEntry = cachedMsgs.some(
+        (entry) =>
+          entry.confirmedEpoch > reqStartEpoch &&
+          nowMs - entry.confirmedAtMs > RECENT_CONFIRMED_TTL_MS
+      );
+      const cacheIncomplete =
+        Boolean(tracker?.cacheIncomplete) ||
+        hasExpiredInFlightEntry ||
+        Boolean(tracker?.hadMutation && nowMs - tracker.startedAtMs > RECENT_CONFIRMED_TTL_MS);
+
+      const recentSummary = recentContactSummaryRef.current.get(contactId);
+      const protectTimelineHeader = Boolean(
+        recentSummary && recentSummary.eventEpoch > reqStartEpoch
+      );
+      const nextActiveContact: ContactItem =
+        protectTimelineHeader && recentSummary
+          ? {
+              ...res.contact,
+              is_group: Boolean(res.contact.is_group || recentSummary.isGroup),
+              qual_status: recentSummary.qualStatus || res.contact.qual_status,
+              ai_takeover:
+                recentSummary.aiTakeover !== undefined
+                  ? recentSummary.aiTakeover
+                  : res.contact.ai_takeover,
+              has_shared_main: Boolean(
+                res.contact.has_shared_main || recentSummary.hasSharedMain
+              ),
+              has_private_channel: Boolean(
+                res.contact.has_private_channel || recentSummary.hasPrivateChannel
+              ),
+              has_waba_api: Boolean(res.contact.has_waba_api || recentSummary.hasWabaApi),
+            }
+          : res.contact;
+      setActiveContact(nextActiveContact);
+      setHasSharedMain((prev) =>
+        Boolean(
+          res.has_shared_main ||
+            (protectTimelineHeader && recentSummary?.hasSharedMain) ||
+            (cacheIncomplete && isSameRenderedContact && prev)
+        )
+      );
+      setHasPrivateChannel((prev) =>
+        Boolean(
+          res.has_private_channel ||
+            (protectTimelineHeader && recentSummary?.hasPrivateChannel) ||
+            (cacheIncomplete && isSameRenderedContact && prev)
+        )
+      );
+      setHasWabaApi((prev) =>
+        Boolean(
+          res.has_waba_api ||
+            (protectTimelineHeader && recentSummary?.hasWabaApi) ||
+            (cacheIncomplete && isSameRenderedContact && prev)
+        )
+      );
       setIdentities(res.identities || []);
-      setChannelWindows(res.channel_windows || []);
+      if (!(cacheIncomplete && isSameRenderedContact)) {
+        setChannelWindows(res.channel_windows || []);
+      }
       setHistorySyncMeta(res.history_sync || null);
-      setFollowUps(res.follow_ups || []);
+
+      const cachedFus = recentConfirmedFollowUpsRef.current.get(contactId) || [];
+      const inFlightNewerFus = cachedFus.filter(
+        (entry) =>
+          entry.confirmedEpoch > reqStartEpoch &&
+          nowMs - entry.confirmedAtMs <= RECENT_CONFIRMED_TTL_MS
+      );
+      if (inFlightNewerFus.length > 0) {
+        recentConfirmedFollowUpsRef.current.set(contactId, inFlightNewerFus);
+      } else {
+        recentConfirmedFollowUpsRef.current.delete(contactId);
+      }
+      let nextFollowUps = (res.follow_ups || []).slice(0, MAX_FOLLOWUPS_LIMIT);
+      if (inFlightNewerFus.length > 0) {
+        const seenFu = new Set(nextFollowUps.map((f) => f.id));
+        const missingFus = inFlightNewerFus
+          .map((entry) => entry.item)
+          .filter((f) => !seenFu.has(f.id));
+        if (missingFus.length > 0) {
+          nextFollowUps = [...missingFus, ...nextFollowUps]
+            .sort((a, b) => {
+              const dt = parseTimeMs(b.created_at) - parseTimeMs(a.created_at);
+              if (dt !== 0) return dt;
+              return b.id - a.id;
+            })
+            .slice(0, MAX_FOLLOWUPS_LIMIT);
+        }
+      }
+      setFollowUps(nextFollowUps);
       setGroupCollaborators(res.collaborators || []);
       setGroupCollabUserIds(res.collaborator_user_ids || []);
       setGroupPrivJoinedIds(res.private_joined_user_ids || []);
@@ -1351,35 +2192,212 @@ export const InboxThreeColumn: React.FC = () => {
         setNameDraft(res.contact.display_name || '');
         setEditingEmail(false);
         setEmailDraft(res.contact.email || '');
-        setWhisperDraft('');
         setQuotedMsg(null);
         setComposerMode('reply');
         setJidExpandOpen(false);
         setLangMenuOpen(false);
         setLangSearchQuery('');
-        setPreviewTranslated('');
+        invalidatePreviewTranslation();
         setPoolMenuOpen(false);
         setPoolReleaseOwner(false);
         setCollabMenuOpen(false);
       }
-      setMessages(res.messages);
-      const nextSendable = res.sendable_channels || [];
-      setSendableChannels(nextSendable);
-      const stillValid = nextSendable.some((ch) => ch.id === selectedChannelId);
-      const reachableFallback = nextSendable.find((ch) => {
-        const m = (res.channel_windows || []).find((w) => w.channel_id === ch.id);
-        return m ? m.can_reach !== false : true;
-      });
-      if (shouldReset || !selectedChannelId || !stillValid) {
-        setSelectedChannelId(
-          res.default_channel_id || reachableFallback?.id || nextSendable[0]?.id || 0
+
+      const inFlightNewerMsgs = cachedMsgs.filter(
+        (entry) =>
+          entry.confirmedEpoch > reqStartEpoch &&
+          nowMs - entry.confirmedAtMs <= RECENT_CONFIRMED_TTL_MS
+      );
+      if (inFlightNewerMsgs.length > 0) {
+        recentConfirmedMsgsRef.current.set(contactId, inFlightNewerMsgs);
+      } else {
+        recentConfirmedMsgsRef.current.delete(contactId);
+      }
+      const applyCachedOutboundAck = (m: TimelineMessage): TimelineMessage => {
+        if (m.direction !== 'out') return m;
+        const cachedAck = getCachedOutboundAck(m, Boolean(nextActiveContact.is_group));
+        const nextAck = mergeAckStatus(m.ack_status, cachedAck);
+        return nextAck !== m.ack_status ? { ...m, ack_status: nextAck } : m;
+      };
+      let nextMsgs = (res.messages || []).map(applyCachedOutboundAck);
+      if (inFlightNewerMsgs.length > 0) {
+        const newerById = new Map<number, TimelineMessage>();
+        for (const entry of inFlightNewerMsgs) {
+          newerById.set(entry.item.id, entry.item);
+        }
+        const seenMsg = new Set<number>();
+        nextMsgs = nextMsgs.map((m) => {
+          seenMsg.add(m.id);
+          const newer = newerById.get(m.id);
+          return newer ? applyCachedOutboundAck(mergeTimelineMessage(m, newer)) : m;
+        });
+        const missingMsgs = inFlightNewerMsgs
+          .map((entry) => applyCachedOutboundAck(entry.item))
+          .filter((m) => !seenMsg.has(m.id));
+        if (missingMsgs.length > 0) {
+          nextMsgs = [...nextMsgs, ...missingMsgs].sort((a, b) => {
+            const dt = parseTimeMs(a.sent_at) - parseTimeMs(b.sent_at);
+            if (dt !== 0) return dt;
+            return a.id - b.id;
+          });
+        }
+      }
+      const curUnreconciled =
+        unreconciledLiveMsgIdsRef.current.contactId === contactId
+          ? unreconciledLiveMsgIdsRef.current.ids
+          : null;
+      const inFlightLiveMutatedIds = new Set<number>();
+      if (curUnreconciled) {
+        for (const [mid, epoch] of curUnreconciled.entries()) {
+          if (epoch > reqStartEpoch) {
+            inFlightLiveMutatedIds.add(mid);
+          }
+        }
+      }
+      for (const entry of cachedMsgs) {
+        if (entry.confirmedEpoch > reqStartEpoch && entry.item.id > 0) {
+          inFlightLiveMutatedIds.add(entry.item.id);
+        }
+      }
+      if (cacheIncomplete && isSameRenderedContact) {
+        setMessages((prev) =>
+          mergeStaleTimelineWithLiveMessages(
+            nextMsgs,
+            prev,
+            contactId,
+            applyCachedOutboundAck,
+            inFlightLiveMutatedIds
+          )
         );
+      } else {
+        setMessages(nextMsgs);
+      }
+      const loadedEpoch = ++syncEpochRef.current;
+      let sawUnappliedOutTransition = false;
+      for (const m of nextMsgs) {
+        if (m.id > 0 && m.direction === 'out') {
+          const cur = seenRealtimeMsgStateRef.current.get(m.id);
+          if (!cur || cur.direction !== 'out') {
+            if (cur && cur.direction === 'in' && !cur.correctionApplied) {
+              sawUnappliedOutTransition = true;
+            }
+            setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, m.id, {
+              contactId,
+              direction: 'out',
+              inboundState: cur ? cur.inboundState : 'none',
+              inboundEpoch: cur ? cur.inboundEpoch : 0,
+              outboundSeenEpoch: loadedEpoch,
+              correctionApplied: cur ? cur.correctionApplied : false,
+            });
+          }
+        }
+      }
+      if (
+        sawUnappliedOutTransition &&
+        (isAutoPeek ||
+          (contactsRef.current.find((c) => c.id === contactId)?.unread_count || 0) > 0)
+      ) {
+        scheduleContactsUnreadReconcile();
+      }
+      let maxMsgTs = 0;
+      let maxMsgId = 0;
+      for (const m of nextMsgs) {
+        if (m.ack_status === 'blocked') continue;
+        const t = parseTimeMs(m.sent_at);
+        if (t > maxMsgTs || (t === maxMsgTs && m.id > maxMsgId)) {
+          maxMsgTs = t;
+          maxMsgId = m.id;
+        }
+      }
+      if (maxMsgTs > 0) {
+        const prevMeta = latestContactMsgMetaRef.current.get(contactId);
+        if (
+          !prevMeta ||
+          maxMsgTs > prevMeta.tsMs ||
+          (maxMsgTs === prevMeta.tsMs && maxMsgId > prevMeta.msgId)
+        ) {
+          latestContactMsgMetaRef.current.set(contactId, { tsMs: maxMsgTs, msgId: maxMsgId });
+        }
+      }
+      if (!(cacheIncomplete && isSameRenderedContact)) {
+        const nextSendable = res.sendable_channels || [];
+        setSendableChannels(nextSendable);
+        const stillValid = nextSendable.some((ch) => ch.id === selectedChannelId);
+        const reachableFallback = nextSendable.find((ch) => {
+          const m = (res.channel_windows || []).find((w) => w.channel_id === ch.id);
+          return m ? m.can_reach !== false : true;
+        });
+        if (shouldReset || !selectedChannelId || !stillValid) {
+          setSelectedChannelId(
+            res.default_channel_id || reachableFallback?.id || nextSendable[0]?.id || 0
+          );
+        }
       }
       if (shouldReset && res.inferred_lang) {
         setTargetLang(res.inferred_lang);
       }
-    } catch {
-      // ignore
+      if (cacheIncomplete) {
+        timelineReconcilePendingContactIdRef.current = contactId;
+        legacyAckSyncPendingContactIdRef.current = null;
+        if (curUnreconciled) {
+          for (const [mid, epoch] of Array.from(curUnreconciled.entries())) {
+            if (epoch <= reqStartEpoch) {
+              curUnreconciled.delete(mid);
+            }
+          }
+        }
+        if (!isReconcile) {
+          void loadTimeline(contactId, false, true);
+        } else {
+          scheduleTimelineReconcile(contactId);
+        }
+      } else {
+        if (timelineReconcilePendingContactIdRef.current === contactId) {
+          timelineReconcilePendingContactIdRef.current = null;
+        }
+        if (unreconciledLiveMsgIdsRef.current.contactId === contactId) {
+          unreconciledLiveMsgIdsRef.current = { contactId: null, ids: new Map() };
+        }
+        if (legacyAckSyncPendingContactIdRef.current === contactId) {
+          legacyAckSyncPendingContactIdRef.current = null;
+          scheduleBoundedLegacyAckSync(contactId);
+        }
+      }
+    } catch (err: any) {
+      if (activeTimelineReqRef.current?.reqSeq === reqSeq) {
+        activeTimelineReqRef.current = null;
+      }
+      if (!isMountedRef.current) {
+        return;
+      }
+      if (
+        (err?.status === 403 || err?.status === 404) &&
+        selectedIdRef.current === contactId &&
+        reqSeq === timelineReqSeqRef.current
+      ) {
+        ++timelineReqSeqRef.current;
+        activeTimelineReqRef.current = null;
+        clearTimelineReconcileState();
+        recentConfirmedMsgsRef.current.delete(contactId);
+        recentConfirmedFollowUpsRef.current.delete(contactId);
+        recentContactSummaryRef.current.delete(contactId);
+        autoSelectedContactIdRef.current = null;
+        selectedIdRef.current = null;
+        setSelectedId(null);
+        setActiveContact(null);
+        setMessages([]);
+        setFollowUps([]);
+        setGroupCollaborators([]);
+        setGroupCollabUserIds([]);
+        setGroupPrivJoinedIds([]);
+        setGroupParticipantIds([]);
+      } else if (
+        reqSeq === timelineReqSeqRef.current &&
+        timelineReconcilePendingContactIdRef.current === contactId
+      ) {
+        timelineReconcilePendingContactIdRef.current = null;
+        clearTimelineReconcileTimer();
+      }
     }
   };
 
@@ -1407,6 +2425,139 @@ export const InboxThreeColumn: React.FC = () => {
   const ackRank = (s?: string) => (s === 'read' ? 3 : s === 'delivered' ? 2 : s === 'sent' ? 1 : 0);
   const mergeAckStatus = (cur?: string, next?: string) =>
     ackRank(next) >= ackRank(cur) ? next || cur || 'sent' : cur || 'sent';
+  const setBoundedPendingAck = <K,>(
+    map: Map<K, 'sent' | 'delivered' | 'read'>,
+    key: K,
+    status: 'sent' | 'delivered' | 'read',
+    maxSize = 200
+  ): boolean => {
+    const prevAck = map.get(key);
+    const merged = mergeAckStatus(prevAck, status) as 'sent' | 'delivered' | 'read';
+    map.delete(key);
+    map.set(key, merged);
+    let evicted = false;
+    while (map.size > maxSize) {
+      const firstKey = map.keys().next().value;
+      if (firstKey === undefined) break;
+      map.delete(firstKey);
+      evicted = true;
+    }
+    return evicted;
+  };
+  const isContactGroup = (cid: number): boolean => {
+    if (activeContactRef.current?.id === cid) {
+      return Boolean(activeContactRef.current.is_group);
+    }
+    const ct = contactsRef.current.find((c) => c.id === cid);
+    return Boolean(ct?.is_group);
+  };
+  const getCachedOutboundAck = (
+    m: TimelineMessage,
+    isGroupHint?: boolean
+  ): 'sent' | 'delivered' | 'read' | undefined => {
+    if (m.direction !== 'out') return undefined;
+    let best: 'sent' | 'delivered' | 'read' | undefined =
+      m.id > 0 ? pendingAckByMsgIdRef.current.get(m.id) : undefined;
+    if (m.wa_msg_id) {
+      const isGroup = isGroupHint !== undefined ? isGroupHint : isContactGroup(m.contact_id);
+      if (m.channel_id > 0 && m.contact_id > 0) {
+        const scoped = pendingAckByScopedWaRef.current.get(
+          `ch:${m.channel_id}:ct:${m.contact_id}:${m.wa_msg_id}`
+        );
+        if (scoped) best = mergeAckStatus(best, scoped) as 'sent' | 'delivered' | 'read';
+      }
+      if (isGroup && m.contact_id > 0) {
+        const groupScoped = pendingAckByScopedWaRef.current.get(
+          `ct:${m.contact_id}:group:${m.wa_msg_id}`
+        );
+        if (groupScoped) best = mergeAckStatus(best, groupScoped) as 'sent' | 'delivered' | 'read';
+      }
+    }
+    return best;
+  };
+  const mergeTimelineMessage = (
+    prev: TimelineMessage,
+    next: TimelineMessage
+  ): TimelineMessage => {
+    if (prev.direction === 'out' && next.direction === 'in') {
+      return next.is_revoked && !prev.is_revoked ? { ...prev, is_revoked: true } : prev;
+    }
+    const sameChannel = next.channel_id === prev.channel_id;
+    const upgradedFromInbound = prev.direction === 'in' && next.direction === 'out';
+    return {
+      ...prev,
+      ...next,
+      is_revoked: Boolean(prev.is_revoked || next.is_revoked),
+      channel_name: next.channel_name || (sameChannel ? prev.channel_name : ''),
+      channel_type: next.channel_type || (sameChannel ? prev.channel_type : ''),
+      share_mode: next.share_mode || (sameChannel ? prev.share_mode : 'shared_main'),
+      sender_name: next.sender_name || prev.sender_name,
+      participant_name: next.participant_name || (upgradedFromInbound ? prev.participant_name : ''),
+      sender_phone: next.sender_phone || (upgradedFromInbound ? prev.sender_phone : ''),
+      sender_jid: next.sender_jid || (upgradedFromInbound ? prev.sender_jid : ''),
+      translated_text: next.translated_text || prev.translated_text,
+      media_url: next.media_url || prev.media_url,
+      reactions: next.reactions ?? prev.reactions,
+      ack_status: upgradedFromInbound
+        ? next.ack_status || 'sent'
+        : mergeAckStatus(prev.ack_status, next.ack_status),
+    };
+  };
+  const mergeStaleTimelineWithLiveMessages = (
+    serverMsgs: TimelineMessage[],
+    livePrevMsgs: TimelineMessage[],
+    targetContactId: number,
+    applyAck: (m: TimelineMessage) => TimelineMessage,
+    inFlightLiveMutatedIds: Set<number>
+  ): TimelineMessage[] => {
+    const liveForContact = livePrevMsgs.filter((m) => m.contact_id === targetContactId);
+    if (liveForContact.length === 0) {
+      return serverMsgs;
+    }
+    const liveById = new Map<number, TimelineMessage>();
+    for (const lm of liveForContact) {
+      if (lm.id > 0) {
+        liveById.set(lm.id, lm);
+      }
+    }
+    const seenIds = new Set<number>();
+    const merged: TimelineMessage[] = serverMsgs.map((sm) => {
+      if (sm.id > 0) {
+        seenIds.add(sm.id);
+        const lm = liveById.get(sm.id);
+        if (lm) {
+          if (inFlightLiveMutatedIds.has(sm.id)) {
+            return applyAck(mergeTimelineMessage(sm, lm));
+          }
+          if (
+            sm.direction === 'out' &&
+            lm.direction === 'out' &&
+            sm.ack_status !== 'blocked' &&
+            lm.ack_status !== 'blocked' &&
+            ackRank(lm.ack_status) > ackRank(sm.ack_status)
+          ) {
+            return applyAck({ ...sm, ack_status: lm.ack_status });
+          }
+        }
+      }
+      return sm;
+    });
+    for (const lm of liveForContact) {
+      if (lm.id > 0 && !seenIds.has(lm.id)) {
+        if (!inFlightLiveMutatedIds.has(lm.id)) {
+          continue;
+        }
+        seenIds.add(lm.id);
+        merged.push(applyAck(lm));
+      }
+    }
+    merged.sort((a, b) => {
+      const dt = parseTimeMs(a.sent_at) - parseTimeMs(b.sent_at);
+      if (dt !== 0) return dt;
+      return a.id - b.id;
+    });
+    return merged;
+  };
 
   const formatShortLocalTime = (rawTime?: string) => {
     const dt = rawTime ? new Date(rawTime) : new Date();
@@ -1468,12 +2619,14 @@ export const InboxThreeColumn: React.FC = () => {
         if (!cid) return;
 
         if (incoming && incoming.id) {
-          const cachedAck = incoming.wa_msg_id
-            ? pendingAckByWaIdRef.current.get(incoming.wa_msg_id)
-            : undefined;
+          const isGroupHint = typeof p.is_group === 'boolean' ? Boolean(p.is_group) : undefined;
+          const cachedAck = getCachedOutboundAck(incoming, isGroupHint);
           const normalizedMsg: TimelineMessage = {
             ...incoming,
-            ack_status: mergeAckStatus(incoming.ack_status, cachedAck),
+            ack_status:
+              incoming.direction === 'out'
+                ? mergeAckStatus(incoming.ack_status, cachedAck)
+                : incoming.ack_status,
             channel_name: incoming.channel_name || p.channel_name || '',
             channel_type: incoming.channel_type || p.channel_type || '',
             share_mode: incoming.share_mode || p.share_mode || 'shared_main',
@@ -1482,6 +2635,61 @@ export const InboxThreeColumn: React.FC = () => {
             sender_phone: incoming.sender_phone || '',
             sender_jid: incoming.sender_jid || '',
           };
+
+          const msgId = normalizedMsg.id || 0;
+          const isInbound = normalizedMsg.direction === 'in';
+          const isMobileOutbound =
+            normalizedMsg.direction === 'out' && normalizedMsg.source === 'mobile_app';
+          const isOutWorkbench =
+            normalizedMsg.direction === 'out' &&
+            !isMobileOutbound &&
+            normalizedMsg.source !== 'ai';
+          const seenEntry =
+            msgId > 0 ? seenRealtimeMsgStateRef.current.get(msgId) : undefined;
+          const isSelected = selectedIdRef.current === cid;
+          const isActivelyReadOpen = isSelected && autoSelectedContactIdRef.current !== cid;
+          const existingTimelineMsg =
+            isSelected && activeContactRef.current?.id === cid
+              ? messagesRef.current.find((m) => m.id === msgId)
+              : undefined;
+          const knownOutboundForId =
+            seenEntry?.direction === 'out' || existingTimelineMsg?.direction === 'out';
+
+          // Skip stale inbound frames for already-corrected/outbound or already-seen same-ID messages
+          // BEFORE mutating open timeline, issuing POST /read, updating channel windows, or regressing contact summary.
+          if (isInbound && (knownOutboundForId || Boolean(seenEntry))) {
+            return;
+          }
+
+          const isCorrectionFrame =
+            isMobileOutbound &&
+            (Boolean(p.reclassified_from_inbound) ||
+              typeof p.unread_delta === 'number' ||
+              (Boolean(seenEntry) && seenEntry!.inboundState !== 'none'));
+          // Skip duplicate mobile_app outbound replays for an ID whose correction/outbound was already applied,
+          // only upgrading an open timeline row if it somehow still displays as 'in'.
+          const isDuplicateMobileOutboundReplay =
+            isMobileOutbound &&
+            (Boolean(seenEntry?.correctionApplied) ||
+              (seenEntry?.direction === 'out' && !isCorrectionFrame));
+          if (isDuplicateMobileOutboundReplay) {
+            if (
+              isSelected &&
+              activeContactRef.current?.id === cid &&
+              existingTimelineMsg &&
+              existingTimelineMsg.direction === 'in'
+            ) {
+              markTimelineReqMutated(cid, false, normalizedMsg.id);
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === normalizedMsg.id && m.direction === 'in'
+                    ? mergeTimelineMessage(m, normalizedMsg)
+                    : m
+                )
+              );
+            }
+            return;
+          }
 
           const hasInFlightOptimistic =
             normalizedMsg.direction === 'out' &&
@@ -1493,95 +2701,337 @@ export const InboxThreeColumn: React.FC = () => {
                 it.channelId === normalizedMsg.channel_id
             );
 
-          if (selectedIdRef.current === cid && !hasInFlightOptimistic) {
-            setMessages((prev) =>
-              prev.some((m) => m.id === normalizedMsg.id)
-                ? prev.map((m) =>
-                    m.id === normalizedMsg.id
-                      ? { ...normalizedMsg, ack_status: mergeAckStatus(m.ack_status, normalizedMsg.ack_status) }
-                      : m
-                  )
-                : [...prev, normalizedMsg]
+          const eventEpoch = ++syncEpochRef.current;
+          const cachedMsg = (recentConfirmedMsgsRef.current.get(cid) || []).find(
+            (entry) => entry.item.id === normalizedMsg.id
+          )?.item;
+          const mergedMsg = existingTimelineMsg
+            ? mergeTimelineMessage(existingTimelineMsg, normalizedMsg)
+            : cachedMsg
+            ? mergeTimelineMessage(cachedMsg, normalizedMsg)
+            : normalizedMsg;
+
+          if (!hasInFlightOptimistic) {
+            markTimelineReqMutated(cid, false, mergedMsg.id);
+            recordRecentConfirmed(
+              recentConfirmedMsgsRef.current,
+              cid,
+              mergedMsg,
+              eventEpoch,
+              false,
+              markTimelineReqCacheEvicted
             );
           }
 
-          const isSelected = selectedIdRef.current === cid;
-          const isActivelyReadOpen = isSelected && autoSelectedContactIdRef.current !== cid;
+          if (
+            isSelected &&
+            activeContactRef.current?.id === cid &&
+            !hasInFlightOptimistic
+          ) {
+            setMessages((prev) =>
+              prev.some((m) => m.id === mergedMsg.id)
+                ? prev.map((m) => (m.id === mergedMsg.id ? mergeTimelineMessage(m, mergedMsg) : m))
+                : [...prev, mergedMsg]
+            );
+          }
 
           if (normalizedMsg.direction === 'in' && isSelected) {
             if (isActivelyReadOpen) {
               void apiFetch(`/api/v1/contacts/${cid}/read`, { method: 'POST' }).catch(() => {});
             }
+            const nowMs = Date.now();
             setChannelWindows((prev) =>
-              prev.map((w) =>
-                w.channel_id === normalizedMsg.channel_id
-                  ? normalizedMsg.channel_type === 'waba_api'
-                    ? {
-                        ...w,
-                        can_reach: true,
-                        unreachable_reason: '',
-                        has_history: true,
-                        has_inbound: true,
-                        window_open: true,
-                        last_inbound_at: normalizedMsg.sent_at,
-                        window_remaining_sec: 86400,
-                      }
-                    : {
-                        ...w,
-                        can_reach: true,
-                        unreachable_reason: '',
-                        has_history: true,
-                        has_inbound: true,
-                      }
-                  : w
-              )
+              prev.map((w) => {
+                if (w.channel_id !== normalizedMsg.channel_id) return w;
+                const isWaba =
+                  w.channel_type === 'waba_api' ||
+                  normalizedMsg.channel_type === 'waba_api' ||
+                  Boolean(w.requires_24h_window);
+                return isWaba
+                  ? computeNextWabaWindow(w, normalizedMsg.sent_at, nowMs)
+                  : {
+                      ...w,
+                      can_reach: true,
+                      unreachable_reason: '',
+                      has_history: true,
+                      has_inbound: true,
+                    };
+              })
             );
           }
 
           const known = contactsRef.current.some((c) => c.id === cid);
+          const prevInboundState = seenEntry?.inboundState || 'none';
+          const prevInboundEpoch = seenEntry?.inboundEpoch || 0;
           if (!known) {
+            if (normalizedMsg.id) {
+              if (isInbound) {
+                lastInboundEventEpochRef.current.set(cid, eventEpoch);
+                lastUnreadMutationEpochRef.current.set(cid, eventEpoch);
+                setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, normalizedMsg.id, {
+                  contactId: cid,
+                  direction: 'in',
+                  inboundState: isActivelyReadOpen ? 'read' : 'unread',
+                  inboundEpoch: isActivelyReadOpen ? 0 : eventEpoch,
+                  outboundSeenEpoch: 0,
+                  correctionApplied: false,
+                });
+              } else if (normalizedMsg.direction === 'out') {
+                setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, normalizedMsg.id, {
+                  contactId: cid,
+                  direction: 'out',
+                  inboundState: prevInboundState,
+                  inboundEpoch: prevInboundEpoch,
+                  outboundSeenEpoch: eventEpoch,
+                  correctionApplied: isCorrectionFrame,
+                });
+              }
+            }
             void loadContactsRef.current();
           } else {
             const preview = String(p.last_msg_preview || normalizedMsg.content || '');
             const lastAt = String(p.last_msg_at || formatShortLocalTime(normalizedMsg.sent_at));
             const shareMode = (normalizedMsg.share_mode || p.share_mode || '') as ContactItem['last_channel_mode'];
             const chType = (normalizedMsg.channel_type || p.channel_type || '') as ContactItem['last_channel_type'];
-            const isInbound = normalizedMsg.direction === 'in';
-            const isOutHuman = normalizedMsg.direction === 'out' && normalizedMsg.source !== 'ai';
             const hasAIFlag = typeof p.ai_takeover === 'boolean';
             const prevContact = contactsRef.current.find((c) => c.id === cid);
             const aiChanged = hasAIFlag && prevContact && Boolean(prevContact.ai_takeover) !== Boolean(p.ai_takeover);
 
-            if (hasAIFlag) {
+            const msgTsMs = parseTimeMs(normalizedMsg.sent_at);
+            const payloadSummaryTsMs = parseTimeMs(p.last_msg_sent_at);
+            const cachedMeta = latestContactMsgMetaRef.current.get(cid);
+            const contactSummaryTsMs = parseTimeMs(prevContact?.last_msg_sent_at);
+            const knownTsMs = Math.max(cachedMeta?.tsMs || 0, contactSummaryTsMs);
+            const knownMsgId =
+              cachedMeta && cachedMeta.tsMs >= contactSummaryTsMs ? cachedMeta.msgId : 0;
+
+            const payloadSaysStale =
+              payloadSummaryTsMs > 0 && msgTsMs > 0 && msgTsMs < payloadSummaryTsMs;
+            const isOlderThanKnown = isServerMsgOlder(msgTsMs, msgId, knownTsMs, knownMsgId);
+            const shouldAdvanceSummary = !payloadSaysStale && !isOlderThanKnown;
+
+            if (shouldAdvanceSummary) {
+              const prevSummary = recentContactSummaryRef.current.get(cid);
+              optimisticSummaryBackupRef.current.delete(cid);
+              if (msgTsMs > 0 || msgId > 0) {
+                latestContactMsgMetaRef.current.set(cid, {
+                  tsMs: msgTsMs || knownTsMs,
+                  msgId,
+                });
+              }
+              recentContactSummaryRef.current.set(cid, {
+                tsMs: msgTsMs || knownTsMs,
+                msgId,
+                eventEpoch,
+                last_msg_preview: preview,
+                last_msg_direction: normalizedMsg.direction,
+                last_msg_at: lastAt || prevContact?.last_msg_at,
+                last_msg_sent_at: normalizedMsg.sent_at || prevContact?.last_msg_sent_at,
+                unreplied_minutes: 0,
+                last_channel_mode: shareMode || prevContact?.last_channel_mode,
+                last_channel_type: chType || prevContact?.last_channel_type,
+                isGroup: Boolean(prevContact?.is_group || prevSummary?.isGroup || p.is_group),
+                qualStatus: p.qual_status
+                  ? normalizeQual(String(p.qual_status))
+                  : prevContact?.qual_status || prevSummary?.qualStatus,
+                aiTakeover: hasAIFlag
+                  ? Boolean(p.ai_takeover)
+                  : prevSummary?.aiTakeover !== undefined
+                  ? prevSummary.aiTakeover
+                  : prevContact?.ai_takeover,
+                hasSharedMain: Boolean(
+                  prevContact?.has_shared_main ||
+                    prevSummary?.hasSharedMain ||
+                    shareMode === 'shared_main'
+                ),
+                hasPrivateChannel: Boolean(
+                  prevContact?.has_private_channel ||
+                    prevSummary?.hasPrivateChannel ||
+                    shareMode === 'bound_private'
+                ),
+                hasWabaApi: Boolean(
+                  prevContact?.has_waba_api ||
+                    prevSummary?.hasWabaApi ||
+                    chType === 'waba_api'
+                ),
+              });
+            } else {
+              const existingSummary = recentContactSummaryRef.current.get(cid);
+              if (existingSummary) {
+                recentContactSummaryRef.current.set(cid, {
+                  ...existingSummary,
+                  eventEpoch,
+                  aiTakeover: hasAIFlag ? Boolean(p.ai_takeover) : existingSummary.aiTakeover,
+                  hasSharedMain: Boolean(existingSummary.hasSharedMain || shareMode === 'shared_main'),
+                  hasPrivateChannel: Boolean(
+                    existingSummary.hasPrivateChannel || shareMode === 'bound_private'
+                  ),
+                  hasWabaApi: Boolean(existingSummary.hasWabaApi || chType === 'waba_api'),
+                });
+              }
+            }
+
+            const lastReadEpoch = lastContactReadEpochRef.current.get(cid) || 0;
+            const prevInboundAlreadyCleared =
+              prevInboundState === 'read' ||
+              (prevInboundState === 'unread' && prevInboundEpoch <= lastReadEpoch);
+            let unreadAction: 'none' | 'clear' | 'inc' | 'dec' = 'none';
+
+            if (isActivelyReadOpen) {
+              unreadAction = 'clear';
+              lastContactReadEpochRef.current.set(cid, eventEpoch);
+              lastUnreadMutationEpochRef.current.set(cid, eventEpoch);
+              if (msgId > 0) {
+                if (isInbound && !seenEntry) {
+                  setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, msgId, {
+                    contactId: cid,
+                    direction: 'in',
+                    inboundState: 'read',
+                    inboundEpoch: 0,
+                    outboundSeenEpoch: 0,
+                    correctionApplied: false,
+                  });
+                } else if (isCorrectionFrame) {
+                  setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, msgId, {
+                    contactId: cid,
+                    direction: 'out',
+                    inboundState: prevInboundState,
+                    inboundEpoch: prevInboundEpoch,
+                    outboundSeenEpoch: eventEpoch,
+                    correctionApplied: true,
+                  });
+                } else if (normalizedMsg.direction === 'out' && !seenEntry?.correctionApplied) {
+                  setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, msgId, {
+                    contactId: cid,
+                    direction: 'out',
+                    inboundState: prevInboundState,
+                    inboundEpoch: prevInboundEpoch,
+                    outboundSeenEpoch: eventEpoch,
+                    correctionApplied: false,
+                  });
+                }
+              }
+            } else if (isInbound) {
+              if (msgId > 0 && seenEntry) {
+                unreadAction = 'none';
+              } else {
+                unreadAction = 'inc';
+                lastInboundEventEpochRef.current.set(cid, eventEpoch);
+                lastUnreadMutationEpochRef.current.set(cid, eventEpoch);
+                if (msgId > 0) {
+                  setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, msgId, {
+                    contactId: cid,
+                    direction: 'in',
+                    inboundState: 'unread',
+                    inboundEpoch: eventEpoch,
+                    outboundSeenEpoch: 0,
+                    correctionApplied: false,
+                  });
+                }
+              }
+            } else if (isCorrectionFrame) {
+              const shouldDecrement =
+                typeof p.unread_delta === 'number'
+                  ? p.unread_delta < 0 && !prevInboundAlreadyCleared
+                  : !prevInboundAlreadyCleared;
+              if (shouldDecrement) {
+                unreadAction = 'dec';
+                lastUnreadMutationEpochRef.current.set(cid, eventEpoch);
+              }
+              if (msgId > 0) {
+                setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, msgId, {
+                  contactId: cid,
+                  direction: 'out',
+                  inboundState: prevInboundState,
+                  inboundEpoch: prevInboundEpoch,
+                  outboundSeenEpoch: eventEpoch,
+                  correctionApplied: true,
+                });
+              }
+            } else {
+              if (isOutWorkbench && shouldAdvanceSummary) {
+                unreadAction = 'clear';
+                lastContactReadEpochRef.current.set(cid, eventEpoch);
+                lastUnreadMutationEpochRef.current.set(cid, eventEpoch);
+              }
+              if (normalizedMsg.direction === 'out' && msgId > 0 && !seenEntry?.correctionApplied) {
+                setBoundedSeenRealtimeMsg(seenRealtimeMsgStateRef.current, msgId, {
+                  contactId: cid,
+                  direction: 'out',
+                  inboundState: prevInboundState,
+                  inboundEpoch: prevInboundEpoch,
+                  outboundSeenEpoch: eventEpoch,
+                  correctionApplied: false,
+                });
+              }
+            }
+
+            if (
+              (unreadAction === 'dec' && prevInboundState === 'none') ||
+              (unreadAction !== 'none' && contactsUnreadReconcileTimerRef.current !== null)
+            ) {
+              scheduleContactsUnreadReconcile();
+            }
+
+            if (hasAIFlag || shareMode === 'shared_main' || shareMode === 'bound_private' || chType === 'waba_api') {
               setActiveContact((prev) =>
-                prev && prev.id === cid ? { ...prev, ai_takeover: Boolean(p.ai_takeover) } : prev
+                prev && prev.id === cid
+                  ? {
+                      ...prev,
+                      ai_takeover: hasAIFlag ? Boolean(p.ai_takeover) : prev.ai_takeover,
+                      has_shared_main: prev.has_shared_main || shareMode === 'shared_main',
+                      has_private_channel: prev.has_private_channel || shareMode === 'bound_private',
+                      has_waba_api: prev.has_waba_api || chType === 'waba_api',
+                    }
+                  : prev
               );
+              if (isSelected && activeContactRef.current?.id === cid) {
+                if (shareMode === 'shared_main') setHasSharedMain(true);
+                if (shareMode === 'bound_private') setHasPrivateChannel(true);
+                if (chType === 'waba_api') setHasWabaApi(true);
+              }
             }
             if (aiChanged) {
               void loadInboxTree();
             }
 
-            bumpContactInList(cid, (c) => ({
-              ...c,
-              is_group: Boolean(c.is_group || p.is_group),
-              qual_status: p.qual_status ? normalizeQual(String(p.qual_status)) : c.qual_status,
-              ai_takeover: hasAIFlag ? Boolean(p.ai_takeover) : c.ai_takeover,
-              unread_count:
-                isActivelyReadOpen || isOutHuman
-                  ? 0
-                  : isInbound
-                  ? (c.unread_count || 0) + 1
-                  : c.unread_count,
-              last_msg_preview: preview,
-              last_msg_direction: normalizedMsg.direction,
-              last_msg_at: lastAt || c.last_msg_at,
-              unreplied_minutes: 0,
-              last_channel_mode: shareMode || c.last_channel_mode,
-              last_channel_type: chType || c.last_channel_type,
-              has_shared_main: c.has_shared_main || shareMode === 'shared_main',
-              has_private_channel: c.has_private_channel || shareMode === 'bound_private',
-              has_waba_api: c.has_waba_api || chType === 'waba_api',
-            }));
+            bumpContactInList(
+              cid,
+              (c) => ({
+                ...c,
+                is_group: Boolean(c.is_group || p.is_group),
+                qual_status: p.qual_status ? normalizeQual(String(p.qual_status)) : c.qual_status,
+                ai_takeover: hasAIFlag ? Boolean(p.ai_takeover) : c.ai_takeover,
+                unread_count:
+                  unreadAction === 'clear'
+                    ? 0
+                    : unreadAction === 'inc'
+                    ? (c.unread_count || 0) + 1
+                    : unreadAction === 'dec'
+                    ? Math.max(0, (c.unread_count || 0) - 1)
+                    : c.unread_count,
+                last_msg_preview: shouldAdvanceSummary ? preview : c.last_msg_preview,
+                last_msg_direction: shouldAdvanceSummary
+                  ? normalizedMsg.direction
+                  : c.last_msg_direction,
+                last_msg_at: shouldAdvanceSummary ? lastAt || c.last_msg_at : c.last_msg_at,
+                last_msg_sent_at:
+                  shouldAdvanceSummary && normalizedMsg.sent_at
+                    ? normalizedMsg.sent_at
+                    : c.last_msg_sent_at,
+                unreplied_minutes: shouldAdvanceSummary ? 0 : c.unreplied_minutes,
+                last_channel_mode: shouldAdvanceSummary
+                  ? shareMode || c.last_channel_mode
+                  : c.last_channel_mode,
+                last_channel_type: shouldAdvanceSummary
+                  ? chType || c.last_channel_type
+                  : c.last_channel_type,
+                has_shared_main: c.has_shared_main || shareMode === 'shared_main',
+                has_private_channel: c.has_private_channel || shareMode === 'bound_private',
+                has_waba_api: c.has_waba_api || chType === 'waba_api',
+              }),
+              shouldAdvanceSummary
+            );
           }
         } else {
           void loadContactsRef.current();
@@ -1593,30 +3043,150 @@ export const InboxThreeColumn: React.FC = () => {
       }
 
       if (frame.type === 'message.ack') {
-        const waIds: string[] = Array.isArray(p.wa_msg_ids) ? p.wa_msg_ids : [];
-        const msgIds: number[] = Array.isArray(p.message_ids) ? p.message_ids : [];
+        const waIds: string[] = (Array.isArray(p.wa_msg_ids) ? p.wa_msg_ids : [])
+          .map((id: any) => String(id || '').trim())
+          .filter((id: string) => Boolean(id));
+        const msgIds: number[] = Array.isArray(p.message_ids)
+          ? p.message_ids.map((id: any) => Number(id)).filter((id: number) => id > 0)
+          : [];
+        const channelId = Number(p.channel_id || 0);
+        const rawContactIds: number[] = Array.isArray(p.contact_ids)
+          ? p.contact_ids.map((id: any) => Number(id)).filter((id: number) => id > 0)
+          : [];
+        if (Number(p.contact_id || 0) > 0) {
+          rawContactIds.push(Number(p.contact_id));
+        }
+        const contactIds = Array.from(new Set(rawContactIds));
         const ackStatus = String(p.ack_status || '') as 'sent' | 'delivered' | 'read';
-        if (!ackStatus) return;
+        if (ackRank(ackStatus) === 0) return;
 
-        for (const wid of waIds) {
-          if (!wid) continue;
-          const prevAck = pendingAckByWaIdRef.current.get(wid);
-          pendingAckByWaIdRef.current.set(
-            wid,
-            mergeAckStatus(prevAck, ackStatus) as 'sent' | 'delivered' | 'read'
-          );
-          if (pendingAckByWaIdRef.current.size > 200) {
-            const firstKey = pendingAckByWaIdRef.current.keys().next().value;
-            if (firstKey) pendingAckByWaIdRef.current.delete(firstKey);
+        const hasMsgIds = msgIds.length > 0;
+        const waIdSet = new Set(waIds);
+        const msgIdSet = new Set(msgIds);
+        let matchesLegacyWa: ((m: TimelineMessage, isGroup: boolean) => boolean) | null = null;
+
+        let ackCacheOverflowed = false;
+        if (hasMsgIds) {
+          for (const mid of msgIds) {
+            if (setBoundedPendingAck(pendingAckByMsgIdRef.current, mid, ackStatus)) {
+              ackCacheOverflowed = true;
+            }
+          }
+        } else if (waIds.length > 0) {
+          if (channelId > 0 && contactIds.length === 1) {
+            const targetCid = contactIds[0];
+            for (const wid of waIds) {
+              if (
+                setBoundedPendingAck(
+                  pendingAckByScopedWaRef.current,
+                  `ch:${channelId}:ct:${targetCid}:${wid}`,
+                  ackStatus
+                )
+              ) {
+                ackCacheOverflowed = true;
+              }
+            }
+            matchesLegacyWa = (m) =>
+              Boolean(m.wa_msg_id) &&
+              waIdSet.has(m.wa_msg_id) &&
+              m.channel_id === channelId &&
+              m.contact_id === targetCid;
+          } else if (
+            channelId === 0 &&
+            contactIds.length === 1 &&
+            p.is_group !== false &&
+            isContactGroup(contactIds[0])
+          ) {
+            const targetCid = contactIds[0];
+            for (const wid of waIds) {
+              if (
+                setBoundedPendingAck(
+                  pendingAckByScopedWaRef.current,
+                  `ct:${targetCid}:group:${wid}`,
+                  ackStatus
+                )
+              ) {
+                ackCacheOverflowed = true;
+              }
+            }
+            matchesLegacyWa = (m, isGroup) =>
+              isGroup &&
+              Boolean(m.wa_msg_id) &&
+              waIdSet.has(m.wa_msg_id) &&
+              m.contact_id === targetCid;
+          } else {
+            // Ambiguous legacy ACK (e.g. channel_id + wa_msg_ids without contact/message_ids):
+            // never guess DM vs group or pollute pending ACK cache; trigger one bounded sync if open chat has a match.
+            const curCid = selectedIdRef.current;
+            const activeCt = activeContactRef.current;
+            if (
+              curCid &&
+              activeCt?.id === curCid &&
+              (contactIds.length === 0 || contactIds.includes(curCid)) &&
+              (typeof p.is_group !== 'boolean' || Boolean(activeCt.is_group) === p.is_group)
+            ) {
+              const cachedForCur = (recentConfirmedMsgsRef.current.get(curCid) || []).map(
+                (entry) => entry.item
+              );
+              const hasCandidate = [...messagesRef.current, ...cachedForCur].some(
+                (m) =>
+                  m.contact_id === curCid &&
+                  m.direction === 'out' &&
+                  Boolean(m.wa_msg_id) &&
+                  waIdSet.has(m.wa_msg_id) &&
+                  (channelId === 0 || m.channel_id === channelId) &&
+                  ackRank(ackStatus) > ackRank(m.ack_status)
+              );
+              if (hasCandidate) {
+                scheduleBoundedLegacyAckSync(curCid);
+              }
+            }
+            return;
+          }
+        } else {
+          return;
+        }
+        if (ackCacheOverflowed && activeTimelineReqRef.current) {
+          markTimelineReqMutated(activeTimelineReqRef.current.contactId, true);
+        }
+
+        const ackMatchesMessage = (m: TimelineMessage, isGroup: boolean): boolean => {
+          if (m.direction !== 'out') return false;
+          if (hasMsgIds) {
+            return m.id > 0 && msgIdSet.has(m.id);
+          }
+          return Boolean(matchesLegacyWa && matchesLegacyWa(m, isGroup));
+        };
+
+        const ackEpoch = ++syncEpochRef.current;
+        for (const [cidKey, entries] of recentConfirmedMsgsRef.current.entries()) {
+          const cidIsGroup = isContactGroup(cidKey);
+          let cacheChanged = false;
+          const nextEntries = entries.map((entry) => {
+            const m = entry.item;
+            if (ackMatchesMessage(m, cidIsGroup)) {
+              const merged = mergeAckStatus(m.ack_status, ackStatus);
+              if (merged !== m.ack_status) {
+                cacheChanged = true;
+                return {
+                  ...entry,
+                  confirmedEpoch: ackEpoch,
+                  confirmedAtMs: Date.now(),
+                  item: { ...m, ack_status: merged },
+                };
+              }
+            }
+            return entry;
+          });
+          if (cacheChanged) {
+            recentConfirmedMsgsRef.current.set(cidKey, nextEntries);
           }
         }
 
-        const waIdSet = new Set(waIds);
-        const msgIdSet = new Set(msgIds);
         setMessages((prev) => {
           let changed = false;
           const next = prev.map((m) => {
-            if (msgIdSet.has(m.id) || (m.wa_msg_id && waIdSet.has(m.wa_msg_id))) {
+            if (ackMatchesMessage(m, isContactGroup(m.contact_id))) {
               const merged = mergeAckStatus(m.ack_status, ackStatus);
               if (merged !== m.ack_status) {
                 changed = true;
@@ -1630,39 +3200,72 @@ export const InboxThreeColumn: React.FC = () => {
         return;
       }
 
-      if (frame.type === 'message.translated') {
-        const msgId = Number(p.message_id || 0);
-        const translated = String(p.translated_text || '');
-        if (!msgId || !translated) return;
+      const patchMessageFieldAndTrack = (
+        msgId: number,
+        cid: number,
+        patch: Partial<TimelineMessage>
+      ) => {
+        const evEpoch = ++syncEpochRef.current;
+        const nowMs = Date.now();
+        let updatedInCache = false;
+        let matchedCacheCid = 0;
+        for (const [cidKey, entries] of recentConfirmedMsgsRef.current.entries()) {
+          if (entries.some((entry) => entry.item.id === msgId)) {
+            updatedInCache = true;
+            matchedCacheCid = cidKey;
+            recentConfirmedMsgsRef.current.set(
+              cidKey,
+              entries.map((entry) =>
+                entry.item.id === msgId
+                  ? {
+                      ...entry,
+                      confirmedEpoch: evEpoch,
+                      confirmedAtMs: nowMs,
+                      item: { ...entry.item, ...patch },
+                    }
+                  : entry
+              )
+            );
+          }
+        }
+        const targetCid = cid || matchedCacheCid || activeTimelineReqRef.current?.contactId || 0;
+        if (
+          activeTimelineReqRef.current ||
+          (targetCid > 0 && timelineReconcilePendingContactIdRef.current === targetCid)
+        ) {
+          markTimelineReqMutated(targetCid, !updatedInCache, msgId);
+        }
         setMessages((prev) =>
           prev.some((m) => m.id === msgId)
-            ? prev.map((m) => (m.id === msgId ? { ...m, translated_text: translated } : m))
+            ? prev.map((m) => (m.id === msgId ? { ...m, ...patch } : m))
             : prev
         );
+      };
+
+      if (frame.type === 'message.translated') {
+        const msgId = Number(p.message_id || 0);
+        const cid = Number(p.contact_id || 0);
+        const translated = String(p.translated_text || '');
+        if (!msgId || !translated) return;
+        patchMessageFieldAndTrack(msgId, cid, { translated_text: translated });
         return;
       }
 
       if (frame.type === 'message.media_ready') {
         const msgId = Number(p.message_id || 0);
+        const cid = Number(p.contact_id || 0);
         const mediaUrl = String(p.media_url || '');
         if (!msgId || !mediaUrl) return;
-        setMessages((prev) =>
-          prev.some((m) => m.id === msgId)
-            ? prev.map((m) => (m.id === msgId ? { ...m, media_url: mediaUrl } : m))
-            : prev
-        );
+        patchMessageFieldAndTrack(msgId, cid, { media_url: mediaUrl });
         return;
       }
 
       if (frame.type === 'message.reaction') {
         const msgId = Number(p.message_id || 0);
+        const cid = Number(p.contact_id || 0);
         const reactions: MessageReactionItem[] = Array.isArray(p.reactions) ? p.reactions : [];
         if (!msgId) return;
-        setMessages((prev) =>
-          prev.some((m) => m.id === msgId)
-            ? prev.map((m) => (m.id === msgId ? { ...m, reactions } : m))
-            : prev
-        );
+        patchMessageFieldAndTrack(msgId, cid, { reactions });
         return;
       }
 
@@ -1685,6 +3288,9 @@ export const InboxThreeColumn: React.FC = () => {
         if (autoSelectedContactIdRef.current === cid) {
           autoSelectedContactIdRef.current = null;
         }
+        const readEpoch = ++syncEpochRef.current;
+        lastContactReadEpochRef.current.set(cid, readEpoch);
+        lastUnreadMutationEpochRef.current.set(cid, readEpoch);
         setContacts((prev) =>
           prev.some((c) => c.id === cid && (c.unread_count || 0) > 0)
             ? prev.map((c) => (c.id === cid ? { ...c, unread_count: 0 } : c))
@@ -1713,6 +3319,7 @@ export const InboxThreeColumn: React.FC = () => {
         }
         historyRefreshTimerRef.current = window.setTimeout(() => {
           historyRefreshTimerRef.current = null;
+          if (!isMountedRef.current) return;
           void loadContactsRef.current();
           void loadInboxTree();
         }, 350);
@@ -1742,8 +3349,16 @@ export const InboxThreeColumn: React.FC = () => {
         const hasInFlightWhisper = optimisticWhispersRef.current.some(
           (it) => it.status === 'sending' && it.contactId === cid && it.entryType === fu.entry_type
         );
-        if (selectedIdRef.current === cid && !hasInFlightWhisper) {
-          setFollowUps((prev) => (prev.some((item) => item.id === fu.id) ? prev : [fu, ...prev]));
+        if (
+          selectedIdRef.current === cid &&
+          activeContactRef.current?.id === cid &&
+          !hasInFlightWhisper
+        ) {
+          setFollowUps((prev) =>
+            prev.some((item) => item.id === fu.id)
+              ? prev
+              : [fu, ...prev].slice(0, MAX_FOLLOWUPS_LIMIT)
+          );
         }
         if (fu.entry_type === 'whisper') {
           const wPrev = fu.content.trim().length > 60 ? `${fu.content.trim().slice(0, 60)}...` : fu.content.trim();
@@ -1787,13 +3402,17 @@ export const InboxThreeColumn: React.FC = () => {
   }, [inboxFocusContactId, clearInboxFocusContact, clearLocalContactUnread, markContactReadRemote]);
 
   useEffect(() => {
+    ++timelineReqSeqRef.current;
+    activeTimelineReqRef.current = null;
+    clearTimelineReconcileState();
+    invalidatePreviewTranslation();
+    setQuotedMsg(null);
+    setComposerEmojiOpen(false);
+    setReactionPickerMsgId(null);
+    setHistorySyncMeta(null);
+    setPendingColdSend(null);
+    clearStagedFile();
     if (selectedId) {
-      setPreviewTranslated('');
-      setQuotedMsg(null);
-      setComposerEmojiOpen(false);
-      setReactionPickerMsgId(null);
-      setHistorySyncMeta(null);
-      clearStagedFile();
       loadTimeline(selectedId, true);
     }
   }, [selectedId]);
@@ -2143,10 +3762,17 @@ export const InboxThreeColumn: React.FC = () => {
     };
   }, [selectedChannelObj, channelWindows, clockTick]);
 
-  const composerBlocked = selectedWindowStatus.blockedByWindow || blockedByReach;
+  const isContactReady = Boolean(
+    selectedId && activeContact && activeContact.id === selectedId
+  );
+  const syncedActiveContact = isContactReady ? activeContact : null;
+  const composerSwitching = Boolean(selectedId && !isContactReady);
+
+  const composerBlocked =
+    composerSwitching || selectedWindowStatus.blockedByWindow || blockedByReach;
 
   const canDropFile = Boolean(
-    activeContact?.owner_user_id && composerMode === 'reply' && !composerBlocked
+    syncedActiveContact?.owner_user_id && composerMode === 'reply' && !composerBlocked
   );
 
   useEffect(() => {
@@ -2189,18 +3815,18 @@ export const InboxThreeColumn: React.FC = () => {
   }, [isDraggingFile]);
 
   const isColdQrChannel = (ch?: WAChannel | null): boolean => {
-    if (!ch || !activeContact) return false;
+    if (!ch || !syncedActiveContact) return false;
     if (ch.channel_type === 'waba_api' || ch.device_note === 'SIMULATED') {
       return false;
     }
-    if (confirmedColdPairsRef.current.has(`${activeContact.id}:${ch.id}`)) return false;
+    if (confirmedColdPairsRef.current.has(`${syncedActiveContact.id}:${ch.id}`)) return false;
     if (messages.some((m) => m.channel_id === ch.id && m.ack_status !== 'blocked')) return false;
     const winMeta = channelWindows.find((w) => w.channel_id === ch.id);
     if (winMeta?.has_history) return false;
     if (
       optimisticOutbounds.some(
         (o) =>
-          o.contactId === activeContact.id &&
+          o.contactId === syncedActiveContact.id &&
           o.channelId === ch.id &&
           o.status !== 'blocked' &&
           o.status !== 'failed'
@@ -2230,23 +3856,24 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Save customer display_name inline
   const saveDisplayName = async () => {
-    if (!activeContact) return;
+    if (!syncedActiveContact) return;
+    const targetId = syncedActiveContact.id;
     const trimmed = nameDraft.trim();
     setEditingName(false);
-    if (!trimmed || trimmed === activeContact.display_name) {
-      setNameDraft(activeContact.display_name);
+    if (!trimmed || trimmed === syncedActiveContact.display_name) {
+      setNameDraft(syncedActiveContact.display_name);
       return;
     }
     try {
       const res = await apiFetch<{ contact: ContactItem }>(
-        `/api/v1/contacts/${activeContact.id}`,
+        `/api/v1/contacts/${targetId}`,
         {
           method: 'PATCH',
           body: JSON.stringify({ display_name: trimmed }),
         }
       );
       setActiveContact((prev) =>
-        prev ? { ...prev, display_name: res.contact.display_name } : prev
+        prev && prev.id === targetId ? { ...prev, display_name: res.contact.display_name } : prev
       );
       await loadContacts();
       toast.success('客户备注名已更新');
@@ -2257,25 +3884,28 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Save customer email inline
   const saveEmail = async () => {
-    if (!activeContact) return;
+    if (!syncedActiveContact) return;
+    const targetId = syncedActiveContact.id;
     const trimmed = emailDraft.trim();
     setEditingEmail(false);
     if (trimmed.includes('*')) {
-      setEmailDraft(activeContact.email || '');
+      setEmailDraft(syncedActiveContact.email || '');
       return;
     }
-    if (trimmed === (activeContact.email || '')) return;
+    if (trimmed === (syncedActiveContact.email || '')) return;
     try {
       const res = await apiFetch<{ contact: ContactItem }>(
-        `/api/v1/contacts/${activeContact.id}`,
+        `/api/v1/contacts/${targetId}`,
         {
           method: 'PATCH',
           body: JSON.stringify({ email: trimmed }),
         }
       );
-      setActiveContact((prev) => (prev ? { ...prev, email: res.contact.email } : prev));
+      setActiveContact((prev) =>
+        prev && prev.id === targetId ? { ...prev, email: res.contact.email } : prev
+      );
       setContacts((prev) =>
-        prev.map((c) => (c.id === activeContact.id ? { ...c, email: res.contact.email } : c))
+        prev.map((c) => (c.id === targetId ? { ...c, email: res.contact.email } : c))
       );
       toast.success('客户邮箱已更新');
     } catch (err: any) {
@@ -2286,27 +3916,30 @@ export const InboxThreeColumn: React.FC = () => {
   // Qualification & value-tier toggle (未定级 / 重点 / 有效 / 待培育 / 无效)
   const handleQualChange = async (qual: QualStatus) => {
     if (
-      !activeContact ||
-      (normalizeQual(activeContact.qual_status) === qual &&
-        !(qual === 'invalid' && activeContact.owner_user_id))
+      !syncedActiveContact ||
+      (normalizeQual(syncedActiveContact.qual_status) === qual &&
+        !(qual === 'invalid' && syncedActiveContact.owner_user_id))
     ) {
       return;
     }
+    const targetId = syncedActiveContact.id;
     const canManagePool =
       user?.role === 'admin' ||
-      !activeContact.owner_user_id ||
-      activeContact.owner_user_id === user?.id;
+      !syncedActiveContact.owner_user_id ||
+      syncedActiveContact.owner_user_id === user?.id;
     if (qual === 'invalid' && canManagePool) {
       await handleMoveToPool('pool_invalid', true);
       return;
     }
-    const prevQual = normalizeQual(activeContact.qual_status);
-    setActiveContact((prev) => (prev ? { ...prev, qual_status: qual } : prev));
+    const prevQual = normalizeQual(syncedActiveContact.qual_status);
+    setActiveContact((prev) =>
+      prev && prev.id === targetId ? { ...prev, qual_status: qual } : prev
+    );
     setContacts((prev) =>
-      prev.map((c) => (c.id === activeContact.id ? { ...c, qual_status: qual } : c))
+      prev.map((c) => (c.id === targetId ? { ...c, qual_status: qual } : c))
     );
     try {
-      await apiFetch(`/api/v1/contacts/${activeContact.id}`, {
+      await apiFetch(`/api/v1/contacts/${targetId}`, {
         method: 'PATCH',
         body: JSON.stringify({ qual_status: qual }),
       });
@@ -2321,9 +3954,11 @@ export const InboxThreeColumn: React.FC = () => {
       } else {
         toast.success(`客户分层已更新为「${getQualLabel(qual)}」`);
       }
-      await Promise.all([loadInboxTree(), loadTimeline(activeContact.id, false)]);
+      await Promise.all([loadInboxTree(), loadTimeline(targetId, false)]);
     } catch (err: any) {
-      setActiveContact((prev) => (prev ? { ...prev, qual_status: prevQual } : prev));
+      setActiveContact((prev) =>
+        prev && prev.id === targetId ? { ...prev, qual_status: prevQual } : prev
+      );
       await loadContacts();
       toast.error(err.message || '更新客户分层失败');
     }
@@ -2331,20 +3966,21 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Explicit CRM Enrollment Modal helpers
   const openEnrollModal = () => {
-    if (!activeContact) return;
+    if (!syncedActiveContact) return;
     const defStage = stageDict.find((s) => s.is_default) || stageDict[0];
-    setEnrollNameDraft(activeContact.display_name || '');
-    setEnrollStageDraft(defStage?.key || activeContact.stage || 'following');
+    setEnrollNameDraft(syncedActiveContact.display_name || '');
+    setEnrollStageDraft(defStage?.key || syncedActiveContact.stage || 'following');
     setEnrollModalOpen(true);
   };
 
   const handleConfirmEnrollCrm = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!activeContact || enrollingCrm) return;
+    if (!syncedActiveContact || enrollingCrm) return;
+    const targetId = syncedActiveContact.id;
     setEnrollingCrm(true);
     try {
       const res = await apiFetch<{ contact: ContactItem }>(
-        `/api/v1/contacts/${activeContact.id}/crm-archive`,
+        `/api/v1/contacts/${targetId}/crm-archive`,
         {
           method: 'POST',
           body: JSON.stringify({
@@ -2355,13 +3991,13 @@ export const InboxThreeColumn: React.FC = () => {
         }
       );
       const updated = res.contact;
-      setActiveContact((prev) => (prev ? { ...prev, ...updated } : prev));
+      setActiveContact((prev) => (prev && prev.id === targetId ? { ...prev, ...updated } : prev));
       setContacts((prev) =>
-        prev.map((c) => (c.id === activeContact.id ? { ...c, ...updated } : c))
+        prev.map((c) => (c.id === targetId ? { ...c, ...updated } : c))
       );
       setEnrollModalOpen(false);
       toast.success(`已将「${updated.display_name}」正式建档入驻客户资产 CRM`);
-      await Promise.all([loadInboxTree(), loadTimeline(activeContact.id, false)]);
+      await Promise.all([loadInboxTree(), loadTimeline(targetId, false)]);
     } catch (err: any) {
       toast.error(err.message || '建档入库失败');
     } finally {
@@ -2371,29 +4007,34 @@ export const InboxThreeColumn: React.FC = () => {
 
   // AI Takeover toggle
   const handleToggleAITakeover = async () => {
-    if (!activeContact) return;
-    const nextVal = !activeContact.ai_takeover;
-    setActiveContact((prev) => (prev ? { ...prev, ai_takeover: nextVal } : prev));
+    if (!syncedActiveContact) return;
+    const targetId = syncedActiveContact.id;
+    const nextVal = !syncedActiveContact.ai_takeover;
+    setActiveContact((prev) =>
+      prev && prev.id === targetId ? { ...prev, ai_takeover: nextVal } : prev
+    );
     setContacts((prev) =>
-      prev.map((c) => (c.id === activeContact.id ? { ...c, ai_takeover: nextVal } : c))
+      prev.map((c) => (c.id === targetId ? { ...c, ai_takeover: nextVal } : c))
     );
     try {
-      await apiFetch(`/api/v1/contacts/${activeContact.id}`, {
+      await apiFetch(`/api/v1/contacts/${targetId}`, {
         method: 'PATCH',
         body: JSON.stringify({ ai_takeover: nextVal }),
       });
       toast.info(nextVal ? '已开启 AI 自动托管应答' : '已切回人工接待模式');
-      await Promise.all([loadInboxTree(), loadTimeline(activeContact.id, false)]);
+      await Promise.all([loadInboxTree(), loadTimeline(targetId, false)]);
     } catch (err: any) {
-      setActiveContact((prev) => (prev ? { ...prev, ai_takeover: !nextVal } : prev));
+      setActiveContact((prev) =>
+        prev && prev.id === targetId ? { ...prev, ai_takeover: !nextVal } : prev
+      );
       toast.error(err.message || '切换 AI 托管失败');
     }
   };
 
   // On-demand older history sync from primary phone
   const handleSyncOlderHistory = async (forceRetry = false) => {
-    if (!activeContact || syncingOlderHistory) return;
-    const targetId = activeContact.id;
+    if (!syncedActiveContact || syncingOlderHistory) return;
+    const targetId = syncedActiveContact.id;
     if (forceRetry) {
       setHistoryExhaustedMap((prev) => {
         const next = { ...prev };
@@ -2444,28 +4085,34 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Pin toggle
   const handleTogglePin = async () => {
-    if (!activeContact) return;
-    const nextVal = !activeContact.is_pinned;
-    setActiveContact((prev) => (prev ? { ...prev, is_pinned: nextVal } : prev));
+    if (!syncedActiveContact) return;
+    const targetId = syncedActiveContact.id;
+    const nextVal = !syncedActiveContact.is_pinned;
+    setActiveContact((prev) =>
+      prev && prev.id === targetId ? { ...prev, is_pinned: nextVal } : prev
+    );
     try {
-      await apiFetch(`/api/v1/contacts/${activeContact.id}`, {
+      await apiFetch(`/api/v1/contacts/${targetId}`, {
         method: 'PATCH',
         body: JSON.stringify({ is_pinned: nextVal }),
       });
       await loadContacts();
       toast.info(nextVal ? '已置顶该会话' : '已取消会话置顶');
     } catch (err: any) {
-      setActiveContact((prev) => (prev ? { ...prev, is_pinned: !nextVal } : prev));
+      setActiveContact((prev) =>
+        prev && prev.id === targetId ? { ...prev, is_pinned: !nextVal } : prev
+      );
       toast.error(err.message || '置顶操作失败');
     }
   };
 
   // Pool claim / release / move
   const handlePoolAction = async (action: 'claim' | 'release') => {
-    if (!activeContact || poolBusy) return;
+    if (!syncedActiveContact || poolBusy) return;
+    const targetId = syncedActiveContact.id;
     setPoolBusy(true);
     try {
-      const res = await apiFetch<{ message: string }>(`/api/v1/contacts/${activeContact.id}/pool`, {
+      const res = await apiFetch<{ message: string }>(`/api/v1/contacts/${targetId}/pool`, {
         method: 'POST',
         body: JSON.stringify({ action }),
       });
@@ -2474,7 +4121,7 @@ export const InboxThreeColumn: React.FC = () => {
         res.message || (action === 'claim' ? '已接入会话并锁定归属' : '已退回待分配公海')
       );
       await Promise.all([
-        loadTimeline(activeContact.id, false),
+        loadTimeline(targetId, false),
         loadContacts(),
         loadInboxTree(),
       ]);
@@ -2486,7 +4133,8 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const handleMoveToPool = async (targetPool: PoolTargetKey, releaseOwnerOverride?: boolean) => {
-    if (!activeContact || poolBusy) return;
+    if (!syncedActiveContact || poolBusy) return;
+    const targetId = syncedActiveContact.id;
     setPoolBusy(true);
     const opt = POOL_MOVE_OPTIONS.find((item) => item.key === targetPool);
     const releaseOwner =
@@ -2497,7 +4145,7 @@ export const InboxThreeColumn: React.FC = () => {
         : poolReleaseOwner;
     try {
       const res = await apiFetch<{ contact?: ContactItem; message: string }>(
-        `/api/v1/contacts/${activeContact.id}/pool`,
+        `/api/v1/contacts/${targetId}/pool`,
         {
           method: 'POST',
           body: JSON.stringify({
@@ -2511,7 +4159,7 @@ export const InboxThreeColumn: React.FC = () => {
       setPoolReleaseOwner(false);
       toast.success(res.message || `已移入「${opt?.label || '流转池'}」`);
       await Promise.all([
-        loadTimeline(activeContact.id, false),
+        loadTimeline(targetId, false),
         loadContacts(),
         loadInboxTree(),
       ]);
@@ -2540,11 +4188,24 @@ export const InboxThreeColumn: React.FC = () => {
             }
           );
           const confirmed = res.follow_up;
-          clientKeyByFollowUpIdRef.current.set(confirmed.id, task.clientKey);
-          ++timelineReqSeqRef.current;
-          if (selectedIdRef.current === task.contactId) {
+          const confirmedEpoch = ++syncEpochRef.current;
+          setBoundedClientKey(clientKeyByFollowUpIdRef.current, confirmed.id, task.clientKey);
+          recordRecentConfirmed(
+            recentConfirmedFollowUpsRef.current,
+            task.contactId,
+            confirmed,
+            confirmedEpoch,
+            true
+          );
+          if (
+            selectedIdRef.current === task.contactId &&
+            activeContactRef.current?.id === task.contactId &&
+            pendingResetContactIdRef.current !== task.contactId
+          ) {
             setFollowUps((prev) =>
-              prev.some((f) => f.id === confirmed.id) ? prev : [confirmed, ...prev]
+              prev.some((f) => f.id === confirmed.id)
+                ? prev
+                : [confirmed, ...prev].slice(0, MAX_FOLLOWUPS_LIMIT)
             );
           }
           if (confirmed.entry_type === 'whisper') {
@@ -2577,8 +4238,9 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Submit follow-up note or internal whisper from Composer Pod with optimistic UI & immediate clear
   const enqueueWhisperSend = (mode: 'manual' | 'whisper') => {
-    if (!activeContact) return;
-    const content = whisperDraft.trim();
+    if (!syncedActiveContact) return;
+    const targetContactId = syncedActiveContact.id;
+    const content = (whisperDraftByContactRef.current[targetContactId] ?? '').trim();
     if (!content) {
       toast.error(mode === 'manual' ? '请输入跟进小记内容' : '请输入内部批注内容');
       return;
@@ -2587,7 +4249,7 @@ export const InboxThreeColumn: React.FC = () => {
     const item: OptimisticWhisperItem = {
       tempId,
       clientKey: `opt-fu-${Math.abs(tempId)}`,
-      contactId: activeContact.id,
+      contactId: targetContactId,
       authorUserId: user?.id,
       authorName: user?.display_name || user?.username || '我',
       entryType: mode,
@@ -2595,7 +4257,7 @@ export const InboxThreeColumn: React.FC = () => {
       createdAt: new Date().toISOString(),
       status: 'sending',
     };
-    setWhisperDraft('');
+    setWhisperDraftForContact(targetContactId, '');
     if (followUpFilter !== 'all' && followUpFilter !== mode) {
       setFollowUpFilter(mode);
     }
@@ -2627,9 +4289,13 @@ export const InboxThreeColumn: React.FC = () => {
     const target = optimisticWhispersRef.current.find((it) => it.tempId === tempId);
     if (!target) return;
     updateOptimisticWhispers((prev) => prev.filter((it) => it.tempId !== tempId));
-    setComposerMode(target.entryType);
-    setWhisperDraft((prev) => (prev.trim() ? `${prev}\n${target.content}` : target.content));
-    window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
+    setWhisperDraftForContact(target.contactId, (prev) =>
+      prev.trim() ? `${prev}\n${target.content}` : target.content
+    );
+    if (selectedIdRef.current === target.contactId) {
+      setComposerMode(target.entryType);
+      window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
+    }
   };
 
   const handleDismissOptimisticWhisper = (tempId: number) => {
@@ -2638,20 +4304,21 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Toggle or add/remove tags
   const updateContactTags = async (nextTags: string[]) => {
-    if (!activeContact) return;
+    if (!syncedActiveContact) return;
+    const targetId = syncedActiveContact.id;
     const clean = Array.from(new Set(nextTags.map((t) => t.trim()).filter(Boolean))).slice(0, 12);
-    setActiveContact((prev) => (prev ? { ...prev, tags: clean } : prev));
+    setActiveContact((prev) => (prev && prev.id === targetId ? { ...prev, tags: clean } : prev));
     setContacts((prev) =>
-      prev.map((c) => (c.id === activeContact.id ? { ...c, tags: clean } : c))
+      prev.map((c) => (c.id === targetId ? { ...c, tags: clean } : c))
     );
     try {
-      await apiFetch(`/api/v1/contacts/${activeContact.id}`, {
+      await apiFetch(`/api/v1/contacts/${targetId}`, {
         method: 'PATCH',
         body: JSON.stringify({ tags: clean }),
       });
     } catch (err: any) {
       toast.error(err.message || '保存标签失败');
-      await loadTimeline(activeContact.id, false);
+      await loadTimeline(targetId, false);
       await loadContacts();
     }
   };
@@ -2699,6 +4366,7 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Debounced auto-save for customer fixed notes
   const persistNotes = async (contactId: number, val: string) => {
+    if (selectedIdRef.current !== contactId || activeContactRef.current?.id !== contactId) return;
     setNotesSaveState('saving');
     try {
       await apiFetch(`/api/v1/contacts/${contactId}`, {
@@ -2707,16 +4375,20 @@ export const InboxThreeColumn: React.FC = () => {
       });
       setActiveContact((prev) => (prev && prev.id === contactId ? { ...prev, notes: val } : prev));
       setContacts((prev) => prev.map((c) => (c.id === contactId ? { ...c, notes: val } : c)));
-      setNotesSaveState('saved');
+      if (selectedIdRef.current === contactId) {
+        setNotesSaveState('saved');
+      }
     } catch {
-      setNotesSaveState('idle');
+      if (selectedIdRef.current === contactId) {
+        setNotesSaveState('idle');
+      }
     }
   };
 
   const handleNotesChange = (val: string) => {
+    if (!syncedActiveContact) return;
     setNotesDraft(val);
-    if (!activeContact) return;
-    const cid = activeContact.id;
+    const cid = syncedActiveContact.id;
     if (notesDebounceRef.current) {
       window.clearTimeout(notesDebounceRef.current);
     }
@@ -2728,17 +4400,17 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Bubble hover actions: Quote / Toggle or Translate / Excerpt to Notes / Copy
   const handleQuoteBubble = (m: TimelineMessage) => {
-    if (!activeContact) return;
-    if (!activeContact.owner_user_id) {
+    if (!syncedActiveContact) return;
+    if (!syncedActiveContact.owner_user_id) {
       toast.info('请先点击下方「接入会话」锁定归属后再引用回复');
       return;
     }
     const senderLabel =
       m.direction === 'out'
         ? m.sender_name || '我方'
-        : activeContact.is_group
+        : syncedActiveContact.is_group
         ? m.participant_name || m.sender_phone || '群成员'
-        : activeContact.display_name;
+        : syncedActiveContact.display_name;
     setQuotedMsg({
       id: m.id,
       sender: senderLabel,
@@ -2784,7 +4456,8 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const handleExcerptToNotes = (m: TimelineMessage) => {
-    if (!activeContact) return;
+    if (!syncedActiveContact) return;
+    const targetId = syncedActiveContact.id;
     const shownTrans = adhocTranslations[m.id] || m.translated_text;
     const snippetBody = shownTrans ? `${m.content} (${shownTrans})` : m.content;
     const stamp = formatFollowUpTime(m.sent_at);
@@ -2794,7 +4467,7 @@ export const InboxThreeColumn: React.FC = () => {
     if (notesDebounceRef.current) {
       window.clearTimeout(notesDebounceRef.current);
     }
-    persistNotes(activeContact.id, nextNotes);
+    persistNotes(targetId, nextNotes);
     setRightDrawerTab('profile');
     setAccOpen((prev) => ({ ...prev, notes: true }));
     if (!profileDrawerOpen) {
@@ -2806,7 +4479,7 @@ export const InboxThreeColumn: React.FC = () => {
   const isRawSend = targetLang === OUTBOUND_LANG_RAW;
 
   useEffect(() => {
-    if (!activeContact) {
+    if (!syncedActiveContact) {
       setActiveInboxContext(null);
       return;
     }
@@ -2821,7 +4494,7 @@ export const InboxThreeColumn: React.FC = () => {
     }
 
     let handoffReason = '';
-    if (!activeContact.ai_takeover) {
+    if (!syncedActiveContact.ai_takeover) {
       let latestHandoff: ContactFollowUp | null = null;
       let latestHandoffMs = 0;
       for (const fu of followUps) {
@@ -2852,44 +4525,59 @@ export const InboxThreeColumn: React.FC = () => {
     }
 
     setActiveInboxContext({
-      contactId: activeContact.id,
-      displayName: activeContact.display_name,
-      primaryPhone: activeContact.primary_phone,
-      countryCode: activeContact.country_code,
-      stage: activeContact.stage,
-      qualStatus: activeContact.qual_status,
-      aiTakeover: Boolean(activeContact.ai_takeover),
+      contactId: syncedActiveContact.id,
+      displayName: syncedActiveContact.display_name,
+      primaryPhone: syncedActiveContact.primary_phone,
+      countryCode: syncedActiveContact.country_code,
+      stage: syncedActiveContact.stage,
+      qualStatus: syncedActiveContact.qual_status,
+      aiTakeover: Boolean(syncedActiveContact.ai_takeover),
       targetLang,
-      isGroup: Boolean(activeContact.is_group),
+      isGroup: Boolean(syncedActiveContact.is_group),
       lastInboundText: lastInbound || undefined,
       handoffReason: handoffReason || undefined,
     });
-  }, [activeContact, targetLang, messages, followUps, setActiveInboxContext]);
+  }, [syncedActiveContact, targetLang, messages, followUps, setActiveInboxContext]);
 
   useEffect(() => {
-    if (!composerFillRequest || !activeContact) return;
-    if (composerFillRequest.contactId && composerFillRequest.contactId !== activeContact.id) {
+    if (!composerFillRequest || !syncedActiveContact) return;
+    if (composerFillRequest.contactId && composerFillRequest.contactId !== syncedActiveContact.id) {
       return;
     }
 
+    const targetContactId = syncedActiveContact.id;
     setComposerMode('reply');
+    invalidatePreviewTranslation();
     const zh = (composerFillRequest.chineseText || '').trim();
     const fl = (composerFillRequest.finalText || '').trim();
     if (isRawSend) {
-      setDraft(fl || zh);
-      setPreviewTranslated('');
+      setDraftForContact(targetContactId, fl || zh);
     } else if (zh && fl && zh !== fl) {
-      setDraft(zh);
-      setPreviewTranslated(translateMode === 'preview' ? fl : '');
+      setDraftForContact(targetContactId, zh);
+      if (translateMode === 'preview') {
+        previewMetaRef.current = {
+          contactId: targetContactId,
+          sourceDraft: zh,
+          targetLang: targetLangRef.current,
+        };
+        setPreviewTranslated(fl);
+      }
     } else {
-      setDraft(zh || fl);
-      setPreviewTranslated('');
+      setDraftForContact(targetContactId, zh || fl);
     }
 
     clearComposerFillRequest();
     toast.success('已填入回复输入框，可直接修改或发送');
     window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
-  }, [composerFillRequest, activeContact, isRawSend, translateMode, clearComposerFillRequest]);
+  }, [
+    composerFillRequest,
+    syncedActiveContact,
+    isRawSend,
+    translateMode,
+    clearComposerFillRequest,
+    setDraftForContact,
+    invalidatePreviewTranslation,
+  ]);
 
   const activeLangLabel = useMemo(
     () => resolveOutboundLangLabel(targetLang, langDict),
@@ -2928,13 +4616,14 @@ export const InboxThreeColumn: React.FC = () => {
   }, [trimmedLangQuery, langDict]);
 
   const selectOutboundLang = async (nextLang: string) => {
+    if (!syncedActiveContact) return;
     const clean = nextLang.trim() || OUTBOUND_LANG_RAW;
+    const targetContactId = syncedActiveContact.id;
+    targetLangRef.current = clean;
     setTargetLang(clean);
-    setPreviewTranslated('');
+    invalidatePreviewTranslation();
     setLangMenuOpen(false);
     setLangSearchQuery('');
-    if (!activeContact) return;
-    const targetContactId = activeContact.id;
     setActiveContact((prev) =>
       prev && prev.id === targetContactId ? { ...prev, preferred_lang: clean } : prev
     );
@@ -3000,8 +4689,13 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const handlePreviewTranslate = async () => {
-    if (!draft.trim() || !activeContact || isRawSend) return;
-    const reqContactId = activeContact.id;
+    if (!syncedActiveContact || isRawSend) return;
+    const reqContactId = syncedActiveContact.id;
+    const reqDraft = (draftByContactRef.current[reqContactId] ?? '').trim();
+    const reqTargetLang = targetLangRef.current;
+    if (!reqDraft) return;
+    const reqSeq = ++previewTranslateSeqRef.current;
+    translatingReqSeqRef.current = reqSeq;
     setTranslating(true);
     try {
       const res = await apiFetch<{ translated_text: string; target_lang: string }>(
@@ -3009,19 +4703,35 @@ export const InboxThreeColumn: React.FC = () => {
         {
           method: 'POST',
           body: JSON.stringify({
-            text: draft.trim(),
-            target_lang: targetLang,
+            text: reqDraft,
+            target_lang: reqTargetLang,
             contact_id: reqContactId,
           }),
         }
       );
-      if (selectedIdRef.current === reqContactId) {
-        setPreviewTranslated(res.translated_text);
+      if (
+        reqSeq !== previewTranslateSeqRef.current ||
+        selectedIdRef.current !== reqContactId ||
+        activeContactRef.current?.id !== reqContactId ||
+        (draftByContactRef.current[reqContactId] ?? '').trim() !== reqDraft ||
+        targetLangRef.current !== reqTargetLang
+      ) {
+        return;
       }
+      previewMetaRef.current = {
+        contactId: reqContactId,
+        sourceDraft: reqDraft,
+        targetLang: reqTargetLang,
+      };
+      setPreviewTranslated(res.translated_text);
     } catch (err: any) {
-      toast.error(err.message || '翻译请求失败');
+      if (reqSeq === previewTranslateSeqRef.current && selectedIdRef.current === reqContactId) {
+        toast.error(err.message || '翻译请求失败');
+      }
     } finally {
-      setTranslating(false);
+      if (translatingReqSeqRef.current === reqSeq) {
+        setTranslating(false);
+      }
     }
   };
 
@@ -3075,9 +4785,7 @@ export const InboxThreeColumn: React.FC = () => {
             confirmedMsg = res.message;
           }
 
-          const cachedAck = confirmedMsg.wa_msg_id
-            ? pendingAckByWaIdRef.current.get(confirmedMsg.wa_msg_id)
-            : undefined;
+          const cachedAck = getCachedOutboundAck(confirmedMsg);
           const enrichedMsg: TimelineMessage = {
             ...confirmedMsg,
             ack_status: mergeAckStatus(confirmedMsg.ack_status, cachedAck),
@@ -3087,13 +4795,26 @@ export const InboxThreeColumn: React.FC = () => {
             sender_name: confirmedMsg.sender_name || task.senderName,
           };
 
-          clientKeyByMsgIdRef.current.set(enrichedMsg.id, task.clientKey);
-          ++timelineReqSeqRef.current;
+          const confirmedEpoch = ++syncEpochRef.current;
+          setBoundedClientKey(clientKeyByMsgIdRef.current, enrichedMsg.id, task.clientKey);
+          markTimelineReqMutated(task.contactId, false, enrichedMsg.id);
+          recordRecentConfirmed(
+            recentConfirmedMsgsRef.current,
+            task.contactId,
+            enrichedMsg,
+            confirmedEpoch,
+            false,
+            markTimelineReqCacheEvicted
+          );
 
-          if (selectedIdRef.current === task.contactId) {
+          if (
+            selectedIdRef.current === task.contactId &&
+            activeContactRef.current?.id === task.contactId &&
+            pendingResetContactIdRef.current !== task.contactId
+          ) {
             setMessages((prev) =>
               prev.some((m) => m.id === enrichedMsg.id)
-                ? prev.map((m) => (m.id === enrichedMsg.id ? enrichedMsg : m))
+                ? prev.map((m) => (m.id === enrichedMsg.id ? mergeTimelineMessage(m, enrichedMsg) : m))
                 : [...prev, enrichedMsg]
             );
           }
@@ -3121,17 +4842,103 @@ export const InboxThreeColumn: React.FC = () => {
               : enrichedMsg.content;
           const trimmedPreview =
             sentPreview.length > 80 ? `${sentPreview.slice(0, 80)}...` : sentPreview;
-          bumpContactInList(task.contactId, (c) => ({
-            ...c,
-            owner_user_id: c.owner_user_id || user?.id,
-            unread_count: 0,
-            last_msg_preview: trimmedPreview,
-            last_msg_direction: 'out',
-            last_msg_at: formatShortLocalTime(enrichedMsg.sent_at),
-            unreplied_minutes: 0,
-            last_channel_mode: (enrichedMsg.share_mode || c.last_channel_mode) as ContactItem['last_channel_mode'],
-            last_channel_type: (enrichedMsg.channel_type || c.last_channel_type) as ContactItem['last_channel_type'],
-          }));
+          const sentAtMs = parseTimeMs(enrichedMsg.sent_at);
+          const sentMsgId = enrichedMsg.id || 0;
+          const prevContact = contactsRef.current.find((c) => c.id === task.contactId);
+          const prevMeta = latestContactMsgMetaRef.current.get(task.contactId);
+          const contactSummaryTsMs = parseTimeMs(prevContact?.last_msg_sent_at);
+          const knownTsMs = Math.max(prevMeta?.tsMs || 0, contactSummaryTsMs);
+          const knownMsgId =
+            prevMeta && prevMeta.tsMs >= contactSummaryTsMs ? prevMeta.msgId : 0;
+          const shouldAdvance = !isServerMsgOlder(sentAtMs, sentMsgId, knownTsMs, knownMsgId);
+
+          const optEntry = optimisticSummaryBackupRef.current.get(task.contactId);
+          if (optEntry) {
+            optEntry.tempIds.delete(task.tempId);
+            if (optEntry.tempIds.size === 0) {
+              optimisticSummaryBackupRef.current.delete(task.contactId);
+            } else if (shouldAdvance) {
+              optEntry.backup = {
+                last_msg_preview: trimmedPreview,
+                last_msg_direction: 'out',
+                last_msg_at: formatShortLocalTime(enrichedMsg.sent_at),
+                last_msg_sent_at: enrichedMsg.sent_at || optEntry.backup.last_msg_sent_at,
+                unreplied_minutes: 0,
+                last_channel_mode: (enrichedMsg.share_mode ||
+                  optEntry.backup.last_channel_mode) as ContactItem['last_channel_mode'],
+                last_channel_type: (enrichedMsg.channel_type ||
+                  optEntry.backup.last_channel_type) as ContactItem['last_channel_type'],
+              };
+            }
+          }
+
+          if (shouldAdvance) {
+            if (sentAtMs > 0 || sentMsgId > 0) {
+              latestContactMsgMetaRef.current.set(task.contactId, {
+                tsMs: sentAtMs || knownTsMs,
+                msgId: sentMsgId,
+              });
+            }
+            recentContactSummaryRef.current.set(task.contactId, {
+              tsMs: sentAtMs || knownTsMs,
+              msgId: sentMsgId,
+              eventEpoch: confirmedEpoch,
+              last_msg_preview: trimmedPreview,
+              last_msg_direction: 'out',
+              last_msg_at: formatShortLocalTime(enrichedMsg.sent_at),
+              last_msg_sent_at: enrichedMsg.sent_at || prevContact?.last_msg_sent_at,
+              unreplied_minutes: 0,
+              last_channel_mode: (enrichedMsg.share_mode ||
+                prevContact?.last_channel_mode) as ContactItem['last_channel_mode'],
+              last_channel_type: (enrichedMsg.channel_type ||
+                prevContact?.last_channel_type) as ContactItem['last_channel_type'],
+              hasSharedMain: Boolean(
+                prevContact?.has_shared_main || enrichedMsg.share_mode === 'shared_main'
+              ),
+              hasPrivateChannel: Boolean(
+                prevContact?.has_private_channel || enrichedMsg.share_mode === 'bound_private'
+              ),
+              hasWabaApi: Boolean(
+                prevContact?.has_waba_api || enrichedMsg.channel_type === 'waba_api'
+              ),
+            });
+          }
+
+          const isActivelyReadOpen =
+            selectedIdRef.current === task.contactId &&
+            autoSelectedContactIdRef.current !== task.contactId;
+          const hasNewerInboundSinceEnqueue =
+            (lastInboundEventEpochRef.current.get(task.contactId) || 0) > task.enqueuedEpoch;
+          const shouldClearUnread =
+            isActivelyReadOpen || (shouldAdvance && !hasNewerInboundSinceEnqueue);
+          if (shouldClearUnread) {
+            lastContactReadEpochRef.current.set(task.contactId, confirmedEpoch);
+            lastUnreadMutationEpochRef.current.set(task.contactId, confirmedEpoch);
+          }
+
+          bumpContactInList(
+            task.contactId,
+            (c) => ({
+              ...c,
+              owner_user_id: c.owner_user_id || user?.id,
+              unread_count: shouldClearUnread ? 0 : c.unread_count,
+              last_msg_preview: shouldAdvance ? trimmedPreview : c.last_msg_preview,
+              last_msg_direction: shouldAdvance ? 'out' : c.last_msg_direction,
+              last_msg_at: shouldAdvance
+                ? formatShortLocalTime(enrichedMsg.sent_at)
+                : c.last_msg_at,
+              last_msg_sent_at:
+                shouldAdvance && enrichedMsg.sent_at ? enrichedMsg.sent_at : c.last_msg_sent_at,
+              unreplied_minutes: shouldAdvance ? 0 : c.unreplied_minutes,
+              last_channel_mode: shouldAdvance
+                ? ((enrichedMsg.share_mode || c.last_channel_mode) as ContactItem['last_channel_mode'])
+                : c.last_channel_mode,
+              last_channel_type: shouldAdvance
+                ? ((enrichedMsg.channel_type || c.last_channel_type) as ContactItem['last_channel_type'])
+                : c.last_channel_type,
+            }),
+            shouldAdvance
+          );
 
           if (wasUnassigned) {
             void loadContacts();
@@ -3180,6 +4987,30 @@ export const InboxThreeColumn: React.FC = () => {
               )
             );
           }
+          const failOptEntry = optimisticSummaryBackupRef.current.get(task.contactId);
+          if (failOptEntry) {
+            failOptEntry.tempIds.delete(task.tempId);
+            if (failOptEntry.tempIds.size === 0) {
+              optimisticSummaryBackupRef.current.delete(task.contactId);
+              const snap = failOptEntry.backup;
+              setContacts((prev) =>
+                prev.map((c) =>
+                  c.id === task.contactId
+                    ? {
+                        ...c,
+                        last_msg_preview: snap.last_msg_preview,
+                        last_msg_direction: snap.last_msg_direction,
+                        last_msg_at: snap.last_msg_at,
+                        last_msg_sent_at: snap.last_msg_sent_at,
+                        unreplied_minutes: snap.unreplied_minutes,
+                        last_channel_mode: snap.last_channel_mode,
+                        last_channel_type: snap.last_channel_type,
+                      }
+                    : c
+                )
+              );
+            }
+          }
           void loadContacts();
         }
       }
@@ -3188,22 +5019,17 @@ export const InboxThreeColumn: React.FC = () => {
     }
   };
 
-  const commitEnqueueOutboundSend = (
-    contentToSend: string,
-    rawDraft: string,
-    origNote: string,
-    autoTrans: boolean
-  ) => {
-    if (!activeContact || !selectedChannelId) return;
-    if (!stagedFile && !contentToSend.trim()) return;
+  const commitEnqueueOutboundSend = (snap: OutboundSendSnapshot) => {
+    if (!snap.contactId || !snap.channelId) return;
+    if (!snap.file && !snap.contentToSend.trim()) return;
 
-    const contactId = activeContact.id;
-    const fileSnapshot = stagedFile;
+    const contactId = snap.contactId;
+    const fileSnapshot = snap.file;
     const localBlobUrl = fileSnapshot ? URL.createObjectURL(fileSnapshot) : '';
     const msgType: 'text' | AttachmentMediaKind = fileSnapshot
       ? classifyClientFile(fileSnapshot)
       : 'text';
-    const quotedSnapshot = quotedMsg ? { ...quotedMsg } : null;
+    const quotedSnapshot = snap.quotedSnapshot ? { ...snap.quotedSnapshot } : null;
     const quotePreview = quotedSnapshot?.text ? quotedSnapshot.text.slice(0, 280) : '';
     const now = new Date();
     const nowIso = now.toISOString();
@@ -3212,36 +5038,40 @@ export const InboxThreeColumn: React.FC = () => {
     ).padStart(2, '0')}`;
 
     const tempId = nextTempIdRef.current--;
+    const enqueuedEpoch = ++syncEpochRef.current;
     const item: OptimisticOutboundItem = {
       tempId,
       clientKey: `opt-msg-${Math.abs(tempId)}`,
       contactId,
-      channelId: selectedChannelId,
-      channelName: selectedChannelObj?.name || `通道 #${selectedChannelId}`,
-      channelType: selectedChannelObj?.channel_type || 'personal_qr',
-      shareMode: selectedChannelObj?.share_mode || 'shared_main',
+      channelId: snap.channelId,
+      channelName: snap.channelName,
+      channelType: snap.channelType,
+      shareMode: snap.shareMode,
       senderUserId: user?.id,
       senderName: user?.display_name || user?.username || '我',
-      contentToSend: contentToSend.trim(),
-      rawDraft,
-      origNote,
-      autoTrans,
-      targetLang,
+      contentToSend: snap.contentToSend.trim(),
+      rawDraft: snap.rawDraft,
+      origNote: snap.origNote,
+      autoTrans: snap.autoTrans,
+      targetLang: snap.targetLang,
       quotedSnapshot,
       quotePreview,
       file: fileSnapshot,
       localBlobUrl,
       msgType,
       sentAt: nowIso,
+      enqueuedEpoch,
       status: 'sending',
     };
 
     // Synchronously clear composer & staged attachment so the next message can be typed immediately
-    setDraft('');
-    setPreviewTranslated('');
-    setQuotedMsg(null);
-    if (fileSnapshot) {
-      clearStagedFile();
+    setDraftForContact(contactId, '');
+    if (selectedIdRef.current === contactId) {
+      invalidatePreviewTranslation();
+      setQuotedMsg(null);
+      if (fileSnapshot && stagedFileRef.current === fileSnapshot) {
+        clearStagedFile();
+      }
     }
 
     forceScrollBottomRef.current = true;
@@ -3278,6 +5108,30 @@ export const InboxThreeColumn: React.FC = () => {
       setUnreadScopeRetainedId(contactId);
     }
 
+    lastContactReadEpochRef.current.set(contactId, enqueuedEpoch);
+    lastUnreadMutationEpochRef.current.set(contactId, enqueuedEpoch);
+
+    const existingOpt = optimisticSummaryBackupRef.current.get(contactId);
+    if (existingOpt) {
+      existingOpt.tempIds.add(tempId);
+    } else {
+      const curContact = contactsRef.current.find((c) => c.id === contactId);
+      if (curContact) {
+        optimisticSummaryBackupRef.current.set(contactId, {
+          tempIds: new Set([tempId]),
+          backup: {
+            last_msg_preview: curContact.last_msg_preview,
+            last_msg_direction: curContact.last_msg_direction,
+            last_msg_at: curContact.last_msg_at,
+            last_msg_sent_at: curContact.last_msg_sent_at,
+            unreplied_minutes: curContact.unreplied_minutes,
+            last_channel_mode: curContact.last_channel_mode,
+            last_channel_type: curContact.last_channel_type,
+          },
+        });
+      }
+    }
+
     setContacts((prev) =>
       prev.map((c) =>
         c.id === contactId
@@ -3295,7 +5149,9 @@ export const InboxThreeColumn: React.FC = () => {
 
     outboundQueueRef.current.push(item);
     void pumpOutboundQueue();
-    window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
+    if (selectedIdRef.current === contactId) {
+      window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
+    }
   };
 
   const enqueueOutboundSend = (
@@ -3304,37 +5160,74 @@ export const InboxThreeColumn: React.FC = () => {
     origNote: string,
     autoTrans: boolean
   ) => {
-    if (!activeContact || !selectedChannelId) return;
-    if (!stagedFile && !contentToSend.trim()) return;
+    if (!syncedActiveContact || !selectedChannelId || !selectedChannelObj) return;
+    const fileSnapshot = stagedFileRef.current;
+    if (!fileSnapshot && !contentToSend.trim()) return;
 
-    if (!activeContact.is_group && isColdQrChannel(selectedChannelObj)) {
+    const snap: OutboundSendSnapshot = {
+      contactId: syncedActiveContact.id,
+      channelId: selectedChannelObj.id,
+      channelName: selectedChannelObj.name || `通道 #${selectedChannelObj.id}`,
+      channelType: selectedChannelObj.channel_type || 'personal_qr',
+      shareMode: selectedChannelObj.share_mode || 'shared_main',
+      targetLang: targetLangRef.current,
+      contentToSend: contentToSend.trim(),
+      rawDraft,
+      origNote,
+      autoTrans,
+      file: fileSnapshot,
+      quotedSnapshot: quotedMsg ? { ...quotedMsg } : null,
+    };
+
+    if (!syncedActiveContact.is_group && isColdQrChannel(selectedChannelObj)) {
       setPendingColdSend({
-        contactId: activeContact.id,
-        contactName: activeContact.display_name || activeContact.primary_phone || `客户 #${activeContact.id}`,
-        contactPhone: activeContact.primary_phone || '',
-        channelId: selectedChannelObj!.id,
-        channelName: selectedChannelObj!.name,
-        channelPhone: selectedChannelObj!.phone || '',
-        contentToSend,
-        rawDraft,
-        origNote,
-        autoTrans,
-        fileName: stagedFile?.name || '',
+        ...snap,
+        contactName:
+          syncedActiveContact.display_name ||
+          syncedActiveContact.primary_phone ||
+          `客户 #${syncedActiveContact.id}`,
+        contactPhone: syncedActiveContact.primary_phone || '',
+        channelPhone: selectedChannelObj.phone || '',
+        fileName: fileSnapshot?.name || '',
       });
       return;
     }
 
-    commitEnqueueOutboundSend(contentToSend, rawDraft, origNote, autoTrans);
+    commitEnqueueOutboundSend(snap);
   };
 
   const handleRetryOptimisticMsg = (tempId: number) => {
     const target = optimisticOutboundsRef.current.find((it) => it.tempId === tempId);
     if (!target || target.status !== 'failed') return;
+    const retryEpoch = ++syncEpochRef.current;
+    lastContactReadEpochRef.current.set(target.contactId, retryEpoch);
+    lastUnreadMutationEpochRef.current.set(target.contactId, retryEpoch);
+    const existingOpt = optimisticSummaryBackupRef.current.get(target.contactId);
+    if (existingOpt) {
+      existingOpt.tempIds.add(tempId);
+    } else {
+      const curContact = contactsRef.current.find((c) => c.id === target.contactId);
+      if (curContact) {
+        optimisticSummaryBackupRef.current.set(target.contactId, {
+          tempIds: new Set([tempId]),
+          backup: {
+            last_msg_preview: curContact.last_msg_preview,
+            last_msg_direction: curContact.last_msg_direction,
+            last_msg_at: curContact.last_msg_at,
+            last_msg_sent_at: curContact.last_msg_sent_at,
+            unreplied_minutes: curContact.unreplied_minutes,
+            last_channel_mode: curContact.last_channel_mode,
+            last_channel_type: curContact.last_channel_type,
+          },
+        });
+      }
+    }
     const retried: OptimisticOutboundItem = {
       ...target,
       status: 'sending',
       errorReason: undefined,
       sentAt: new Date().toISOString(),
+      enqueuedEpoch: retryEpoch,
     };
     forceScrollBottomRef.current = true;
     updateOptimisticOutbounds((prev) =>
@@ -3351,18 +5244,22 @@ export const InboxThreeColumn: React.FC = () => {
     if (target.localBlobUrl) {
       scheduleRevokeBlobUrl(target.localBlobUrl, 0);
     }
-    setComposerMode('reply');
     if (target.rawDraft.trim()) {
-      setDraft((prev) => (prev.trim() ? `${prev}\n${target.rawDraft}` : target.rawDraft));
+      setDraftForContact(target.contactId, (prev) =>
+        prev.trim() ? `${prev}\n${target.rawDraft}` : target.rawDraft
+      );
     }
-    setPreviewTranslated('');
-    if (!quotedMsg && target.quotedSnapshot) {
-      setQuotedMsg(target.quotedSnapshot);
+    if (selectedIdRef.current === target.contactId) {
+      setComposerMode('reply');
+      invalidatePreviewTranslation();
+      if (!quotedMsg && target.quotedSnapshot) {
+        setQuotedMsg(target.quotedSnapshot);
+      }
+      if (!stagedFileRef.current && target.file) {
+        stageNewFile(target.file);
+      }
+      window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
     }
-    if (!stagedFile && target.file) {
-      stageNewFile(target.file);
-    }
-    window.requestAnimationFrame(() => composerTextareaRef.current?.focus());
   };
 
   const handleDismissOptimisticMsg = (tempId: number) => {
@@ -3374,18 +5271,22 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const insertEmojiIntoComposer = (emoji: string) => {
+    if (!syncedActiveContact) return;
+    const targetContactId = syncedActiveContact.id;
     const el = composerTextareaRef.current;
     const isReplyMode = composerMode === 'reply';
-    const currentText = isReplyMode ? draft : whisperDraft;
+    const currentText = isReplyMode
+      ? draftByContactRef.current[targetContactId] ?? ''
+      : whisperDraftByContactRef.current[targetContactId] ?? '';
     const start =
       el && typeof el.selectionStart === 'number' ? el.selectionStart : currentText.length;
     const end = el && typeof el.selectionEnd === 'number' ? el.selectionEnd : start;
     const nextText = `${currentText.slice(0, start)}${emoji}${currentText.slice(end)}`;
     if (isReplyMode) {
-      setDraft(nextText);
-      if (previewTranslated) setPreviewTranslated('');
+      setDraftForContact(targetContactId, nextText);
+      invalidatePreviewTranslation();
     } else {
-      setWhisperDraft(nextText);
+      setWhisperDraftForContact(targetContactId, nextText);
     }
     const nextCaret = start + emoji.length;
     window.requestAnimationFrame(() => {
@@ -3398,7 +5299,8 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const handleToggleMessageReaction = async (m: TimelineMessage, clickedEmoji: string) => {
-    if (!activeContact || m.id <= 0) return;
+    if (!syncedActiveContact || m.id <= 0) return;
+    const targetContactId = syncedActiveContact.id;
     const prevReactions = m.reactions;
     const existingSelf = (prevReactions || []).find((r) => r.actor_key === 'self' || r.from_me);
     const nextEmoji = existingSelf?.emoji === clickedEmoji ? '' : clickedEmoji;
@@ -3424,25 +5326,37 @@ export const InboxThreeColumn: React.FC = () => {
 
     try {
       const res = await apiFetch<{ message_id: number; reactions: MessageReactionItem[] }>(
-        `/api/v1/contacts/${activeContact.id}/messages/${m.id}/react`,
+        `/api/v1/contacts/${targetContactId}/messages/${m.id}/react`,
         {
           method: 'POST',
           body: JSON.stringify({ emoji: nextEmoji }),
         }
       );
-      setMessages((prev) =>
-        prev.map((item) => (item.id === m.id ? { ...item, reactions: res.reactions || [] } : item))
-      );
+      if (
+        selectedIdRef.current === targetContactId &&
+        activeContactRef.current?.id === targetContactId
+      ) {
+        setMessages((prev) =>
+          prev.map((item) =>
+            item.id === m.id ? { ...item, reactions: res.reactions || [] } : item
+          )
+        );
+      }
     } catch (err: any) {
-      setMessages((prev) =>
-        prev.map((item) => (item.id === m.id ? { ...item, reactions: prevReactions } : item))
-      );
+      if (
+        selectedIdRef.current === targetContactId &&
+        activeContactRef.current?.id === targetContactId
+      ) {
+        setMessages((prev) =>
+          prev.map((item) => (item.id === m.id ? { ...item, reactions: prevReactions } : item))
+        );
+      }
       toast.error(err?.message || '发送表情回应失败');
     }
   };
 
   const triggerPrimarySend = async () => {
-    if (pendingColdSend) return;
+    if (pendingColdSend || !syncedActiveContact) return;
     if (composerMode === 'manual' || composerMode === 'whisper') {
       enqueueWhisperSend(composerMode);
       return;
@@ -3455,28 +5369,44 @@ export const InboxThreeColumn: React.FC = () => {
       toast.error('官方 Cloud API 当前超出 24 小时免费窗口，请点击下方按钮切换至扫码通道或私号发送');
       return;
     }
-    if (!stagedFile && !draft.trim()) return;
+    const targetContactId = syncedActiveContact.id;
+    const currentDraftTrimmed = (draftByContactRef.current[targetContactId] ?? '').trim();
+    const currentStagedFile = stagedFileRef.current;
+    if (!currentStagedFile && !currentDraftTrimmed) return;
     if (!selectedChannelId) {
       toast.error('请先选择可用的发送通道');
       return;
     }
-    if (stagedFile && !draft.trim()) {
+    if (currentStagedFile && !currentDraftTrimmed) {
       enqueueOutboundSend('', '', '', false);
       return;
     }
-    if (isRawSend || !hasTranslatableLetters(draft.trim())) {
-      enqueueOutboundSend(draft.trim(), draft.trim(), '', false);
+    if (isRawSend || !hasTranslatableLetters(currentDraftTrimmed)) {
+      enqueueOutboundSend(currentDraftTrimmed, currentDraftTrimmed, '', false);
       return;
     }
     if (translateMode === 'preview') {
-      if (previewTranslated.trim()) {
-        enqueueOutboundSend(previewTranslated.trim(), draft.trim(), draft.trim(), false);
+      const meta = previewMetaRef.current;
+      const previewMatchesCurrent =
+        Boolean(previewTranslated.trim()) &&
+        meta !== null &&
+        meta.contactId === targetContactId &&
+        meta.sourceDraft === currentDraftTrimmed &&
+        meta.targetLang === targetLangRef.current;
+      if (previewMatchesCurrent) {
+        enqueueOutboundSend(
+          previewTranslated.trim(),
+          currentDraftTrimmed,
+          currentDraftTrimmed,
+          false
+        );
       } else {
+        if (previewTranslated) invalidatePreviewTranslation();
         if (translating) return;
         await handlePreviewTranslate();
       }
     } else {
-      enqueueOutboundSend(draft.trim(), draft.trim(), '', true);
+      enqueueOutboundSend(currentDraftTrimmed, currentDraftTrimmed, '', true);
     }
   };
 
@@ -3526,7 +5456,7 @@ export const InboxThreeColumn: React.FC = () => {
     e.preventDefault();
     dragDepthRef.current = 0;
     setIsDraggingFile(false);
-    if (!activeContact?.owner_user_id || composerMode !== 'reply' || composerBlocked) {
+    if (!syncedActiveContact?.owner_user_id || composerMode !== 'reply' || composerBlocked) {
       return;
     }
     const file = e.dataTransfer?.files?.[0];
@@ -3536,17 +5466,18 @@ export const InboxThreeColumn: React.FC = () => {
   };
 
   const handleTransfer = async (targetUserId: number) => {
-    if (!activeContact || !targetUserId) return;
+    if (!syncedActiveContact || !targetUserId) return;
+    const targetId = syncedActiveContact.id;
     try {
       const res = await apiFetch<{ message: string }>(
-        `/api/v1/contacts/${activeContact.id}/transfer`,
+        `/api/v1/contacts/${targetId}/transfer`,
         {
           method: 'POST',
           body: JSON.stringify({ target_user_id: targetUserId }),
         }
       );
       toast.success(res.message || '客户负责人已更新');
-      await Promise.all([loadTimeline(activeContact.id, false), loadContacts()]);
+      await Promise.all([loadTimeline(targetId, false), loadContacts()]);
     } catch (err: any) {
       toast.error(err.message);
     }
@@ -3554,15 +5485,16 @@ export const InboxThreeColumn: React.FC = () => {
 
   const handleStageChange = async (stage: string) => {
     setHeaderStageMenuOpen(false);
-    if (!activeContact || activeContact.stage === stage) return;
-    const prevStage = activeContact.stage;
+    if (!syncedActiveContact || syncedActiveContact.stage === stage) return;
+    const targetId = syncedActiveContact.id;
+    const prevStage = syncedActiveContact.stage;
     const meta = resolveStageMeta(stage, stageDict);
-    setActiveContact((prev) => (prev ? { ...prev, stage } : prev));
+    setActiveContact((prev) => (prev && prev.id === targetId ? { ...prev, stage } : prev));
     setContacts((prev) =>
-      prev.map((c) => (c.id === activeContact.id ? { ...c, stage } : c))
+      prev.map((c) => (c.id === targetId ? { ...c, stage } : c))
     );
     try {
-      await apiFetch(`/api/v1/contacts/${activeContact.id}`, {
+      await apiFetch(`/api/v1/contacts/${targetId}`, {
         method: 'PATCH',
         body: JSON.stringify({ stage }),
       });
@@ -3571,9 +5503,11 @@ export const InboxThreeColumn: React.FC = () => {
       } else {
         toast.info(`跟进阶段已更新为「${meta.label}」`);
       }
-      await Promise.all([loadInboxTree(), loadTimeline(activeContact.id, false)]);
+      await Promise.all([loadInboxTree(), loadTimeline(targetId, false)]);
     } catch (err: any) {
-      setActiveContact((prev) => (prev ? { ...prev, stage: prevStage } : prev));
+      setActiveContact((prev) =>
+        prev && prev.id === targetId ? { ...prev, stage: prevStage } : prev
+      );
       await loadContacts();
       toast.error(err.message || '切换跟进阶段失败');
     }
@@ -3586,16 +5520,17 @@ export const InboxThreeColumn: React.FC = () => {
 
   // Fill personal onboarding snippet into composer
   const handleFillPrivateIntroSnippet = () => {
-    if (!activeContact?.owner_user_id) {
+    if (!syncedActiveContact?.owner_user_id) {
       toast.info('请先点击「接入会话」锁定归属后再填入引流话术');
       return;
     }
+    const targetContactId = syncedActiveContact.id;
     const ownPriv = sendableChannels.find((ch) => ch.share_mode === 'bound_private');
     const phoneHint = ownPriv?.phone ? `（${ownPriv.phone}）` : '';
     const intro = `您好！为了更方便地给您发送高清产品图与方案资料，请添加我本人的企业专属 WhatsApp 工作号${phoneHint}，后续由我一对一为您提供即时服务。`;
     setComposerMode('reply');
-    setDraft(intro);
-    setPreviewTranslated('');
+    setDraftForContact(targetContactId, intro);
+    invalidatePreviewTranslation();
     toast.info('已填入个人号引流话术，可按需微调后发送');
     window.setTimeout(() => composerTextareaRef.current?.focus(), 40);
   };
@@ -6656,6 +8591,7 @@ export const InboxThreeColumn: React.FC = () => {
                             <div className="w-52">
                               <SelectField
                                 compact
+                                disabled={composerSwitching}
                                 value={selectedChannelId}
                                 onChange={(e) => setSelectedChannelId(Number(e.target.value))}
                               >
@@ -6734,6 +8670,7 @@ export const InboxThreeColumn: React.FC = () => {
                             <div ref={langMenuRef} className="relative">
                               <button
                                 type="button"
+                                disabled={composerSwitching}
                                 onClick={() => setLangMenuOpen((v) => !v)}
                                 title="选择发送目标语言、自定义语种或原文直发"
                                 className={`h-7 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
@@ -6910,7 +8847,8 @@ export const InboxThreeColumn: React.FC = () => {
                                 size="sm"
                                 value={translateMode}
                                 onChange={(m) => {
-                                  setPreviewTranslated('');
+                                  if (composerSwitching) return;
+                                  invalidatePreviewTranslation();
                                   setTranslateMode(m);
                                 }}
                                 options={[
@@ -6939,7 +8877,9 @@ export const InboxThreeColumn: React.FC = () => {
                               <button
                                 key={chip.label}
                                 type="button"
+                                disabled={composerSwitching}
                                 onClick={() => {
+                                  if (composerSwitching) return;
                                   setWhisperDraft((prev) =>
                                     prev.startsWith(chip.insert) ? prev : `${chip.insert}${prev}`
                                   );
@@ -7100,14 +9040,16 @@ export const InboxThreeColumn: React.FC = () => {
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => setPreviewTranslated('')}
-                                  className="text-[#64748B] hover:text-[#0F172A] dark:hover:text-white"
+                                  disabled={composerBlocked}
+                                  onClick={invalidatePreviewTranslation}
+                                  className="text-[#64748B] hover:text-[#0F172A] dark:hover:text-white disabled:opacity-50"
                                 >
                                   取消预览
                                 </button>
                               </div>
                               <textarea
                                 rows={2}
+                                disabled={composerBlocked}
                                 value={previewTranslated}
                                 onKeyDown={handleTextareaKeyDown}
                                 onChange={(e) => setPreviewTranslated(e.target.value)}
@@ -7126,7 +9068,7 @@ export const InboxThreeColumn: React.FC = () => {
                             onPaste={handleTextareaPaste}
                             onChange={(e) => {
                               setDraft(e.target.value);
-                              if (previewTranslated) setPreviewTranslated('');
+                              invalidatePreviewTranslation();
                             }}
                             placeholder={
                               sendableChannels.length === 0
@@ -7186,8 +9128,9 @@ export const InboxThreeColumn: React.FC = () => {
                               <div ref={quickSnippetRef} className="relative">
                                 <button
                                   type="button"
+                                  disabled={composerBlocked}
                                   onClick={() => setQuickSnippetOpen((v) => !v)}
-                                  className="h-8 px-2.5 rounded-lg hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors"
+                                  className="h-8 px-2.5 rounded-lg hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                                 >
                                   <MessageSquareText className="w-3.5 h-3.5" />
                                   <span>快捷话术</span>
@@ -7202,9 +9145,11 @@ export const InboxThreeColumn: React.FC = () => {
                                       <button
                                         key={sp.label}
                                         type="button"
+                                        disabled={composerBlocked}
                                         onClick={() => {
+                                          if (composerBlocked) return;
                                           setDraft(sp.text);
-                                          setPreviewTranslated('');
+                                          invalidatePreviewTranslation();
                                           setQuickSnippetOpen(false);
                                         }}
                                         className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#192234] transition-colors"
@@ -7224,8 +9169,9 @@ export const InboxThreeColumn: React.FC = () => {
                               {!hasPrivateChannel && (
                                 <button
                                   type="button"
+                                  disabled={composerBlocked}
                                   onClick={handleFillPrivateIntroSnippet}
-                                  className="h-8 px-2.5 rounded-lg hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/35 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+                                  className="h-8 px-2.5 rounded-lg hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/35 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] transition-colors disabled:opacity-50 disabled:pointer-events-none"
                                 >
                                   私号引流
                                 </button>
@@ -7235,14 +9181,15 @@ export const InboxThreeColumn: React.FC = () => {
                                 type="button"
                                 disabled={composerBlocked}
                                 onClick={() => {
+                                  if (!syncedActiveContact) return;
                                   const draftPoint = draft.trim();
                                   if (draftPoint) {
                                     triggerCopilotPrompt(
-                                      `请针对当前客户「${activeContact.display_name}」，结合企业知识库把我的回复要点润色成得体专业的外贸回复，并调用 prepare_or_send_reply 生成待确认草稿（参考客户最新消息语种）：\n${draftPoint}`
+                                      `请针对当前客户「${syncedActiveContact.display_name}」，结合企业知识库把我的回复要点润色成得体专业的外贸回复，并调用 prepare_or_send_reply 生成待确认草稿（参考客户最新消息语种）：\n${draftPoint}`
                                     );
                                   } else {
                                     triggerCopilotPrompt(
-                                      `请读取当前客户「${activeContact.display_name}」的最新消息并检索企业知识库，直接调用 prepare_or_send_reply 为我拟定一版可发送的双语回复草稿。`
+                                      `请读取当前客户「${syncedActiveContact.display_name}」的最新消息并检索企业知识库，直接调用 prepare_or_send_reply 为我拟定一版可发送的双语回复草稿。`
                                     );
                                   }
                                 }}
@@ -7265,7 +9212,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 draft.trim() && (
                                   <button
                                     type="button"
-                                    disabled={translating}
+                                    disabled={translating || composerBlocked}
                                     onClick={handlePreviewTranslate}
                                     className="ui-btn-secondary h-8 px-3 text-xs"
                                   >
@@ -7313,6 +9260,7 @@ export const InboxThreeColumn: React.FC = () => {
                           <textarea
                             ref={composerTextareaRef}
                             rows={3}
+                            disabled={composerSwitching}
                             value={whisperDraft}
                             onKeyDown={handleTextareaKeyDown}
                             onChange={(e) => setWhisperDraft(e.target.value)}
@@ -7321,7 +9269,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 ? '记录电话沟通结论、寄样单号或回访计划（Enter 写入时间轴，不会外发给客户）...'
                                 : '输入团队内部批注或报价审批说明（Enter 直接写入聊天时间轴，不会外发给客户）...'
                             }
-                            className={`w-full px-3.5 pt-2.5 pb-1 text-[14px] bg-transparent text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none resize-none leading-relaxed ${
+                            className={`w-full px-3.5 pt-2.5 pb-1 text-[14px] bg-transparent text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none resize-none leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed ${
                               composerMode === 'manual'
                                 ? 'placeholder:text-[#1D4ED8]/55 dark:placeholder:text-[#93C5FD]/50'
                                 : 'placeholder:text-amber-700/60 dark:placeholder:text-amber-300/50'
@@ -7332,6 +9280,7 @@ export const InboxThreeColumn: React.FC = () => {
                               <div ref={composerEmojiRef} className="relative">
                                 <button
                                   type="button"
+                                  disabled={composerSwitching}
                                   onClick={() => setComposerEmojiOpen((v) => !v)}
                                   title="插入 Emoji 表情"
                                   className={`h-7 px-2 rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors ${
@@ -7367,7 +9316,7 @@ export const InboxThreeColumn: React.FC = () => {
                             </div>
                             <button
                               type="submit"
-                              disabled={!whisperDraft.trim()}
+                              disabled={composerSwitching || !whisperDraft.trim()}
                               className={`h-8 px-4 rounded-lg disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                                 composerMode === 'manual'
                                   ? 'bg-[#2563EB] hover:bg-[#1D4ED8]'
@@ -8225,14 +10174,18 @@ export const InboxThreeColumn: React.FC = () => {
                     {accOpen.notes && (
                       <textarea
                         rows={3}
+                        disabled={composerSwitching}
                         value={notesDraft}
                         onChange={(e) => handleNotesChange(e.target.value)}
                         onBlur={() => {
-                          if (activeContact && notesDraft !== (activeContact.notes || '')) {
+                          if (
+                            syncedActiveContact &&
+                            notesDraft !== (syncedActiveContact.notes || '')
+                          ) {
                             if (notesDebounceRef.current) {
                               window.clearTimeout(notesDebounceRef.current);
                             }
-                            persistNotes(activeContact.id, notesDraft);
+                            persistNotes(syncedActiveContact.id, notesDraft);
                           }
                         }}
                         placeholder="常驻客户画像：公司名称、采购品类、MOQ、目的港等，或点击对话气泡「摘录备注」自动写入..."
@@ -8837,14 +10790,16 @@ export const InboxThreeColumn: React.FC = () => {
                 type="button"
                 onClick={() => {
                   const snap = pendingColdSend;
-                  confirmedColdPairsRef.current.add(`${snap.contactId}:${snap.channelId}`);
                   setPendingColdSend(null);
-                  commitEnqueueOutboundSend(
-                    snap.contentToSend,
-                    snap.rawDraft,
-                    snap.origNote,
-                    snap.autoTrans
-                  );
+                  if (
+                    selectedIdRef.current !== snap.contactId ||
+                    activeContactRef.current?.id !== snap.contactId
+                  ) {
+                    toast.info('当前会话已切换，已取消原会话的冷启动发送');
+                    return;
+                  }
+                  confirmedColdPairsRef.current.add(`${snap.contactId}:${snap.channelId}`);
+                  commitEnqueueOutboundSend(snap);
                 }}
                 className="h-9 px-4 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors inline-flex items-center gap-1.5"
               >

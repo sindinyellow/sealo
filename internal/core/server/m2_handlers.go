@@ -380,6 +380,7 @@ func (s *Server) handleListContacts(c *gin.Context) {
 		LastMsgPreview       string                        `json:"last_msg_preview"`
 		LastMsgDirection     string                        `json:"last_msg_direction,omitempty"`
 		LastMsgAt            string                        `json:"last_msg_at,omitempty"`
+		LastMsgSentAt        string                        `json:"last_msg_sent_at,omitempty"`
 		UnrepliedMinutes     int64                         `json:"unreplied_minutes"`
 		LastChannelMode      string                        `json:"last_channel_mode,omitempty"`
 		LastChannelType      string                        `json:"last_channel_type,omitempty"`
@@ -470,6 +471,7 @@ func (s *Server) handleListContacts(c *gin.Context) {
 		var unread int64
 		preview := ""
 		lastAt := ""
+		var lastSentAtTime time.Time
 		hasMain := ct.FirstSourceChannelID != nil && mainChMap[*ct.FirstSourceChannelID]
 		hasPriv := ct.FirstSourceChannelID != nil && privChMap[*ct.FirstSourceChannelID]
 		hasWABA := ct.FirstSourceChannelID != nil && wabaChMap[*ct.FirstSourceChannelID]
@@ -487,6 +489,7 @@ func (s *Server) handleListContacts(c *gin.Context) {
 			if i == 0 {
 				preview = masker.MaskTextWithEnabled(maskEnabled, cv.LastMsgPreview)
 				if cv.LastMsgAt != nil {
+					lastSentAtTime = *cv.LastMsgAt
 					localT := cv.LastMsgAt.In(now.Location())
 					y, m, d := localT.Date()
 					if y == nowY && m == nowM && d == nowD {
@@ -505,6 +508,9 @@ func (s *Server) handleListContacts(c *gin.Context) {
 		if len(convs) > 0 {
 			if latestMsg, ok := latestMsgByContact[ct.ID]; ok && latestMsg.Direction != "" {
 				lastDir = latestMsg.Direction
+				if !latestMsg.SentAt.IsZero() && (lastSentAtTime.IsZero() || latestMsg.SentAt.After(lastSentAtTime)) {
+					lastSentAtTime = latestMsg.SentAt
+				}
 				if latestMsg.Direction == "in" && !latestMsg.SentAt.IsZero() {
 					if mins := int64(now.Sub(latestMsg.SentAt).Minutes()); mins > 0 {
 						unrepliedMins = mins
@@ -517,6 +523,10 @@ func (s *Server) handleListContacts(c *gin.Context) {
 				}
 				lastChannelType = chTypeMap[latestMsg.ChannelID]
 			}
+		}
+		lastMsgSentAt := ""
+		if !lastSentAtTime.IsZero() {
+			lastMsgSentAt = lastSentAtTime.Format(time.RFC3339Nano)
 		}
 		if lastChannelMode == "" && ct.FirstSourceChannelID != nil {
 			if privChMap[*ct.FirstSourceChannelID] {
@@ -584,6 +594,7 @@ func (s *Server) handleListContacts(c *gin.Context) {
 			LastMsgPreview:       preview,
 			LastMsgDirection:     lastDir,
 			LastMsgAt:            lastAt,
+			LastMsgSentAt:        lastMsgSentAt,
 			UnrepliedMinutes:     unrepliedMins,
 			LastChannelMode:      lastChannelMode,
 			LastChannelType:      lastChannelType,

@@ -1089,11 +1089,12 @@ func (m *Manager) handleEvent(inst *channelInstance, rawEvt any) {
 		for _, id := range evt.MessageIDs {
 			ids = append(ids, string(id))
 		}
+		scope := buildChatScope(evt.MessageSource, "")
 		switch evt.Type {
 		case types.ReceiptTypeDelivered:
-			m.pipeline.HandleReceipt(inst.channelID, ids, "delivered")
+			m.pipeline.HandleReceiptWithScope(inst.channelID, ids, "delivered", scope)
 		case types.ReceiptTypeRead, types.ReceiptTypePlayed:
-			m.pipeline.HandleReceipt(inst.channelID, ids, "read")
+			m.pipeline.HandleReceiptWithScope(inst.channelID, ids, "read", scope)
 		}
 
 	case *events.Picture:
@@ -1268,7 +1269,8 @@ func (m *Manager) processMessageEvent(inst *channelInstance, evt *events.Message
 	// 1. Check Anti-Revoke Blackbox (ProtocolMessage REVOKE)
 	if pm := evt.Message.GetProtocolMessage(); pm != nil && pm.GetType() == waE2E.ProtocolMessage_REVOKE {
 		if targetID := pm.GetKey().GetID(); targetID != "" {
-			_, _ = m.pipeline.HandleRevoke(channelID, targetID)
+			scope := buildChatScope(evt.Info.MessageSource, pm.GetKey().GetRemoteJID())
+			_, _ = m.pipeline.HandleRevokeWithScope(channelID, targetID, scope)
 		}
 		return
 	}
@@ -1312,9 +1314,13 @@ func (m *Manager) processMessageEvent(inst *channelInstance, evt *events.Message
 		if rm.GetSenderTimestampMS() > 0 {
 			ts = time.UnixMilli(rm.GetSenderTimestampMS())
 		}
+		scope := buildChatScope(evt.Info.MessageSource, rm.GetKey().GetRemoteJID())
 		_, _ = m.pipeline.HandleInboundReaction(inbox.InboundReactionInput{
 			ChannelID:     channelID,
 			TargetWAMsgID: targetID,
+			GroupJID:      scope.GroupJID,
+			ChatJID:       scope.ChatJID,
+			AltJID:        scope.AltJID,
 			ActorKey:      actorKey,
 			ActorName:     actorName,
 			FromMe:        evt.Info.IsFromMe,
@@ -2020,6 +2026,29 @@ func resolveMediaExt(mimeType, origName, fallback string) string {
 		return exts[0]
 	}
 	return fallback
+}
+
+func buildChatScope(src types.MessageSource, remoteJID string) inbox.ChatScope {
+	normRemote := normalizeJIDString(remoteJID)
+	if src.Chat.Server == types.GroupServer {
+		return inbox.ChatScope{GroupJID: src.Chat.ToNonAD().String()}
+	}
+	if strings.HasSuffix(normRemote, "@"+types.GroupServer) {
+		return inbox.ChatScope{GroupJID: normRemote}
+	}
+	pnJID, lidJID := classifyJIDPair(src)
+	var chatJID, altJID string
+	for _, cand := range []string{pnJID, lidJID, normRemote, normalizeJIDString(src.Chat.ToNonAD().String())} {
+		if cand == "" || strings.HasSuffix(cand, "@"+types.GroupServer) {
+			continue
+		}
+		if chatJID == "" {
+			chatJID = cand
+		} else if altJID == "" && cand != chatJID {
+			altJID = cand
+		}
+	}
+	return inbox.ChatScope{ChatJID: chatJID, AltJID: altJID}
 }
 
 func classifyJIDPair(src types.MessageSource) (pnJID, lidJID string) {

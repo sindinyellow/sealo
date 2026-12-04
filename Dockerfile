@@ -6,7 +6,8 @@ WORKDIR /app/web
 RUN npm install -g pnpm@11
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
-COPY web/ ./
+COPY web/index.html web/tsconfig.json web/vite.config.ts web/postcss.config.js web/tailwind.config.js ./
+COPY web/src ./src
 RUN pnpm build && touch dist/.keep
 
 # Stage 2: Build Go Single Binary (with embedded web/dist)
@@ -14,7 +15,9 @@ FROM golang:1.26-alpine AS go-builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
-COPY . .
+COPY embed.go ./
+COPY cmd ./cmd
+COPY internal ./internal
 COPY --from=web-builder /app/web/dist ./web/dist
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/sealo ./cmd/sealo
 

@@ -205,14 +205,44 @@ func sliceTextWithOverlap(text string, maxRunes int, overlapRunes int) []string 
 	if clean == "" {
 		return nil
 	}
-	if len([]rune(clean)) <= maxRunes {
+	if maxRunes <= 0 || len([]rune(clean)) <= maxRunes {
 		return []string{clean}
 	}
 
-	units := splitIntoUnits(clean, maxRunes)
+	effectiveOverlap := overlapRunes
+	if effectiveOverlap < 0 {
+		effectiveOverlap = 0
+	}
+	if effectiveOverlap >= maxRunes {
+		effectiveOverlap = maxRunes / 4
+		if effectiveOverlap >= maxRunes {
+			effectiveOverlap = maxRunes - 1
+		}
+	}
+
+	hardPieceMax := maxRunes
+	if effectiveOverlap > 0 {
+		candidate := maxRunes - effectiveOverlap - 1
+		if candidate >= maxRunes/2 && candidate > 0 {
+			hardPieceMax = candidate
+		}
+	}
+
+	units := splitIntoUnits(clean, maxRunes, hardPieceMax)
 	var chunks []string
 	var curUnits []string
 	curLen := 0
+
+	joinedLen := func(parts []string) int {
+		if len(parts) == 0 {
+			return 0
+		}
+		total := len(parts) - 1
+		for _, p := range parts {
+			total += len([]rune(p))
+		}
+		return total
+	}
 
 	for _, u := range units {
 		uLen := len([]rune(u))
@@ -221,22 +251,60 @@ func sliceTextWithOverlap(text string, maxRunes int, overlapRunes int) []string 
 			if chunkStr != "" {
 				chunks = append(chunks, chunkStr)
 			}
-			// Build overlap tail from trailing units
+
+			roomForOverlap := maxRunes - uLen - 1
+			budget := effectiveOverlap
+			if roomForOverlap < budget {
+				budget = roomForOverlap
+			}
 			var tail []string
 			tailLen := 0
-			for i := len(curUnits) - 1; i >= 0; i-- {
-				ul := len([]rune(curUnits[i]))
-				if tailLen > 0 && tailLen+1+ul > overlapRunes {
-					break
+			if budget > 0 {
+				// Prefer whole trailing units (strict subset: exclude curUnits[0] so we never duplicate a full chunk).
+				for i := len(curUnits) - 1; i >= 1; i-- {
+					ul := len([]rune(curUnits[i]))
+					added := ul
+					if len(tail) > 0 {
+						added += 1
+					}
+					if tailLen+added > budget {
+						break
+					}
+					tail = append([]string{curUnits[i]}, tail...)
+					tailLen += added
 				}
-				tail = append([]string{curUnits[i]}, tail...)
-				tailLen += ul + 1
-				if tailLen >= overlapRunes {
-					break
+				// If no whole trailing unit fits (e.g. a single long unit), take a bounded suffix strictly shorter than last unit.
+				if len(tail) == 0 {
+					last := curUnits[len(curUnits)-1]
+					lastRunes := []rune(last)
+					maxSuffix := budget
+					if len(lastRunes)-1 < maxSuffix {
+						maxSuffix = len(lastRunes) - 1
+					}
+					if maxSuffix > 0 {
+						start := len(lastRunes) - maxSuffix
+						// Avoid starting mid-ASCII word when a whitespace boundary exists in the first half of the suffix.
+						if lastRunes[start] < 128 && lastRunes[start-1] < 128 && !unicode.IsSpace(lastRunes[start]) && !unicode.IsSpace(lastRunes[start-1]) {
+							limit := start + maxSuffix/2
+							for j := start + 1; j < limit && j < len(lastRunes); j++ {
+								if unicode.IsSpace(lastRunes[j]) {
+									start = j + 1
+									break
+								}
+							}
+						}
+						if suffix := strings.TrimSpace(string(lastRunes[start:])); suffix != "" {
+							sLen := len([]rune(suffix))
+							if sLen < len(lastRunes) && sLen <= budget {
+								tail = []string{suffix}
+								tailLen = sLen
+							}
+						}
+					}
 				}
 			}
 			curUnits = tail
-			curLen = tailLen
+			curLen = joinedLen(curUnits)
 		}
 		curUnits = append(curUnits, u)
 		if curLen == 0 {
@@ -257,7 +325,7 @@ func sliceTextWithOverlap(text string, maxRunes int, overlapRunes int) []string 
 	return chunks
 }
 
-func splitIntoUnits(text string, maxRunes int) []string {
+func splitIntoUnits(text string, maxRunes int, hardPieceMax int) []string {
 	rawParas := strings.Split(text, "\n\n")
 	var units []string
 	for _, para := range rawParas {
@@ -285,7 +353,7 @@ func splitIntoUnits(text string, maxRunes int) []string {
 				if len([]rune(sent)) <= maxRunes {
 					units = append(units, sent)
 				} else {
-					units = append(units, hardSplitRunes(sent, maxRunes)...)
+					units = append(units, hardSplitRunes(sent, hardPieceMax)...)
 				}
 			}
 		}
@@ -326,27 +394,45 @@ func splitSentences(line string) []string {
 }
 
 func hardSplitRunes(s string, maxRunes int) []string {
-	runes := []rune(s)
-	if maxRunes <= 0 || len(runes) <= maxRunes {
-		return []string{s}
+	clean := strings.TrimSpace(s)
+	if clean == "" {
+		return nil
 	}
-	step := maxRunes - 60
-	if step < maxRunes/2 {
-		step = maxRunes
+	runes := []rune(clean)
+	if maxRunes <= 0 || len(runes) <= maxRunes {
+		return []string{clean}
 	}
 	var out []string
-	for i := 0; i < len(runes); i += step {
-		end := i + maxRunes
-		if end > len(runes) {
-			end = len(runes)
+	for start := 0; start < len(runes); {
+		for start < len(runes) && unicode.IsSpace(runes[start]) {
+			start++
 		}
-		seg := strings.TrimSpace(string(runes[i:end]))
+		if start >= len(runes) {
+			break
+		}
+		end := start + maxRunes
+		nextStart := end
+		if end >= len(runes) {
+			end = len(runes)
+			nextStart = end
+		} else if !unicode.IsSpace(runes[end]) && runes[end] < 128 && runes[end-1] < 128 {
+			minBreak := start + (maxRunes*3)/4
+			if minBreak <= start {
+				minBreak = start + 1
+			}
+			for j := end - 1; j >= minBreak; j-- {
+				if unicode.IsSpace(runes[j]) {
+					end = j
+					nextStart = j + 1
+					break
+				}
+			}
+		}
+		seg := strings.TrimSpace(string(runes[start:end]))
 		if seg != "" {
 			out = append(out, seg)
 		}
-		if end == len(runes) {
-			break
-		}
+		start = nextStart
 	}
 	return out
 }

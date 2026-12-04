@@ -2,7 +2,6 @@ package inbox
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -24,10 +23,11 @@ type TextTransport interface {
 
 // OutboundError carries structured HTTP status and machine-readable error code from unified outbound sending.
 type OutboundError struct {
-	HTTPStatus   int
-	Code         string
-	Message      string
-	MatchedToken string
+	HTTPStatus         int
+	Code               string
+	Message            string
+	MatchedToken       string
+	TransportAttempted bool
 }
 
 func (e *OutboundError) Error() string {
@@ -36,16 +36,17 @@ func (e *OutboundError) Error() string {
 
 // SendTextRequest represents a unified text send request from workbench, autonomous AI auto-reply, or internal Copilot.
 type SendTextRequest struct {
-	ContactID     uint
-	ChannelID     uint
-	ActorUser     *model.User // nil for autonomous AI auto-reply; non-nil for human workbench or Copilot instruction send
-	Source        string      // "workbench" | "ai"
-	Content       string
-	QuotePreview  string
-	OriginalNote  string
-	AutoTranslate bool
-	TargetLang    string
-	SkipAccessChk bool
+	ContactID      uint
+	ChannelID      uint
+	ActorUser      *model.User // nil for autonomous AI auto-reply; non-nil for human workbench or Copilot instruction send
+	Source         string      // "workbench" | "ai"
+	Content        string
+	QuotePreview   string
+	OriginalNote   string
+	AutoTranslate  bool
+	TargetLang     string
+	SkipAccessChk  bool
+	CopilotDraftID *uint
 }
 
 // CheckWABA24hWindow enforces the 24h Meta Customer Service Window strictly on waba_api channels.
@@ -335,6 +336,25 @@ func (p *Pipeline) SendOutboundText(ctx context.Context, req SendTextRequest) (*
 		return nil, nil, &OutboundError{HTTPStatus: http.StatusBadRequest, Message: "该客户尚无有效 WhatsApp JID 标识"}
 	}
 
+	var copilotDraftID *uint
+	if req.CopilotDraftID != nil && *req.CopilotDraftID > 0 {
+		idCopy := *req.CopilotDraftID
+		copilotDraftID = &idCopy
+		var existing model.Message
+		if err := p.db.Select("id").
+			Where("copilot_draft_id = ? AND direction = ? AND ack_status IN ?",
+				idCopy, "out", []string{"sent", "delivered", "read"}).
+			Limit(1).
+			Find(&existing).Error; err == nil && existing.ID > 0 {
+			return nil, nil, &OutboundError{
+				HTTPStatus:         http.StatusConflict,
+				Code:               "DRAFT_ALREADY_SENT",
+				Message:            "该草稿已有成功发送记录，已阻止重复发送",
+				TransportAttempted: false,
+			}
+		}
+	}
+
 	var transportSenderUID uint
 	if req.ActorUser != nil {
 		transportSenderUID = req.ActorUser.ID
@@ -353,10 +373,18 @@ func (p *Pipeline) SendOutboundText(ctx context.Context, req SendTextRequest) (*
 			waMsgID = fmt.Sprintf("SIM-OUT-%d", time.Now().UnixNano())
 		}
 	} else {
-		sendErr = errors.New("WhatsApp 通道发送传输层未就绪")
+		return nil, nil, &OutboundError{
+			HTTPStatus:         http.StatusBadGateway,
+			Message:            "WhatsApp 通道发送传输层未就绪",
+			TransportAttempted: false,
+		}
 	}
 	if sendErr != nil {
-		return nil, nil, &OutboundError{HTTPStatus: http.StatusBadGateway, Message: sendErr.Error()}
+		return nil, nil, &OutboundError{
+			HTTPStatus:         http.StatusBadGateway,
+			Message:            sendErr.Error(),
+			TransportAttempted: true,
+		}
 	}
 
 	now := time.Now()
@@ -368,6 +396,7 @@ func (p *Pipeline) SendOutboundText(ctx context.Context, req SendTextRequest) (*
 		Direction:      "out",
 		Source:         source,
 		SenderUserID:   senderUID,
+		CopilotDraftID: copilotDraftID,
 		MsgType:        "text",
 		Content:        finalText,
 		QuotePreview:   quotePreview,
@@ -377,17 +406,18 @@ func (p *Pipeline) SendOutboundText(ctx context.Context, req SendTextRequest) (*
 		SentAt:         now,
 	}
 	if err := p.db.Create(&msg).Error; err != nil {
-		return nil, nil, &OutboundError{HTTPStatus: http.StatusInternalServerError, Message: "保存发出消息失败"}
+		return nil, nil, &OutboundError{
+			HTTPStatus:         http.StatusInternalServerError,
+			Message:            "保存发出消息失败",
+			TransportAttempted: true,
+		}
 	}
 
 	preview := finalText
 	if len([]rune(preview)) > 80 {
 		preview = string([]rune(preview)[:80]) + "..."
 	}
-	_ = p.db.Model(&conv).Updates(map[string]any{
-		"last_msg_preview": preview,
-		"last_msg_at":      now,
-	}).Error
+	_, _, _ = p.UpdateConversationSummary(conv.ID, now, preview, false, false)
 
 	if req.ActorUser != nil && contact.OwnerUserID == nil {
 		uid := req.ActorUser.ID
@@ -427,7 +457,7 @@ func (p *Pipeline) SendOutboundText(ctx context.Context, req SendTextRequest) (*
 	p.dispatchContactEvent(ch, &contact, targets, "message.new", adminEv, agentEv)
 
 	if ch.DeviceNote == "SIMULATED" && waMsgID != "" {
-		p.ScheduleSimulatedReceipt(ch.ID, waMsgID)
+		p.ScheduleSimulatedReceiptForContact(ch.ID, contact.ID, waMsgID)
 	}
 
 	return &msg, &contact, nil
@@ -436,24 +466,30 @@ func (p *Pipeline) SendOutboundText(ctx context.Context, req SendTextRequest) (*
 // ScheduleSimulatedReceipt progresses a simulated outbound message through delivered -> read receipts
 // and stops cleanly if Pipeline.Close() is called first.
 func (p *Pipeline) ScheduleSimulatedReceipt(channelID uint, waMsgID string) {
+	p.ScheduleSimulatedReceiptForContact(channelID, 0, waMsgID)
+}
+
+// ScheduleSimulatedReceiptForContact progresses a simulated outbound message scoped to contactID when known.
+func (p *Pipeline) ScheduleSimulatedReceiptForContact(channelID, contactID uint, waMsgID string) {
 	if p == nil || channelID == 0 || waMsgID == "" || !p.tryStartTask() {
 		return
 	}
-	go func(cid uint, wid string) {
+	go func(cid, ctid uint, wid string) {
 		defer p.wg.Done()
+		scope := ChatScope{ContactID: ctid}
 		select {
 		case <-time.After(700 * time.Millisecond):
 		case <-p.stopCh:
 			return
 		}
-		p.HandleReceipt(cid, []string{wid}, "delivered")
+		p.HandleReceiptWithScope(cid, []string{wid}, "delivered", scope)
 		select {
 		case <-time.After(1100 * time.Millisecond):
 		case <-p.stopCh:
 			return
 		}
-		p.HandleReceipt(cid, []string{wid}, "read")
-	}(channelID, waMsgID)
+		p.HandleReceiptWithScope(cid, []string{wid}, "read", scope)
+	}(channelID, contactID, waMsgID)
 }
 
 // PauseAITakeoverOnHuman turns off ai_takeover when a human replies via workbench, mobile app, or Copilot,

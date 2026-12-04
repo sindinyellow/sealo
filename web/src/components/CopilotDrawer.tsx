@@ -115,6 +115,7 @@ export const CopilotDrawer: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [actingDraftId, setActingDraftId] = useState<number | null>(null);
+  const actingDraftIdRef = useRef<number | null>(null);
   const [expandedTraceMsgIds, setExpandedTraceMsgIds] = useState<Record<number, boolean>>({});
   const [input, setInput] = useState('');
   const listScrollRef = useRef<HTMLDivElement | null>(null);
@@ -314,34 +315,62 @@ export const CopilotDrawer: React.FC = () => {
   if (!copilotOpen) return null;
 
   const handleConfirmDraft = async (draftId: number) => {
-    if (actingDraftId) return;
+    if (actingDraftIdRef.current !== null) return;
+    actingDraftIdRef.current = draftId;
     setActingDraftId(draftId);
     try {
       await apiFetch(`/api/v1/copilot/drafts/${draftId}/confirm`, { method: 'POST' });
       toast.success('消息已通过 WhatsApp 通道确认发出');
-      await loadMessages();
     } catch (err: any) {
       toast.error(err.message || '发送草稿失败');
     } finally {
+      actingDraftIdRef.current = null;
       setActingDraftId(null);
+      await loadMessages();
     }
   };
 
   const handleCancelDraft = async (draftId: number) => {
-    if (actingDraftId) return;
+    if (actingDraftIdRef.current !== null) return;
+    actingDraftIdRef.current = draftId;
     setActingDraftId(draftId);
     try {
       await apiFetch(`/api/v1/copilot/drafts/${draftId}/cancel`, { method: 'POST' });
       toast.info('已取消该条待发草稿');
-      await loadMessages();
     } catch (err: any) {
       toast.error(err.message || '取消草稿失败');
     } finally {
+      actingDraftIdRef.current = null;
       setActingDraftId(null);
+      await loadMessages();
+    }
+  };
+
+  const handleReconcileDraft = async (draftId: number) => {
+    if (actingDraftIdRef.current !== null) return;
+    actingDraftIdRef.current = draftId;
+    setActingDraftId(draftId);
+    try {
+      const res = await apiFetch<{ draft: AIPendingDraft; changed: boolean }>(
+        `/api/v1/copilot/drafts/${draftId}/reconcile`,
+        { method: 'POST' }
+      );
+      if (res.draft?.status === 'sent') {
+        toast.success('已核对确认：该草稿消息已发出');
+      } else {
+        toast.info('已完成核对：发送状态仍未确认，请先检查聊天记录再决定是否重新拟稿');
+      }
+    } catch (err: any) {
+      toast.error(err.message || '核对发送状态失败');
+    } finally {
+      actingDraftIdRef.current = null;
+      setActingDraftId(null);
+      await loadMessages();
     }
   };
 
   const handleClear = async () => {
+    if (actingDraftIdRef.current !== null) return;
     try {
       await apiFetch('/api/v1/copilot/messages', { method: 'DELETE' });
       setMessages([]);
@@ -350,6 +379,7 @@ export const CopilotDrawer: React.FC = () => {
       toast.info('已清空 AI 助理上下文');
     } catch (err: any) {
       toast.error(err.message || '清空失败');
+      await loadMessages();
     }
   };
 
@@ -424,9 +454,10 @@ export const CopilotDrawer: React.FC = () => {
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
+            disabled={actingDraftId !== null}
             onClick={handleClear}
             title="清空当前对话上下文"
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+            className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -697,15 +728,25 @@ export const CopilotDrawer: React.FC = () => {
                         variant={
                           draft.status === 'pending'
                             ? 'amber'
+                            : draft.status === 'sending'
+                            ? 'blue'
                             : draft.status === 'sent'
                             ? 'emerald'
+                            : draft.status === 'failed' || draft.status === 'delivery_unknown'
+                            ? 'rose'
                             : 'neutral'
                         }
                       >
                         {draft.status === 'pending'
                           ? '待确认发送'
+                          : draft.status === 'sending'
+                          ? '发送中...'
                           : draft.status === 'sent'
                           ? '已发出'
+                          : draft.status === 'delivery_unknown'
+                          ? '状态待核实'
+                          : draft.status === 'failed'
+                          ? '发送失败/需核实'
                           : draft.status === 'cancelled'
                           ? '已取消'
                           : '已过期'}
@@ -731,6 +772,13 @@ export const CopilotDrawer: React.FC = () => {
                       )}
                     </div>
 
+                    {(draft.status === 'failed' || draft.status === 'delivery_unknown') && (
+                      <div className="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/60 rounded-lg px-2.5 py-1.5 leading-snug">
+                        {draft.delivery_error ||
+                          '发送未确认完成，为防重复发送已锁定，请先核对左侧聊天记录后再决定是否重新拟稿。'}
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
                       <button
                         type="button"
@@ -741,6 +789,23 @@ export const CopilotDrawer: React.FC = () => {
                         <CornerUpLeft className="w-3 h-3" />
                         <span>填入输入框微调</span>
                       </button>
+
+                      {(draft.status === 'delivery_unknown' ||
+                        (draft.status === 'sending' && actingDraftId !== draft.id)) && (
+                        <button
+                          type="button"
+                          disabled={actingDraftId === draft.id}
+                          onClick={() => handleReconcileDraft(draft.id)}
+                          className="ui-btn-secondary h-7 px-2.5 text-[11px]"
+                        >
+                          {actingDraftId === draft.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <ShieldCheck className="w-3 h-3" />
+                          )}
+                          <span>核对发送状态</span>
+                        </button>
+                      )}
 
                       {draft.status === 'pending' && (
                         <div className="flex items-center gap-1.5">

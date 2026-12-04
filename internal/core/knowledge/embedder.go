@@ -10,7 +10,6 @@ import (
 	"io"
 	"math"
 	"net/http"
-	"sort"
 	"strings"
 	"time"
 )
@@ -183,16 +182,20 @@ func requestEmbedBatch(ctx context.Context, endpoint, apiKey, modelName string, 
 		return nil, fmt.Errorf("向量返回数量不匹配: 期望 %d，实际 %d", len(batch), len(parsed.Data))
 	}
 
-	sort.Slice(parsed.Data, func(i, j int) bool {
-		return parsed.Data[i].Index < parsed.Data[j].Index
-	})
-
-	vecs := make([][]float32, len(parsed.Data))
-	for i, item := range parsed.Data {
+	vecs := make([][]float32, len(batch))
+	seen := make([]bool, len(batch))
+	for _, item := range parsed.Data {
+		if item.Index < 0 || item.Index >= len(batch) {
+			return nil, fmt.Errorf("向量索引越界: index=%d (batch=%d)", item.Index, len(batch))
+		}
+		if seen[item.Index] {
+			return nil, fmt.Errorf("向量索引重复: index=%d", item.Index)
+		}
 		if len(item.Embedding) == 0 {
 			return nil, fmt.Errorf("向量维度为空 (index=%d)", item.Index)
 		}
-		vecs[i] = NormalizeL2(item.Embedding)
+		seen[item.Index] = true
+		vecs[item.Index] = NormalizeL2(item.Embedding)
 	}
 	return vecs, nil
 }

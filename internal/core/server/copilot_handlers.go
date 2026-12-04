@@ -65,6 +65,17 @@ func (s *Server) handleCopilotConfirmDraft(c *gin.Context) {
 
 	draft, sentMsg, assistantMsg, confirmErr := s.copilot.ConfirmDraft(c.Request.Context(), user, uint(id))
 	if confirmErr != nil {
+		if errors.Is(confirmErr, copilot.ErrDraftConflict) {
+			c.JSON(http.StatusConflict, gin.H{"error": confirmErr.Error()})
+			return
+		}
+		if sentMsg != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error":           confirmErr.Error(),
+				"sent_message_id": sentMsg.ID,
+			})
+			return
+		}
 		var outErr *inbox.OutboundError
 		if errors.As(confirmErr, &outErr) {
 			resp := gin.H{"error": outErr.Message}
@@ -98,6 +109,10 @@ func (s *Server) handleCopilotCancelDraft(c *gin.Context) {
 
 	draft, assistantMsg, cancelErr := s.copilot.CancelDraft(user, uint(id))
 	if cancelErr != nil {
+		if errors.Is(cancelErr, copilot.ErrDraftConflict) {
+			c.JSON(http.StatusConflict, gin.H{"error": cancelErr.Error(), "draft": draft})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": cancelErr.Error()})
 		return
 	}
@@ -107,9 +122,36 @@ func (s *Server) handleCopilotCancelDraft(c *gin.Context) {
 	})
 }
 
+func (s *Server) handleCopilotReconcileDraft(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的草稿 ID"})
+		return
+	}
+	user := auth.CurrentUser(c)
+
+	draft, changed, recErr := s.copilot.ReconcileDraft(user, uint(id))
+	if recErr != nil {
+		if errors.Is(recErr, copilot.ErrDraftConflict) {
+			c.JSON(http.StatusConflict, gin.H{"error": recErr.Error(), "draft": draft})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": recErr.Error(), "draft": draft})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"draft":   draft,
+		"changed": changed,
+	})
+}
+
 func (s *Server) handleCopilotClearMessages(c *gin.Context) {
 	user := auth.CurrentUser(c)
 	if err := s.copilot.ClearSession(user, copilot.DefaultWorkbenchSessionKey(user.ID)); err != nil {
+		if errors.Is(err, copilot.ErrDraftConflict) {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "清空助理会话失败"})
 		return
 	}

@@ -467,10 +467,7 @@ func (s *Server) handleSendContactMedia(c *gin.Context) {
 	}
 	_ = s.db.Create(&msg).Error
 
-	_ = s.db.Model(&conv).Updates(map[string]any{
-		"last_msg_preview": preview,
-		"last_msg_at":      now,
-	}).Error
+	_, _, _ = s.pipeline.UpdateConversationSummary(conv.ID, now, preview, false, false)
 	if contact.OwnerUserID == nil {
 		uid := user.ID
 		contact.OwnerUserID = &uid
@@ -502,7 +499,7 @@ func (s *Server) handleSendContactMedia(c *gin.Context) {
 	s.hub.SendRoleAware(targets, true, "message.new", adminEv, agentEv)
 
 	if ch.DeviceNote == "SIMULATED" && waMsgID != "" {
-		s.pipeline.ScheduleSimulatedReceipt(ch.ID, waMsgID)
+		s.pipeline.ScheduleSimulatedReceiptForContact(ch.ID, contact.ID, waMsgID)
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"message": msg})

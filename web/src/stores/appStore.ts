@@ -153,7 +153,7 @@ function scheduleWSReconnect(connectFn: () => void) {
   }, delay);
 }
 
-function emitWSEvent(frame: RealtimeWSFrame) {
+export function emitWSEvent(frame: RealtimeWSFrame) {
   wsEventListeners.forEach((fn) => {
     try {
       fn(frame);

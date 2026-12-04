@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -18,16 +19,19 @@ import (
 const (
 	mediaRoutePrefix = "/api/v1/media/"
 	maxKnownOSSCache = 10000
+	localTempPrefix  = ".sealo-tmp-"
 )
 
 // MediaStore unifies local disk archival and Aliyun OSS storage with transparent fallback.
 type MediaStore struct {
-	mu       sync.RWMutex
-	localDir string
-	db       *gorm.DB
-	client   *OSSClient
-	view     OSSConfigView
-	knownOSS map[string]struct{}
+	mu               sync.RWMutex
+	localMu          sync.RWMutex
+	localDir         string
+	db               *gorm.DB
+	client           *OSSClient
+	view             OSSConfigView
+	knownOSS         map[string]struct{}
+	testBeforeRename func(tmpPath, targetPath string) error
 }
 
 // NewMediaStore initializes a MediaStore backed by localDir and reloads any active OSS config from db/env.
@@ -105,7 +109,7 @@ func sanitizeMediaFilename(raw string) (string, bool) {
 		return "", false
 	}
 	base := filepath.Base(trimmed)
-	if base == "" || base == "." || base == ".." || base != trimmed {
+	if base == "" || base == "." || base == ".." || base != trimmed || strings.HasPrefix(base, localTempPrefix) {
 		return "", false
 	}
 	return base, true
@@ -184,16 +188,89 @@ func (s *MediaStore) Save(ctx context.Context, filename string, data []byte, con
 		log.Printf("[MediaStore] OSS upload failed for %s, falling back to local disk: %v", safeName, err)
 	}
 
-	if s.localDir == "" {
-		return "", errors.New("本地媒体目录未配置")
-	}
-	if err := os.MkdirAll(s.localDir, 0o755); err != nil {
-		return "", err
-	}
-	if err := os.WriteFile(filepath.Join(s.localDir, safeName), data, 0o644); err != nil {
+	if err := s.saveLocalAtomic(safeName, data); err != nil {
 		return "", err
 	}
 	return mediaRoutePrefix + safeName, nil
+}
+
+func (s *MediaStore) saveLocalAtomic(safeName string, data []byte) error {
+	if s.localDir == "" {
+		return errors.New("本地媒体目录未配置")
+	}
+
+	s.localMu.Lock()
+	defer s.localMu.Unlock()
+
+	s.mu.RLock()
+	renameHook := s.testBeforeRename
+	s.mu.RUnlock()
+
+	if err := os.MkdirAll(s.localDir, 0o755); err != nil {
+		return err
+	}
+
+	targetPath := filepath.Join(s.localDir, safeName)
+	if st, err := os.Stat(targetPath); err == nil {
+		if st.IsDir() {
+			return errors.New("目标媒体路径是一个目录")
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+
+	tmpFile, err := os.CreateTemp(s.localDir, localTempPrefix+"*")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmpFile.Name()
+	renamed := false
+	defer func() {
+		if !renamed {
+			_ = tmpFile.Close()
+			_ = os.Remove(tmpPath)
+		}
+	}()
+
+	if _, err := tmpFile.Write(data); err != nil {
+		return err
+	}
+	_ = tmpFile.Chmod(0o644)
+	if err := tmpFile.Sync(); err != nil {
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return err
+	}
+	if renameHook != nil {
+		if err := renameHook(tmpPath, targetPath); err != nil {
+			return err
+		}
+	}
+	if err := atomicRenameFile(tmpPath, targetPath); err != nil {
+		return err
+	}
+	renamed = true
+	return nil
+}
+
+func atomicRenameFile(tmpPath, targetPath string) error {
+	var err error
+	attempts := 1
+	if runtime.GOOS == "windows" {
+		attempts = 6
+	}
+	for i := 0; i < attempts; i++ {
+		err = os.Rename(tmpPath, targetPath)
+		if err == nil {
+			return nil
+		}
+		if runtime.GOOS != "windows" || !errors.Is(err, os.ErrPermission) || i == attempts-1 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	return err
 }
 
 // LocalFilePath returns the local disk file path if the non-empty media file exists locally.
@@ -305,7 +382,12 @@ func (s *MediaStore) ReadBytes(ctx context.Context, filenameOrURL string) ([]byt
 		return nil, errors.New("无效的媒体文件名")
 	}
 	if localPath, localOK := s.LocalFilePath(safeName); localOK {
-		return os.ReadFile(localPath)
+		s.localMu.RLock()
+		data, err := os.ReadFile(localPath)
+		s.localMu.RUnlock()
+		if err == nil || !errors.Is(err, os.ErrNotExist) {
+			return data, err
+		}
 	}
 
 	s.mu.RLock()
@@ -337,7 +419,9 @@ func (s *MediaStore) Delete(ctx context.Context, filenameOrURL string) {
 	s.mu.Unlock()
 
 	if s.localDir != "" {
+		s.localMu.Lock()
 		_ = os.Remove(filepath.Join(s.localDir, safeName))
+		s.localMu.Unlock()
 	}
 	if cli != nil {
 		delCtx := ctx
@@ -358,15 +442,21 @@ func (s *MediaStore) DeleteByPrefix(ctx context.Context, namePrefix, keepName st
 	}
 
 	if s.localDir != "" {
+		s.localMu.Lock()
 		pattern := filepath.Join(s.localDir, cleanPrefix+"*")
 		if matches, err := filepath.Glob(pattern); err == nil {
 			for _, p := range matches {
-				if keepName != "" && filepath.Base(p) == keepName {
+				base := filepath.Base(p)
+				if strings.HasPrefix(base, localTempPrefix) {
+					continue
+				}
+				if keepName != "" && base == keepName {
 					continue
 				}
 				_ = os.Remove(p)
 			}
 		}
+		s.localMu.Unlock()
 	}
 
 	s.mu.RLock()

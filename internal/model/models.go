@@ -334,6 +334,7 @@ type Message struct {
 	Direction       string            `gorm:"size:12;not null" json:"direction"` // in / out
 	Source          string            `gorm:"size:24;not null" json:"source"`    // customer / workbench / mobile_app / ai
 	SenderUserID    *uint             `gorm:"index" json:"sender_user_id"`
+	CopilotDraftID  *uint             `gorm:"column:copilot_draft_id;uniqueIndex" json:"copilot_draft_id,omitempty"`
 	ParticipantName string            `gorm:"size:128" json:"participant_name,omitempty"`
 	SenderPhone     string            `gorm:"size:32" json:"sender_phone,omitempty"`
 	SenderJID       string            `gorm:"column:sender_jid;size:128" json:"sender_jid,omitempty"`
@@ -344,6 +345,7 @@ type Message struct {
 	TranslatedText  string            `gorm:"type:text" json:"translated_text"`
 	TargetLang      string            `gorm:"size:64" json:"target_lang"`
 	AckStatus       string            `gorm:"size:24;not null;default:pending" json:"ack_status"` // pending / sent / delivered / read / blocked / failed
+	UnreadCounted   bool              `gorm:"not null;default:false" json:"-"`
 	IsRevoked       bool              `gorm:"index;not null;default:false" json:"is_revoked"`
 	RevokedAt       *time.Time        `json:"revoked_at"`
 	RiskFlag        string            `gorm:"size:64" json:"risk_flag"`
@@ -763,10 +765,13 @@ const (
 	AIEntryWeCom     = "wecom"
 	AIEntryMCP       = "mcp"
 
-	DraftStatusPending   = "pending"
-	DraftStatusSent      = "sent"
-	DraftStatusCancelled = "cancelled"
-	DraftStatusExpired   = "expired"
+	DraftStatusPending         = "pending"
+	DraftStatusSending         = "sending"
+	DraftStatusSent            = "sent"
+	DraftStatusCancelled       = "cancelled"
+	DraftStatusExpired         = "expired"
+	DraftStatusFailed          = "failed"
+	DraftStatusDeliveryUnknown = "delivery_unknown"
 )
 
 // AIRunLog stores an append-only audit trail of AI auto-reply and internal Copilot executions.
@@ -800,9 +805,11 @@ type AIPendingDraft struct {
 	TargetLang    string    `gorm:"size:64" json:"target_lang"`
 	ChineseDraft  string    `gorm:"type:text;not null" json:"chinese_draft"`
 	FinalText     string    `gorm:"type:text;not null" json:"final_text"`
-	Status        string    `gorm:"size:24;index;not null;default:pending" json:"status"`
-	SentMessageID *uint     `json:"sent_message_id,omitempty"`
-	ExpiresAt     time.Time `gorm:"index" json:"expires_at"`
+	Status           string     `gorm:"size:24;index;not null;default:pending" json:"status"`
+	SentMessageID    *uint      `json:"sent_message_id,omitempty"`
+	SendingStartedAt *time.Time `json:"sending_started_at,omitempty"`
+	DeliveryError    string     `gorm:"size:255" json:"delivery_error,omitempty"`
+	ExpiresAt        time.Time  `gorm:"index" json:"expires_at"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
@@ -858,6 +865,7 @@ type KnowledgeItem struct {
 	EmbedError      string     `gorm:"size:255" json:"embed_error,omitempty"`
 	HitCount        int64      `gorm:"not null;default:0" json:"hit_count"`
 	LastHitAt       *time.Time `json:"last_hit_at,omitempty"`
+	Version         int64      `gorm:"not null;default:0" json:"-"`
 	UpdatedByUserID *uint      `gorm:"index" json:"updated_by_user_id,omitempty"`
 	CreatedAt       time.Time  `gorm:"index" json:"created_at"`
 	UpdatedAt       time.Time  `gorm:"index" json:"updated_at"`

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -17,6 +18,12 @@ import (
 	"github.com/sindinyellow/sealo/internal/model"
 )
 
+type inFlightDraft struct {
+	draftID    uint
+	userID     uint
+	sessionKey string
+}
+
 // Service powers the internal Copilot (workbench drawer now, WeCom & MCP later)
 // with RBAC-scoped CRM lookup tools and safe draft-confirm outbound execution.
 type Service struct {
@@ -24,15 +31,103 @@ type Service struct {
 	pipeline     *inbox.Pipeline
 	hub          *ws.Hub
 	sandboxCheck func() bool
+
+	mu              sync.Mutex
+	sessionLocks    map[string]*sync.Mutex
+	inFlight        map[uint]inFlightDraft
+	pendingEvidence map[uint]uint
 }
 
 func NewService(db *gorm.DB, pipeline *inbox.Pipeline, hub *ws.Hub, sandboxCheck func() bool) *Service {
-	return &Service{
-		db:           db,
-		pipeline:     pipeline,
-		hub:          hub,
-		sandboxCheck: sandboxCheck,
+	svc := &Service{
+		db:              db,
+		pipeline:        pipeline,
+		hub:             hub,
+		sandboxCheck:    sandboxCheck,
+		sessionLocks:    make(map[string]*sync.Mutex),
+		inFlight:        make(map[uint]inFlightDraft),
+		pendingEvidence: make(map[uint]uint),
 	}
+	if db != nil {
+		_ = svc.RecoverOrphanedSendingDrafts()
+	}
+	return svc
+}
+
+func (s *Service) lockForSession(userID uint, sessionKey string) *sync.Mutex {
+	k := fmt.Sprintf("%d:%s", userID, sessionKey)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lk, ok := s.sessionLocks[k]
+	if !ok {
+		lk = &sync.Mutex{}
+		s.sessionLocks[k] = lk
+	}
+	return lk
+}
+
+func (s *Service) markInFlight(draftID, userID uint, sessionKey string) {
+	s.mu.Lock()
+	s.inFlight[draftID] = inFlightDraft{draftID: draftID, userID: userID, sessionKey: sessionKey}
+	s.mu.Unlock()
+}
+
+func (s *Service) clearInFlight(draftID uint) {
+	s.mu.Lock()
+	delete(s.inFlight, draftID)
+	s.mu.Unlock()
+}
+
+func (s *Service) isInFlight(draftID uint) bool {
+	s.mu.Lock()
+	_, ok := s.inFlight[draftID]
+	s.mu.Unlock()
+	return ok
+}
+
+func (s *Service) hasInFlightForSession(userID uint, sessionKey string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, info := range s.inFlight {
+		if info.userID == userID && info.sessionKey == sessionKey {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Service) recordEvidence(draftID, msgID uint) {
+	if draftID == 0 || msgID == 0 {
+		return
+	}
+	s.mu.Lock()
+	s.pendingEvidence[draftID] = msgID
+	s.mu.Unlock()
+}
+
+func (s *Service) getEvidence(draftID uint) (uint, bool) {
+	s.mu.Lock()
+	msgID, ok := s.pendingEvidence[draftID]
+	s.mu.Unlock()
+	return msgID, ok
+}
+
+func (s *Service) clearEvidence(draftID uint) {
+	s.mu.Lock()
+	delete(s.pendingEvidence, draftID)
+	s.mu.Unlock()
+}
+
+func truncateDeliveryErr(msg string, maxRunes int) string {
+	clean := strings.TrimSpace(msg)
+	if maxRunes <= 0 {
+		return clean
+	}
+	runes := []rune(clean)
+	if len(runes) <= maxRunes {
+		return clean
+	}
+	return string(runes[:maxRunes])
 }
 
 // DefaultWorkbenchSessionKey returns the persistent Copilot session key for a workbench seat.
@@ -157,6 +252,18 @@ func (s *Service) ListMessages(user *model.User, sessionKey string, limit int) (
 		limit = 100
 	}
 
+	sessLk := s.lockForSession(user.ID, sessionKey)
+	sessLk.Lock()
+	var reconcileTargets []model.AIPendingDraft
+	if err := s.db.Where("session_key = ? AND user_id = ? AND status IN ?",
+		sessionKey, user.ID, []string{model.DraftStatusSending, model.DraftStatusDeliveryUnknown}).
+		Find(&reconcileTargets).Error; err == nil {
+		for i := range reconcileTargets {
+			_, _ = s.reconcileDraftLocked(&reconcileTargets[i])
+		}
+	}
+	sessLk.Unlock()
+
 	var msgs []model.AICopilotMessage
 	if err := s.db.Where("session_key = ? AND user_id = ?", sessionKey, user.ID).
 		Order("id desc").
@@ -195,6 +302,198 @@ func (s *Service) ListMessages(user *model.User, sessionKey string, limit int) (
 	return msgs, activeDraft, nil
 }
 
+// ErrDraftConflict indicates a concurrent state transition or non-pending draft status conflict.
+var ErrDraftConflict = errors.New("draft status conflict")
+
+type draftConflictError struct {
+	msg string
+}
+
+func (e *draftConflictError) Error() string { return e.msg }
+func (e *draftConflictError) Unwrap() error { return ErrDraftConflict }
+
+func draftConflictMessage(status string) string {
+	switch status {
+	case model.DraftStatusSending:
+		return "该草稿正在发送中，请勿重复点击或并发操作"
+	case model.DraftStatusSent:
+		return "该草稿已发出，不可重复发送或取消"
+	case model.DraftStatusCancelled:
+		return "该草稿已取消，不可再发送"
+	case model.DraftStatusFailed:
+		return "该草稿上次发送未确认成功，为防止重复发送已锁定，请核对聊天记录后重新拟稿"
+	case model.DraftStatusDeliveryUnknown:
+		return "该草稿上次发送状态未确认，为防止重复发送已锁定，请核对聊天记录或点击核对状态后再决定是否重新拟稿"
+	case model.DraftStatusExpired:
+		return "该草稿已失效或超过有效期，请重新生成"
+	default:
+		return fmt.Sprintf("该草稿当前状态为「%s」，不可执行此操作", status)
+	}
+}
+
+// RecoverOrphanedSendingDrafts reconciles any drafts left in 'sending' across restarts against persisted outbound messages.
+func (s *Service) RecoverOrphanedSendingDrafts() error {
+	if s == nil || s.db == nil {
+		return nil
+	}
+	var orphans []model.AIPendingDraft
+	if err := s.db.Where("status = ?", model.DraftStatusSending).Find(&orphans).Error; err != nil {
+		return err
+	}
+	for i := range orphans {
+		sessLk := s.lockForSession(orphans[i].UserID, orphans[i].SessionKey)
+		sessLk.Lock()
+		_, _ = s.reconcileDraftLocked(&orphans[i])
+		sessLk.Unlock()
+	}
+	return nil
+}
+
+// ReconcileDraft reconciles an orphaned sending or delivery_unknown draft owned by user against persisted outbound messages.
+func (s *Service) ReconcileDraft(user *model.User, draftID uint) (*model.AIPendingDraft, bool, error) {
+	if user == nil {
+		return nil, false, errors.New("未登录")
+	}
+	var draft model.AIPendingDraft
+	if err := s.db.First(&draft, draftID).Error; err != nil {
+		return nil, false, errors.New("待确认草稿不存在")
+	}
+	if draft.UserID != user.ID {
+		return nil, false, errors.New("无权操作他人的代发草稿")
+	}
+
+	sessLk := s.lockForSession(user.ID, draft.SessionKey)
+	sessLk.Lock()
+	defer sessLk.Unlock()
+
+	if s.isInFlight(draftID) {
+		return &draft, false, &draftConflictError{msg: draftConflictMessage(model.DraftStatusSending)}
+	}
+	changed, err := s.reconcileDraftLocked(&draft)
+	return &draft, changed, err
+}
+
+func isConfirmedSentAck(ack string) bool {
+	switch strings.ToLower(strings.TrimSpace(ack)) {
+	case "sent", "delivered", "read":
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Service) findEvidencedSentMessageID(draft model.AIPendingDraft) uint {
+	if draft.SentMessageID != nil && *draft.SentMessageID > 0 {
+		var existing model.Message
+		if err := s.db.Select("id, direction, ack_status, copilot_draft_id").
+			First(&existing, *draft.SentMessageID).Error; err == nil &&
+			existing.ID > 0 &&
+			existing.Direction == "out" &&
+			isConfirmedSentAck(existing.AckStatus) &&
+			(existing.CopilotDraftID == nil || *existing.CopilotDraftID == draft.ID) {
+			return existing.ID
+		}
+		return 0
+	}
+	if evID, ok := s.getEvidence(draft.ID); ok && evID > 0 {
+		var evMsg model.Message
+		if err := s.db.Select("id, direction, ack_status, copilot_draft_id").
+			First(&evMsg, evID).Error; err == nil &&
+			evMsg.ID > 0 &&
+			evMsg.Direction == "out" &&
+			isConfirmedSentAck(evMsg.AckStatus) &&
+			(evMsg.CopilotDraftID == nil || *evMsg.CopilotDraftID == draft.ID) {
+			return evMsg.ID
+		}
+	}
+
+	var matched model.Message
+	if err := s.db.Select("id").
+		Where(
+			"copilot_draft_id = ? AND direction = ? AND ack_status IN ?",
+			draft.ID, "out", []string{"sent", "delivered", "read"},
+		).
+		Order("id asc").
+		Limit(1).
+		Find(&matched).Error; err == nil && matched.ID > 0 {
+		return matched.ID
+	}
+	return 0
+}
+
+func (s *Service) reconcileDraftLocked(draft *model.AIPendingDraft) (bool, error) {
+	if draft == nil || draft.ID == 0 {
+		return false, nil
+	}
+	if s.isInFlight(draft.ID) {
+		return false, nil
+	}
+	var fresh model.AIPendingDraft
+	if err := s.db.First(&fresh, draft.ID).Error; err != nil {
+		return false, err
+	}
+	*draft = fresh
+	if fresh.Status != model.DraftStatusSending && fresh.Status != model.DraftStatusDeliveryUnknown {
+		return false, nil
+	}
+
+	if msgID := s.findEvidencedSentMessageID(fresh); msgID > 0 {
+		doneAt := time.Now()
+		res := s.db.Model(&model.AIPendingDraft{}).
+			Where("id = ? AND status IN ?", fresh.ID, []string{model.DraftStatusSending, model.DraftStatusDeliveryUnknown}).
+			Updates(map[string]any{
+				"status":          model.DraftStatusSent,
+				"sent_message_id": msgID,
+				"delivery_error":  "",
+				"updated_at":      doneAt,
+			})
+		if res.Error != nil {
+			if fresh.Status == model.DraftStatusSending {
+				_ = s.db.Model(&model.AIPendingDraft{}).
+					Where("id = ? AND status = ?", fresh.ID, model.DraftStatusSending).
+					Updates(map[string]any{
+						"status":          model.DraftStatusDeliveryUnknown,
+						"sent_message_id": msgID,
+						"delivery_error":  truncateDeliveryErr("消息已通过通道发出，但保存已发状态失败，请核对聊天记录且切勿重复发送: "+res.Error.Error(), 240),
+						"updated_at":      doneAt,
+					}).Error
+				_ = s.db.First(draft, fresh.ID).Error
+			}
+			return false, res.Error
+		}
+		s.clearEvidence(fresh.ID)
+		if err := s.db.First(draft, fresh.ID).Error; err != nil {
+			draft.Status = model.DraftStatusSent
+			draft.SentMessageID = &msgID
+			draft.DeliveryError = ""
+			draft.UpdatedAt = doneAt
+		}
+		return res.RowsAffected > 0, nil
+	}
+
+	if fresh.Status == model.DraftStatusSending {
+		now := time.Now()
+		reason := "上次发送中断或结果未确认，为防止重复发送已锁定，请核对聊天记录后再决定是否重新拟稿"
+		res := s.db.Model(&model.AIPendingDraft{}).
+			Where("id = ? AND status = ?", fresh.ID, model.DraftStatusSending).
+			Updates(map[string]any{
+				"status":         model.DraftStatusDeliveryUnknown,
+				"delivery_error": reason,
+				"updated_at":     now,
+			})
+		if res.Error != nil {
+			return false, res.Error
+		}
+		if err := s.db.First(draft, fresh.ID).Error; err != nil {
+			draft.Status = model.DraftStatusDeliveryUnknown
+			draft.DeliveryError = reason
+			draft.UpdatedAt = now
+		}
+		return res.RowsAffected > 0, nil
+	}
+	return false, nil
+}
+
 // ClearSession deletes conversation turns in the session and cancels any pending draft.
 func (s *Service) ClearSession(user *model.User, sessionKey string) error {
 	if user == nil {
@@ -203,11 +502,46 @@ func (s *Service) ClearSession(user *model.User, sessionKey string) error {
 	if strings.TrimSpace(sessionKey) == "" {
 		sessionKey = DefaultWorkbenchSessionKey(user.ID)
 	}
-	_ = s.db.Model(&model.AIPendingDraft{}).
-		Where("session_key = ? AND user_id = ? AND status = ?", sessionKey, user.ID, model.DraftStatusPending).
-		Update("status", model.DraftStatusCancelled).Error
-	return s.db.Where("session_key = ? AND user_id = ?", sessionKey, user.ID).
-		Delete(&model.AICopilotMessage{}).Error
+	sessLk := s.lockForSession(user.ID, sessionKey)
+	sessLk.Lock()
+	defer sessLk.Unlock()
+
+	if s.hasInFlightForSession(user.ID, sessionKey) {
+		return &draftConflictError{msg: "当前有草稿正在发送中，请等待发送完成后再清空会话"}
+	}
+
+	var sendingDrafts []model.AIPendingDraft
+	if err := s.db.Where("session_key = ? AND user_id = ? AND status = ?",
+		sessionKey, user.ID, model.DraftStatusSending).Find(&sendingDrafts).Error; err != nil {
+		return err
+	}
+	for i := range sendingDrafts {
+		if _, err := s.reconcileDraftLocked(&sendingDrafts[i]); err != nil {
+			return err
+		}
+	}
+
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var sendingCnt int64
+		if err := tx.Model(&model.AIPendingDraft{}).
+			Where("session_key = ? AND user_id = ? AND status = ?", sessionKey, user.ID, model.DraftStatusSending).
+			Count(&sendingCnt).Error; err != nil {
+			return err
+		}
+		if sendingCnt > 0 {
+			return &draftConflictError{msg: "当前有草稿正在发送中，请等待发送完成后再清空会话"}
+		}
+		if err := tx.Model(&model.AIPendingDraft{}).
+			Where("session_key = ? AND user_id = ? AND status = ?", sessionKey, user.ID, model.DraftStatusPending).
+			Updates(map[string]any{
+				"status":     model.DraftStatusCancelled,
+				"updated_at": time.Now(),
+			}).Error; err != nil {
+			return err
+		}
+		return tx.Where("session_key = ? AND user_id = ?", sessionKey, user.ID).
+			Delete(&model.AICopilotMessage{}).Error
+	})
 }
 
 func (s *Service) findActivePendingDraft(userID uint, sessionKey string) *model.AIPendingDraft {
@@ -223,6 +557,7 @@ func (s *Service) findActivePendingDraft(userID uint, sessionKey string) *model.
 }
 
 // ConfirmDraft executes outbound delivery for a pending bilingual draft owned by user.
+// It atomically claims pending -> sending before touching the external transport and never auto-resends on uncertain or post-send persistence errors.
 func (s *Service) ConfirmDraft(ctx context.Context, user *model.User, draftID uint) (*model.AIPendingDraft, *model.Message, *model.AICopilotMessage, error) {
 	if user == nil {
 		return nil, nil, nil, errors.New("未登录")
@@ -234,37 +569,137 @@ func (s *Service) ConfirmDraft(ctx context.Context, user *model.User, draftID ui
 	if draft.UserID != user.ID {
 		return nil, nil, nil, errors.New("无权操作他人的代发草稿")
 	}
-	if draft.Status != model.DraftStatusPending {
-		return nil, nil, nil, fmt.Errorf("该草稿当前状态为「%s」，不可重复发送", draft.Status)
+
+	sessLk := s.lockForSession(user.ID, draft.SessionKey)
+	sessLk.Lock()
+	var latest model.AIPendingDraft
+	if err := s.db.First(&latest, draftID).Error; err != nil {
+		sessLk.Unlock()
+		return nil, nil, nil, errors.New("待确认草稿不存在")
 	}
-	if time.Now().After(draft.ExpiresAt) {
-		_ = s.db.Model(&draft).Update("status", model.DraftStatusExpired).Error
-		return nil, nil, nil, errors.New("该草稿已超过 30 分钟有效期，请重新生成")
+	if latest.Status == model.DraftStatusSending && !s.isInFlight(draftID) {
+		_, _ = s.reconcileDraftLocked(&latest)
 	}
+
+	now := time.Now()
+	claimRes := s.db.Model(&model.AIPendingDraft{}).
+		Where("id = ? AND user_id = ? AND status = ? AND expires_at > ?", draftID, user.ID, model.DraftStatusPending, now).
+		Updates(map[string]any{
+			"status":             model.DraftStatusSending,
+			"sending_started_at": &now,
+			"delivery_error":     "",
+			"updated_at":         now,
+		})
+	if claimRes.Error != nil {
+		sessLk.Unlock()
+		return nil, nil, nil, claimRes.Error
+	}
+	if claimRes.RowsAffected == 0 {
+		_ = s.db.First(&latest, draftID).Error
+		if latest.Status == model.DraftStatusPending && !now.Before(latest.ExpiresAt) {
+			_ = s.db.Model(&model.AIPendingDraft{}).
+				Where("id = ? AND status = ?", draftID, model.DraftStatusPending).
+				Updates(map[string]any{
+					"status":     model.DraftStatusExpired,
+					"updated_at": now,
+				}).Error
+			sessLk.Unlock()
+			return nil, nil, nil, errors.New("该草稿已超过 30 分钟有效期，请重新生成")
+		}
+		sessLk.Unlock()
+		return nil, nil, nil, &draftConflictError{msg: draftConflictMessage(latest.Status)}
+	}
+	draft = latest
+	draft.Status = model.DraftStatusSending
+	draft.SendingStartedAt = &now
+	s.markInFlight(draftID, user.ID, draft.SessionKey)
+	sessLk.Unlock()
 
 	origNote := ""
 	if draft.TargetLang != model.OutboundLangRaw && strings.TrimSpace(draft.ChineseDraft) != "" {
 		origNote = "中文原稿：" + strings.TrimSpace(draft.ChineseDraft)
 	}
+	draftIDCopy := draft.ID
 	sentMsg, _, sendErr := s.pipeline.SendOutboundText(ctx, inbox.SendTextRequest{
-		ContactID:     draft.ContactID,
-		ChannelID:     draft.ChannelID,
-		ActorUser:     user,
-		Source:        "ai",
-		Content:       draft.FinalText,
-		OriginalNote:  origNote,
-		TargetLang:    draft.TargetLang,
-		AutoTranslate: false,
+		ContactID:      draft.ContactID,
+		ChannelID:      draft.ChannelID,
+		ActorUser:      user,
+		Source:         "ai",
+		Content:        draft.FinalText,
+		OriginalNote:   origNote,
+		TargetLang:     draft.TargetLang,
+		AutoTranslate:  false,
+		CopilotDraftID: &draftIDCopy,
 	})
+
+	sessLk.Lock()
+	defer func() {
+		s.clearInFlight(draftID)
+		sessLk.Unlock()
+	}()
+
 	if sendErr != nil {
+		var outErr *inbox.OutboundError
+		definiteNotSent := errors.As(sendErr, &outErr) && !outErr.TransportAttempted && outErr.Code != "DRAFT_ALREADY_SENT"
+		errText := truncateDeliveryErr(sendErr.Error(), 240)
+		doneAt := time.Now()
+
+		if definiteNotSent {
+			nextStatus := model.DraftStatusPending
+			if !doneAt.Before(draft.ExpiresAt) {
+				nextStatus = model.DraftStatusExpired
+			}
+			_ = s.db.Model(&model.AIPendingDraft{}).
+				Where("id = ? AND status = ?", draftID, model.DraftStatusSending).
+				Updates(map[string]any{
+					"status":         nextStatus,
+					"delivery_error": errText,
+					"updated_at":     doneAt,
+				}).Error
+		} else {
+			// Never revert sending -> pending when transport was attempted or delivery is uncertain.
+			_ = s.db.Model(&model.AIPendingDraft{}).
+				Where("id = ? AND status = ?", draftID, model.DraftStatusSending).
+				Updates(map[string]any{
+					"status":         model.DraftStatusDeliveryUnknown,
+					"delivery_error": errText,
+					"updated_at":     doneAt,
+				}).Error
+		}
 		return nil, nil, nil, sendErr
 	}
 
-	now := time.Now()
+	s.recordEvidence(draftID, sentMsg.ID)
+	doneAt := time.Now()
+	saveRes := s.db.Model(&model.AIPendingDraft{}).
+		Where("id = ? AND status = ?", draftID, model.DraftStatusSending).
+		Updates(map[string]any{
+			"status":          model.DraftStatusSent,
+			"sent_message_id": sentMsg.ID,
+			"delivery_error":  "",
+			"updated_at":      doneAt,
+		})
+	if saveRes.Error != nil || saveRes.RowsAffected == 0 {
+		persistDetail := "草稿状态更新未生效"
+		if saveRes.Error != nil {
+			persistDetail = saveRes.Error.Error()
+		}
+		_ = s.db.Model(&model.AIPendingDraft{}).
+			Where("id = ? AND status = ?", draftID, model.DraftStatusSending).
+			Updates(map[string]any{
+				"status":          model.DraftStatusDeliveryUnknown,
+				"sent_message_id": sentMsg.ID,
+				"delivery_error":  truncateDeliveryErr(fmt.Sprintf("消息已发出（#%d），但保存草稿已发状态失败: %s", sentMsg.ID, persistDetail), 240),
+				"updated_at":      doneAt,
+			}).Error
+		return nil, sentMsg, nil, fmt.Errorf("消息已通过通道发出（消息ID #%d），但保存草稿已发状态失败，请核对聊天记录且切勿重复发送: %s", sentMsg.ID, persistDetail)
+	}
+	s.clearEvidence(draftID)
+
 	draft.Status = model.DraftStatusSent
 	draft.SentMessageID = &sentMsg.ID
-	draft.UpdatedAt = now
-	_ = s.db.Save(&draft).Error
+	draft.DeliveryError = ""
+	draft.UpdatedAt = doneAt
 
 	assistantMsg := model.AICopilotMessage{
 		SessionKey: draft.SessionKey,
@@ -273,7 +708,7 @@ func (s *Service) ConfirmDraft(ctx context.Context, user *model.User, draftID ui
 		Content:    fmt.Sprintf("✅ 已确认发送！消息已通过「%s」发给「%s」。\n\n发送内容：\n%s", draft.ChannelName, draft.ContactName, draft.FinalText),
 		DraftID:    &draft.ID,
 		Draft:      &draft,
-		CreatedAt:  now,
+		CreatedAt:  doneAt,
 	}
 	_ = s.db.Create(&assistantMsg).Error
 
@@ -292,7 +727,7 @@ func (s *Service) ConfirmDraft(ctx context.Context, user *model.User, draftID ui
 	return &draft, sentMsg, &assistantMsg, nil
 }
 
-// CancelDraft cancels a pending draft owned by user and logs an assistant confirmation turn.
+// CancelDraft atomically cancels a pending draft owned by user and logs an assistant confirmation turn.
 func (s *Service) CancelDraft(user *model.User, draftID uint) (*model.AIPendingDraft, *model.AICopilotMessage, error) {
 	if user == nil {
 		return nil, nil, errors.New("未登录")
@@ -304,14 +739,41 @@ func (s *Service) CancelDraft(user *model.User, draftID uint) (*model.AIPendingD
 	if draft.UserID != user.ID {
 		return nil, nil, errors.New("无权操作他人的代发草稿")
 	}
-	if draft.Status != model.DraftStatusPending {
-		return &draft, nil, nil
+
+	sessLk := s.lockForSession(user.ID, draft.SessionKey)
+	sessLk.Lock()
+	defer sessLk.Unlock()
+
+	if s.isInFlight(draftID) {
+		return &draft, nil, &draftConflictError{msg: draftConflictMessage(model.DraftStatusSending)}
+	}
+	if draft.Status == model.DraftStatusSending {
+		_, _ = s.reconcileDraftLocked(&draft)
 	}
 
 	now := time.Now()
+	res := s.db.Model(&model.AIPendingDraft{}).
+		Where("id = ? AND user_id = ? AND status = ?", draftID, user.ID, model.DraftStatusPending).
+		Updates(map[string]any{
+			"status":     model.DraftStatusCancelled,
+			"updated_at": now,
+		})
+	if res.Error != nil {
+		return nil, nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		var latest model.AIPendingDraft
+		if err := s.db.First(&latest, draftID).Error; err != nil {
+			return nil, nil, errors.New("待确认草稿不存在")
+		}
+		if latest.Status == model.DraftStatusCancelled {
+			return &latest, nil, nil
+		}
+		return &latest, nil, &draftConflictError{msg: draftConflictMessage(latest.Status)}
+	}
+
 	draft.Status = model.DraftStatusCancelled
 	draft.UpdatedAt = now
-	_ = s.db.Save(&draft).Error
 
 	assistantMsg := model.AICopilotMessage{
 		SessionKey: draft.SessionKey,
@@ -387,7 +849,15 @@ func (s *Service) Chat(ctx context.Context, in ChatInput) (*ChatOutput, error) {
 
 			_, assistantTurn, err := s.CancelDraft(in.User, activeDraft.ID)
 			if err != nil {
-				return nil, err
+				errTurn := model.AICopilotMessage{
+					SessionKey: sessionKey,
+					UserID:     in.User.ID,
+					Role:       "assistant",
+					Content:    fmt.Sprintf("❌ 取消草稿失败：%s", err.Error()),
+					CreatedAt:  time.Now(),
+				}
+				_ = s.db.Create(&errTurn).Error
+				return &ChatOutput{UserMessage: userTurn, AssistantMessage: errTurn}, nil
 			}
 			if assistantTurn == nil {
 				assistantTurn = &model.AICopilotMessage{

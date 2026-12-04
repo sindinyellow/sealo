@@ -274,29 +274,37 @@ func ResolveOrMerge(db *gorm.DB, in ResolveInput) (*model.Contact, error) {
 		}
 
 		if pnJID != "" {
-			if err := tx.Where("id_value = ?", pnJID).Limit(1).Find(&pnIdent).Error; err == nil && pnIdent.ID != 0 {
+			if err := tx.Where("id_value = ?", pnJID).Limit(1).Find(&pnIdent).Error; err != nil {
+				return err
+			}
+			if pnIdent.ID != 0 {
 				hasPN = true
 				addMatch(pnIdent.ContactID)
 			}
 		}
 		if lidJID != "" {
-			if err := tx.Where("id_value = ?", lidJID).Limit(1).Find(&lidIdent).Error; err == nil && lidIdent.ID != 0 {
+			if err := tx.Where("id_value = ?", lidJID).Limit(1).Find(&lidIdent).Error; err != nil {
+				return err
+			}
+			if lidIdent.ID != 0 {
 				hasLID = true
 				addMatch(lidIdent.ContactID)
 			}
 		}
 		if formattedPhone != "" {
 			var phoneIdents []model.ContactIdentity
-			if err := tx.Where("raw_phone = ?", formattedPhone).Order("contact_id ASC").Find(&phoneIdents).Error; err == nil {
-				for _, pi := range phoneIdents {
-					addMatch(pi.ContactID)
-				}
+			if err := tx.Where("raw_phone = ?", formattedPhone).Order("contact_id ASC").Find(&phoneIdents).Error; err != nil {
+				return err
+			}
+			for _, pi := range phoneIdents {
+				addMatch(pi.ContactID)
 			}
 			var phoneContacts []model.Contact
-			if err := tx.Where("primary_phone = ?", formattedPhone).Order("id ASC").Find(&phoneContacts).Error; err == nil {
-				for _, pc := range phoneContacts {
-					addMatch(pc.ID)
-				}
+			if err := tx.Where("primary_phone = ?", formattedPhone).Order("id ASC").Find(&phoneContacts).Error; err != nil {
+				return err
+			}
+			for _, pc := range phoneContacts {
+				addMatch(pc.ID)
 			}
 		}
 
@@ -372,19 +380,23 @@ func ResolveOrMerge(db *gorm.DB, in ResolveInput) (*model.Contact, error) {
 		}
 
 		if !hasPN && pnJID != "" {
-			_ = tx.Create(&model.ContactIdentity{
+			if err := tx.Create(&model.ContactIdentity{
 				ContactID: result.ID,
 				IDType:    TypePNJID,
 				IDValue:   pnJID,
 				RawPhone:  formattedPhone,
-			}).Error
+			}).Error; err != nil {
+				return err
+			}
 		}
 		if !hasLID && lidJID != "" {
-			_ = tx.Create(&model.ContactIdentity{
+			if err := tx.Create(&model.ContactIdentity{
 				ContactID: result.ID,
 				IDType:    TypeLIDJID,
 				IDValue:   lidJID,
-			}).Error
+			}).Error; err != nil {
+				return err
+			}
 		}
 
 		// Enrich missing fields on existing contact if newly discovered
@@ -407,8 +419,12 @@ func ResolveOrMerge(db *gorm.DB, in ResolveInput) (*model.Contact, error) {
 			updates["display_name"] = push
 		}
 		if len(updates) > 0 {
-			_ = tx.Model(&result).Updates(updates).Error
-			_ = tx.First(&result, keepID).Error
+			if err := tx.Model(&result).Updates(updates).Error; err != nil {
+				return err
+			}
+			if err := tx.First(&result, keepID).Error; err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -455,12 +471,19 @@ func resolveGroupContact(db *gorm.DB, in ResolveInput, groupJID string) (*model.
 	err := db.Transaction(func(tx *gorm.DB) error {
 		var ident model.ContactIdentity
 		hasIdent := false
-		if err := tx.Where("id_value = ?", groupJID).Limit(1).Find(&ident).Error; err == nil && ident.ID != 0 {
+		if err := tx.Where("id_value = ?", groupJID).Limit(1).Find(&ident).Error; err != nil {
+			return err
+		}
+		if ident.ID != 0 {
 			hasIdent = true
-			_ = tx.First(&result, ident.ContactID).Error
+			if err := tx.Where("id = ?", ident.ContactID).Limit(1).Find(&result).Error; err != nil {
+				return err
+			}
 		}
 		if result.ID == 0 {
-			_ = tx.Where("is_group = ? AND group_jid = ?", true, groupJID).Limit(1).Find(&result).Error
+			if err := tx.Where("is_group = ? AND group_jid = ?", true, groupJID).Limit(1).Find(&result).Error; err != nil {
+				return err
+			}
 		}
 
 		if result.ID == 0 {
@@ -499,11 +522,13 @@ func resolveGroupContact(db *gorm.DB, in ResolveInput, groupJID string) (*model.
 		}
 
 		if !hasIdent {
-			_ = tx.Create(&model.ContactIdentity{
+			if err := tx.Create(&model.ContactIdentity{
 				ContactID: result.ID,
 				IDType:    TypeWAGroup,
 				IDValue:   groupJID,
-			}).Error
+			}).Error; err != nil {
+				return err
+			}
 		}
 
 		updates := map[string]any{}
@@ -523,8 +548,12 @@ func resolveGroupContact(db *gorm.DB, in ResolveInput, groupJID string) (*model.
 			updates["member_count"] = in.MemberCount
 		}
 		if len(updates) > 0 {
-			_ = tx.Model(&result).Updates(updates).Error
-			_ = tx.First(&result, result.ID).Error
+			if err := tx.Model(&result).Updates(updates).Error; err != nil {
+				return err
+			}
+			if err := tx.First(&result, result.ID).Error; err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -550,6 +579,9 @@ func mergeContacts(tx *gorm.DB, keepID, dropID uint) error {
 		return err
 	}
 
+	if isFallbackDisplayName(keep.DisplayName) && !isFallbackDisplayName(drop.DisplayName) {
+		keep.DisplayName = drop.DisplayName
+	}
 	if keep.PrimaryPhone == "" && drop.PrimaryPhone != "" {
 		keep.PrimaryPhone = drop.PrimaryPhone
 		keep.CountryCode = drop.CountryCode
@@ -565,47 +597,111 @@ func mergeContacts(tx *gorm.DB, keepID, dropID uint) error {
 		if drop.Stage != "" {
 			keep.Stage = drop.Stage
 		}
-		if keep.Email == "" && drop.Email != "" {
-			keep.Email = drop.Email
-		}
-		if keep.Notes == "" && drop.Notes != "" {
-			keep.Notes = drop.Notes
-		}
-		if len(keep.Tags) == 0 && len(drop.Tags) > 0 {
-			keep.Tags = drop.Tags
-		}
 	}
-	_ = tx.Save(&keep).Error
+	if keep.Email == "" && drop.Email != "" {
+		keep.Email = drop.Email
+	}
+	if keep.Notes == "" && drop.Notes != "" {
+		keep.Notes = drop.Notes
+	}
+	if len(keep.Tags) == 0 && len(drop.Tags) > 0 {
+		keep.Tags = drop.Tags
+	}
+	if err := tx.Save(&keep).Error; err != nil {
+		return err
+	}
 
-	_ = tx.Model(&model.ContactIdentity{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error
-	_ = tx.Model(&model.Message{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error
-	_ = tx.Model(&model.RiskAlert{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error
-	_ = tx.Model(&model.ContactFollowUp{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error
+	if err := tx.Model(&model.ContactIdentity{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error; err != nil {
+		return err
+	}
+	if err := tx.Model(&model.Message{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error; err != nil {
+		return err
+	}
+	if err := tx.Model(&model.RiskAlert{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error; err != nil {
+		return err
+	}
+	if err := tx.Model(&model.ContactFollowUp{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error; err != nil {
+		return err
+	}
+	draftUpdates := map[string]any{"contact_id": keepID}
+	if strings.TrimSpace(keep.DisplayName) != "" {
+		draftUpdates["contact_name"] = keep.DisplayName
+	}
+	if err := tx.Model(&model.AIPendingDraft{}).Where("contact_id = ?", dropID).Updates(draftUpdates).Error; err != nil {
+		return err
+	}
+	if err := tx.Model(&model.AIRunLog{}).Where("contact_id = ?", dropID).Update("contact_id", keepID).Error; err != nil {
+		return err
+	}
 
 	var dropCollabs []model.ContactCollaborator
-	tx.Where("contact_id = ?", dropID).Find(&dropCollabs)
+	if err := tx.Where("contact_id = ?", dropID).Find(&dropCollabs).Error; err != nil {
+		return err
+	}
 	for _, dc := range dropCollabs {
 		var exists int64
-		tx.Model(&model.ContactCollaborator{}).
+		if err := tx.Model(&model.ContactCollaborator{}).
 			Where("contact_id = ? AND user_id = ?", keepID, dc.UserID).
-			Count(&exists)
+			Count(&exists).Error; err != nil {
+			return err
+		}
 		if exists > 0 {
-			_ = tx.Delete(&model.ContactCollaborator{}, dc.ID).Error
+			if err := tx.Delete(&model.ContactCollaborator{}, dc.ID).Error; err != nil {
+				return err
+			}
 		} else {
-			_ = tx.Model(&model.ContactCollaborator{}).Where("id = ?", dc.ID).Update("contact_id", keepID).Error
+			if err := tx.Model(&model.ContactCollaborator{}).Where("id = ?", dc.ID).Update("contact_id", keepID).Error; err != nil {
+				return err
+			}
 		}
 	}
 
-	// Reassign or merge conversations on same channel
+	// Reassign or merge conversations on same channel while preserving unread counts, latest summary, and assignee.
 	var dropConvs []model.Conversation
-	tx.Where("contact_id = ?", dropID).Find(&dropConvs)
+	if err := tx.Where("contact_id = ?", dropID).Find(&dropConvs).Error; err != nil {
+		return err
+	}
 	for _, dc := range dropConvs {
 		var existing model.Conversation
-		if err := tx.Where("contact_id = ? AND channel_id = ?", keepID, dc.ChannelID).Limit(1).Find(&existing).Error; err == nil && existing.ID != 0 {
-			_ = tx.Model(&model.Message{}).Where("conversation_id = ?", dc.ID).Update("conversation_id", existing.ID).Error
-			_ = tx.Delete(&model.Conversation{}, dc.ID).Error
+		if err := tx.Where("contact_id = ? AND channel_id = ?", keepID, dc.ChannelID).Limit(1).Find(&existing).Error; err != nil {
+			return err
+		}
+		if existing.ID != 0 {
+			if err := tx.Model(&model.Message{}).Where("conversation_id = ?", dc.ID).Update("conversation_id", existing.ID).Error; err != nil {
+				return err
+			}
+
+			bestAt := existing.LastMsgAt
+			bestPreview := existing.LastMsgPreview
+			if dc.LastMsgAt != nil {
+				if existing.LastMsgAt == nil || dc.LastMsgAt.After(*existing.LastMsgAt) {
+					bestAt = dc.LastMsgAt
+					bestPreview = dc.LastMsgPreview
+				} else if dc.LastMsgAt.Equal(*existing.LastMsgAt) && strings.TrimSpace(existing.LastMsgPreview) == "" && strings.TrimSpace(dc.LastMsgPreview) != "" {
+					bestPreview = dc.LastMsgPreview
+				}
+			} else if existing.LastMsgAt == nil && strings.TrimSpace(existing.LastMsgPreview) == "" && strings.TrimSpace(dc.LastMsgPreview) != "" {
+				bestPreview = dc.LastMsgPreview
+			}
+
+			convUpdates := map[string]any{
+				"unread_count":     gorm.Expr("unread_count + ?", dc.UnreadCount),
+				"last_msg_preview": bestPreview,
+				"last_msg_at":      bestAt,
+			}
+			if existing.AssignedUserID == nil && dc.AssignedUserID != nil {
+				convUpdates["assigned_user_id"] = *dc.AssignedUserID
+			}
+			if err := tx.Model(&model.Conversation{}).Where("id = ?", existing.ID).Updates(convUpdates).Error; err != nil {
+				return err
+			}
+			if err := tx.Delete(&model.Conversation{}, dc.ID).Error; err != nil {
+				return err
+			}
 		} else {
-			_ = tx.Model(&model.Conversation{}).Where("id = ?", dc.ID).Update("contact_id", keepID).Error
+			if err := tx.Model(&model.Conversation{}).Where("id = ?", dc.ID).Update("contact_id", keepID).Error; err != nil {
+				return err
+			}
 		}
 	}
 
