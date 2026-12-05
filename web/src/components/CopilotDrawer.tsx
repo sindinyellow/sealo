@@ -426,16 +426,16 @@ export const CopilotDrawer: React.FC = () => {
   };
 
   return (
-    <aside className="w-[360px] xl:w-[400px] max-w-full shrink-0 h-full bg-white dark:bg-[#121826] border-l border-[#E2E8F0] dark:border-[#222B3C] flex flex-col min-h-0 select-text">
+    <aside className="w-[360px] xl:w-[400px] max-w-full shrink-0 h-full bg-background border-l border-border flex flex-col min-h-0 select-text">
       {/* 顶栏 */}
-      <header className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-2.5 shrink-0">
+      <header className="px-4 py-3 border-b border-border flex items-center justify-between gap-2.5 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2563EB] to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <div className="w-8 h-8 rounded-full bg-dark text-dark-fg flex items-center justify-center shrink-0">
             <Bot className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h2 className="text-[14px] font-semibold text-[#0F172A] dark:text-white truncate">
+              <h2 className="text-[14px] font-semibold text-foreground truncate">
                 Sealo AI 业务助理
               </h2>
               <Badge
@@ -445,7 +445,7 @@ export const CopilotDrawer: React.FC = () => {
                 {user?.role === 'admin' ? '全局视野' : '本人视野'}
               </Badge>
             </div>
-            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
+            <p className="text-[11px] text-muted-foreground truncate">
               边聊边参谋 · 查知识库 / 拟稿填入 / 经营查数
             </p>
           </div>
@@ -457,7 +457,7 @@ export const CopilotDrawer: React.FC = () => {
             disabled={actingDraftId !== null}
             onClick={handleClear}
             title="清空当前对话上下文"
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-50"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -465,7 +465,7 @@ export const CopilotDrawer: React.FC = () => {
             type="button"
             onClick={() => setCopilotOpen(false)}
             title="收起 AI 助理侧栏"
-            className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -474,20 +474,20 @@ export const CopilotDrawer: React.FC = () => {
 
       {/* 当前锁定客户状态卡 & 转人工感知条 */}
       {activeInboxContext && (
-        <div className="px-3.5 py-2.5 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#0E1421] space-y-2 shrink-0">
+        <div className="px-3.5 py-2.5 border-b border-border bg-secondary space-y-2 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => openContactInInbox(activeInboxContext.contactId)}
-              className="flex items-center gap-1.5 min-w-0 text-left hover:text-[#2563EB] transition-colors"
+              className="flex items-center gap-1.5 min-w-0 text-left hover:text-primary transition-colors"
               title="定位到该客户会话"
             >
-              <UserCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
+              <UserCheck className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="text-xs font-semibold text-foreground truncate">
                 {activeInboxContext.displayName}
               </span>
               {activeInboxContext.countryCode && (
-                <span className="text-[10.5px] font-mono px-1.5 py-px rounded bg-[#E2E8F0]/70 dark:bg-[#1E293B] text-[#475569] dark:text-[#94A3B8] shrink-0">
+                <span className="text-[10.5px] font-mono px-1.5 py-px rounded bg-accent/70 text-body shrink-0">
                   {activeInboxContext.countryCode}
                 </span>
               )}
@@ -502,12 +502,12 @@ export const CopilotDrawer: React.FC = () => {
                 className={`inline-flex items-center gap-1 text-[10.5px] font-medium px-1.5 py-0.5 rounded-full ${
                   activeInboxContext.aiTakeover
                     ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                    : 'bg-slate-100 text-[#475569] dark:bg-[#1E293B] dark:text-[#94A3B8]'
+                    : 'bg-secondary text-body'
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    activeInboxContext.aiTakeover ? 'bg-emerald-500' : 'bg-slate-400'
+                    activeInboxContext.aiTakeover ? 'bg-emerald-500' : 'bg-muted-soft'
                   }`}
                 />
                 {activeInboxContext.aiTakeover ? 'AI托管' : '人工'}
@@ -543,7 +543,7 @@ export const CopilotDrawer: React.FC = () => {
       )}
 
       {/* 场景化快捷能力胶囊 */}
-      <div className="px-3.5 py-2 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex flex-wrap gap-1.5 shrink-0">
+      <div className="px-3.5 py-2 border-b border-border bg-background flex flex-wrap gap-1.5 shrink-0">
         {quickChips.map((chip) => (
           <button
             key={chip.label}
@@ -557,7 +557,7 @@ export const CopilotDrawer: React.FC = () => {
                 void sendPrompt(chip.prompt);
               }
             }}
-            className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F8FAFC] dark:bg-[#161E2E] border border-[#E2E8F0] dark:border-[#2A3548] text-[#334155] dark:text-[#CBD5E1] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF]/60 dark:hover:bg-[#1E3A8A]/25 transition-colors disabled:opacity-50"
+            className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-secondary border border-border text-body hover:border-primary hover:text-primary hover:bg-accent/60 transition-colors disabled:opacity-50"
           >
             {chip.label}
           </button>
@@ -568,17 +568,17 @@ export const CopilotDrawer: React.FC = () => {
       <div
         ref={listScrollRef}
         onScroll={handleListScroll}
-        className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3 bg-[#F8FAFC]/70 dark:bg-[#0B0F19]"
+        className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3 bg-secondary/70"
       >
         {loading && messages.length === 0 ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#64748B]">
+          <div className="py-12 flex items-center justify-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>正在加载对话上下文...</span>
           </div>
         ) : messages.length === 0 ? (
-          <div className="p-3.5 rounded-xl bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] space-y-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-            <div className="flex items-center gap-2 text-[#0F172A] dark:text-white font-semibold text-[13px]">
-              <Sparkles className="w-4 h-4 text-[#2563EB]" />
+          <div className="p-3.5 rounded-xl bg-background border border-border space-y-2.5 text-xs text-body">
+            <div className="flex items-center gap-2 text-foreground font-semibold text-[13px]">
+              <Sparkles className="w-4 h-4 text-primary" />
               <span>你的外贸随身参谋已就绪</span>
             </div>
             <ul className="space-y-1.5 list-disc pl-4 leading-relaxed text-[11.5px]">
@@ -615,7 +615,7 @@ export const CopilotDrawer: React.FC = () => {
                           [m.id]: !prev[m.id],
                         }))
                       }
-                      className="inline-flex items-center flex-wrap gap-1 px-2 py-0.5 rounded-md bg-[#EFF6FF]/90 dark:bg-[#1E3A8A]/30 border border-[#BFDBFE]/70 dark:border-[#1E40AF]/60 text-[#1D4ED8] dark:text-[#93C5FD] text-[10.5px] font-medium hover:bg-[#DBEAFE]/70 transition-colors"
+                      className="inline-flex items-center flex-wrap gap-1 px-2 py-0.5 rounded-md bg-accent/90 border border-primary/40 text-primary-active text-[10.5px] font-medium hover:bg-accent/70 transition-colors"
                       title="点击查看工具调用参数与耗时"
                     >
                       {groupedTraces.map((grp, i) => (
@@ -640,19 +640,19 @@ export const CopilotDrawer: React.FC = () => {
                     </button>
 
                     {tracesExpanded && (
-                      <div className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#243045] space-y-1 text-[10.5px] text-[#475569] dark:text-[#94A3B8]">
+                      <div className="p-2 rounded-lg bg-background border border-border space-y-1 text-[10.5px] text-body">
                         {traces.map((tr, idx) => (
                           <div
                             key={`${m.id}-detail-${idx}`}
                             className="flex items-center justify-between gap-2 font-mono"
                           >
                             <span className="truncate">
-                              <span className="font-sans font-medium text-[#0F172A] dark:text-[#E2E8F0]">
+                              <span className="font-sans font-medium text-foreground">
                                 {TOOL_LABELS[tr.tool] || tr.tool}
                               </span>
                               {tr.args ? ` (${formatTraceArgsPreview(tr.args)})` : ''}
                             </span>
-                            <span className="shrink-0 text-[#94A3B8]">{tr.duration_ms}ms</span>
+                            <span className="shrink-0 text-muted-soft">{tr.duration_ms}ms</span>
                           </div>
                         ))}
                       </div>
@@ -661,19 +661,19 @@ export const CopilotDrawer: React.FC = () => {
                 )}
 
                 {isUser ? (
-                  <div className="max-w-[90%] rounded-2xl rounded-br-sm px-3.5 py-2 text-[12.5px] leading-relaxed whitespace-pre-wrap break-words bg-[#2563EB] text-white shadow-sm">
+                  <div className="max-w-[90%] rounded-xl rounded-br-sm px-3.5 py-2 text-[12.5px] leading-relaxed whitespace-pre-wrap break-words bg-dark text-dark-fg">
                     {m.content}
                   </div>
                 ) : (
-                  <div className="w-full max-w-[96%] rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-white dark:bg-[#161E2E] border border-[#E2E8F0] dark:border-[#243045] shadow-sm space-y-2">
+                  <div className="w-full max-w-[96%] rounded-xl rounded-bl-sm px-3.5 py-2.5 bg-card space-y-2">
                     <CopilotMarkdown content={m.content} />
 
                     {m.id > 0 && (
-                      <div className="pt-1.5 border-t border-[#F1F5F9] dark:border-[#222B3C] flex items-center gap-1.5 flex-wrap">
+                      <div className="pt-1.5 border-t border-border-soft flex items-center gap-1.5 flex-wrap">
                         <button
                           type="button"
                           onClick={() => void handleCopyPlain(m.content)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                           title="复制无格式纯文本"
                         >
                           <Copy className="w-3 h-3" />
@@ -686,7 +686,7 @@ export const CopilotDrawer: React.FC = () => {
                               type="button"
                               disabled={sending}
                               onClick={() => handleTurnReplyToDraft(m.content)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/35 transition-colors disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-primary hover:bg-accent transition-colors disabled:opacity-50"
                               title="基于以上内容直接生成目标语言的双语回复草稿"
                             >
                               <Sparkles className="w-3 h-3" />
@@ -695,7 +695,7 @@ export const CopilotDrawer: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleFillPlainIntoComposer(m.content)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1] hover:text-[#2563EB] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-body hover:text-primary hover:bg-secondary transition-colors"
                               title="直接填入左侧聊天输入框进行修改"
                             >
                               <CornerUpLeft className="w-3 h-3" />
@@ -709,17 +709,17 @@ export const CopilotDrawer: React.FC = () => {
                 )}
 
                 {!isUser && draft && (
-                  <div className="w-full max-w-[98%] rounded-xl bg-white dark:bg-[#161E2E] border border-[#BFDBFE] dark:border-[#2A3548] p-3 space-y-2.5 shadow-sm">
+                  <div className="w-full max-w-[98%] rounded-xl bg-background border border-primary/40 p-3 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
+                        <span className="text-xs font-semibold text-foreground truncate">
                           待发给：{draft.contact_name}
                         </span>
                         <button
                           type="button"
                           onClick={() => openContactInInbox(draft.contact_id)}
                           title="前往收件箱查看该客户"
-                          className="inline-flex items-center text-[11px] text-[#2563EB] hover:underline shrink-0"
+                          className="inline-flex items-center text-[11px] text-primary hover:underline shrink-0"
                         >
                           定位 <ArrowUpRight className="w-3 h-3" />
                         </button>
@@ -753,7 +753,7 @@ export const CopilotDrawer: React.FC = () => {
                       </Badge>
                     </div>
 
-                    <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] flex items-center gap-2 flex-wrap">
+                    <div className="text-[11px] text-muted-foreground flex items-center gap-2 flex-wrap">
                       <span>通道：{draft.channel_name}</span>
                       <span>·</span>
                       <span>
@@ -761,12 +761,12 @@ export const CopilotDrawer: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] space-y-1.5">
-                      <div className="text-[12.5px] font-medium text-[#0F172A] dark:text-white whitespace-pre-wrap leading-relaxed">
+                    <div className="p-2.5 rounded-lg bg-secondary border border-border space-y-1.5">
+                      <div className="text-[12.5px] font-medium text-foreground whitespace-pre-wrap leading-relaxed">
                         {draft.final_text}
                       </div>
                       {draft.chinese_draft && draft.chinese_draft !== draft.final_text && (
-                        <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] pt-1 border-t border-[#E2E8F0]/80 dark:border-[#222B3C] leading-relaxed">
+                        <div className="text-[11px] text-muted-foreground pt-1 border-t border-border/80 leading-relaxed">
                           中文原意：{draft.chinese_draft}
                         </div>
                       )}
@@ -842,15 +842,15 @@ export const CopilotDrawer: React.FC = () => {
         )}
 
         {sending && (
-          <div className="flex items-center gap-2 text-xs text-[#64748B] px-1">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
             <span>AI 正在检索数据与知识库并组织答复...</span>
           </div>
         )}
       </div>
 
       {/* 底部输入框 */}
-      <div className="p-3 border-t border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] space-y-1.5 shrink-0">
+      <div className="p-3 border-t border-border bg-background space-y-1.5 shrink-0">
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}
@@ -868,19 +868,19 @@ export const CopilotDrawer: React.FC = () => {
                 ? `针对「${activeInboxContext.displayName}」提问、查知识库或拟定回复...`
                 : '输入指令：查客户 / 查知识库 / 看概览 / 总结记录...'
             }
-            className="flex-1 resize-none rounded-xl border border-[#CBD5E1] dark:border-[#2A3548] bg-[#F8FAFC] dark:bg-[#0D121D] px-3 py-2 text-[12.5px] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+            className="flex-1 resize-none rounded-xl border border-input bg-secondary px-3 py-2 text-[12.5px] text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary"
           />
           <button
             type="button"
             disabled={!input.trim() || sending}
             onClick={() => void sendPrompt()}
-            className="h-[54px] px-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-45 text-white flex items-center justify-center transition-colors shrink-0"
+            className="h-[54px] px-3.5 rounded-xl bg-primary hover:bg-primary-active disabled:opacity-45 text-white flex items-center justify-center transition-colors shrink-0"
             title="发送指令 (Enter)"
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </button>
         </div>
-        <div className="text-[10.5px] text-[#94A3B8] flex items-center justify-between gap-2">
+        <div className="text-[10.5px] text-muted-soft flex items-center justify-between gap-2">
           <span>Enter 发送 · Shift+Enter 换行</span>
           <span>支持直接回复“确认”或“取消”待发草稿</span>
         </div>

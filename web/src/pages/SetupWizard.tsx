@@ -51,13 +51,13 @@ export const SetupWizard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-white dark:bg-[#0E131F] text-[#0F172A] dark:text-[#F1F5F9]">
+    <div className="min-h-screen w-full flex bg-background text-foreground">
       {/* 左栏：通透高留白配置区 */}
       <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-12">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <SealoMark className="w-8 h-8" />
-            <span className="text-[16px] font-semibold tracking-tight">Sealo</span>
+            <span className="font-serif text-[22px] tracking-[-0.01em] leading-none">Sealo</span>
             <Badge variant="emerald" dot>
               开源版 · MIT
             </Badge>
@@ -76,17 +76,17 @@ export const SetupWizard: React.FC = () => {
 
         <div className="w-full max-w-[420px] mx-auto my-auto py-8 space-y-6">
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-white">
+            <h1 className="font-serif text-[40px] leading-[1.1] tracking-[-0.02em] font-normal text-foreground">
               创建企业工作空间
             </h1>
-            <p className="text-sm text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <p className="text-[15px] text-muted-foreground leading-relaxed">
               配置您的团队名称与超级管理员账号，所有聊天资产与白名单均加密存储于本地服务器。
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 企业或外贸团队名称
               </label>
               <input
@@ -102,7 +102,7 @@ export const SetupWizard: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   超管登录账号
                 </label>
                 <input
@@ -115,7 +115,7 @@ export const SetupWizard: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   超管显示姓名
                 </label>
                 <input
@@ -130,8 +130,8 @@ export const SetupWizard: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                  登录密码 <span className="text-xs font-normal text-[#94A3B8]">(≥6位)</span>
+                <label className="block text-[13px] font-medium text-body">
+                  登录密码 <span className="text-xs font-normal text-muted-soft">(≥6位)</span>
                 </label>
                 <input
                   type="password"
@@ -144,7 +144,7 @@ export const SetupWizard: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   确认密码
                 </label>
                 <input
@@ -170,59 +170,52 @@ export const SetupWizard: React.FC = () => {
           </form>
         </div>
 
-        <div className="text-xs text-[#94A3B8] flex items-center justify-between">
+        <div className="text-xs text-muted-soft flex items-center justify-between">
           <span>本地 SQLite WAL 高并发引擎已就绪</span>
           <span>100% 私有化数据主权</span>
         </div>
       </div>
 
-      {/* 右栏：同色系通透浅灰蓝桌面端实景预览舱（告别黑白割裂） */}
-      <div className="hidden lg:flex lg:w-[52%] bg-[#F3F6FB] dark:bg-[#090D16] border-l border-[#E2E8F0] dark:border-[#1E293B] relative overflow-hidden items-center justify-center p-12">
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.08), transparent 55%), radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.08), transparent 50%)',
-          }}
-        />
+      {/* 右栏：奶油卡片色块上的产品实景预览 */}
+      <div className="hidden lg:flex lg:w-[52%] bg-card relative overflow-hidden items-center justify-center p-12">
 
         <div className="relative z-10 w-full max-w-[500px] space-y-6">
           <div className="space-y-2">
-            <Badge variant="blue" dot>
+            <Badge variant="neutral" dot>
               外贸团队客户资产协同底座
             </Badge>
-            <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-white leading-snug">
+            <h2 className="font-serif text-[28px] leading-[1.2] tracking-[-0.01em] font-normal text-foreground">
               主号锁客自动派单，私号跟进全程留痕
             </h2>
-            <p className="text-sm text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               无需繁琐官方 API 审批，手机扫码即可接入多账号双语收件箱与收款账号防篡改风控盾。
             </p>
           </div>
 
           {/* 拟真微缩工作台窗口 */}
-          <div className="ui-float overflow-hidden">
-            <div className="h-11 px-4 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#111726] flex items-center justify-between">
+          <div className="rounded-xl bg-dark text-dark-fg overflow-hidden">
+            <div className="h-11 px-4 border-b border-dark-elevated bg-dark-soft flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Avatar name="Carlos Silva" size="xs" badge="BR" />
-                <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                <span className="text-xs font-semibold text-dark-fg">
                   Carlos Silva
                 </span>
-                <span className="text-[11px] font-mono text-[#64748B]">+55 11 ****-7788</span>
+                <span className="text-[11px] font-mono text-dark-fg-soft">+55 11 ****-7788</span>
               </div>
               <Badge variant="emerald" dot>
                 跨 2 号自动合流
               </Badge>
             </div>
 
-            <div className="p-4 space-y-3 bg-white dark:bg-[#151C2C]">
+            <div className="p-4 space-y-3">
               {/* 买家消息 */}
               <div className="flex items-start gap-2.5">
                 <Avatar name="Carlos Silva" size="sm" />
-                <div className="rounded-2xl rounded-tl-sm border border-[#E2E8F0] dark:border-[#283347] bg-[#F8FAFC] dark:bg-[#1B2436] px-3.5 py-2.5 max-w-[360px] space-y-1.5">
-                  <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+                <div className="rounded-lg rounded-tl-sm bg-dark-elevated px-3.5 py-2.5 max-w-[360px] space-y-1.5">
+                  <p className="text-xs text-dark-fg">
                     Olá! Podemos fechar 500 unidades hoje. Qual é a conta PayPal oficial?
                   </p>
-                  <div className="pt-1.5 border-t border-[#E2E8F0] dark:border-[#2A364B] flex items-start gap-1.5 text-xs text-[#2563EB] dark:text-[#60A5FA]">
+                  <div className="pt-1.5 border-t border-white/10 flex items-start gap-1.5 text-xs text-dark-fg-soft">
                     <Languages className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>您好！今天可以敲定 500 台订单，请问官方 PayPal 收款账号是多少？</span>
                   </div>
@@ -230,10 +223,10 @@ export const SetupWizard: React.FC = () => {
               </div>
 
               {/* 坐席合规回复 */}
-              <div className="ml-auto max-w-[340px] rounded-2xl rounded-tr-sm bg-[#2563EB] text-white px-3.5 py-2.5 space-y-1 shadow-sm">
-                <div className="flex items-center justify-between text-[10.5px] text-blue-100">
+              <div className="ml-auto max-w-[340px] rounded-lg rounded-tr-sm bg-primary text-white px-3.5 py-2.5 space-y-1">
+                <div className="flex items-center justify-between text-[10.5px] text-white/75">
                   <span>工作台 · 官网主号</span>
-                  <CheckCheck className="w-3.5 h-3.5 text-sky-200" />
+                  <CheckCheck className="w-3.5 h-3.5 text-white/75" />
                 </div>
                 <p className="text-xs leading-relaxed">
                   Perfeito! Nossa conta oficial verificada é finance@company.com.
@@ -241,22 +234,22 @@ export const SetupWizard: React.FC = () => {
               </div>
 
               {/* 风控拦截示例 */}
-              <div className="rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/80 dark:bg-rose-950/35 p-3 flex items-start gap-2.5">
-                <Ban className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 flex items-start gap-2.5">
+                <Ban className="w-4 h-4 text-[#e07a7a] shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  <div className="text-xs font-semibold text-[#f0a3a3]">
                     Sealo Shield 已自动阻断非白名单收款账号
                   </div>
-                  <div className="text-[11.5px] text-rose-600/85 dark:text-rose-300/80">
+                  <div className="text-[11.5px] text-dark-fg-soft">
                     检测到未登记个人收款地址，已当场拦截发信并同步老板审计台。
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="px-4 py-2.5 bg-[#F8FAFC] dark:bg-[#111726] border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between text-[11.5px] text-[#64748B]">
+            <div className="px-4 py-2.5 bg-dark-soft border-t border-dark-elevated flex items-center justify-between text-[11.5px] text-dark-fg-soft">
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-teal" />
                 号码脱敏与防撤回固证已开启
               </span>
               <span className="font-mono">Socks5 一号一IP保护</span>

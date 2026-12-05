@@ -308,12 +308,12 @@ function formatTimeoutDuration(mins: number): string {
 }
 
 const SEAT_AVATAR_PALETTES = [
-  'bg-gradient-to-br from-blue-500 to-indigo-600 text-white',
-  'bg-gradient-to-br from-violet-500 to-purple-600 text-white',
-  'bg-gradient-to-br from-cyan-500 to-blue-600 text-white',
-  'bg-gradient-to-br from-emerald-500 to-teal-600 text-white',
-  'bg-gradient-to-br from-amber-500 to-orange-600 text-white',
-  'bg-gradient-to-br from-rose-500 to-pink-600 text-white',
+  'bg-[#cc785c] text-white',
+  'bg-[#3d3d3a] text-[#faf9f5]',
+  'bg-[#5db8a6] text-white',
+  'bg-[#e8a55a] text-[#141413]',
+  'bg-[#8e8b82] text-white',
+  'bg-[#a9583e] text-white',
 ];
 
 function hashSeatName(str: string): number {
@@ -357,18 +357,18 @@ const SeatMicroAvatar: React.FC<{
           src={resolvedSrc}
           alt={name}
           onError={() => setImgFailed(true)}
-          className="w-5 h-5 rounded-md object-cover bg-[#E2E8F0] dark:bg-[#1E293B] shadow-sm ring-1 ring-black/[0.08] dark:ring-white/15 select-none"
+          className="w-5 h-5 rounded-md object-cover bg-accent shadow-sm ring-1 ring-border select-none"
         />
       ) : (
         <span
-          className={`w-5 h-5 rounded-md text-[10px] font-semibold flex items-center justify-center shadow-sm ring-1 ring-inset ring-white/25 select-none leading-none ${avatarMeta.palette}`}
+          className={`w-5 h-5 rounded-md text-[10px] font-semibold flex items-center justify-center shadow-sm ring-1 ring-inset ring-background/25 select-none leading-none ${avatarMeta.palette}`}
         >
           {avatarMeta.initials}
         </span>
       )}
       <span
         className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ring-[1.5px] ${
-          active ? 'ring-white dark:ring-[#192234]' : 'ring-[#F6F8FB] dark:ring-[#0D1320]'
+          active ? 'ring-background' : 'ring-border'
         } ${dotColor}`}
       />
     </span>
@@ -381,7 +381,7 @@ function renderSidebarCount(
 ) {
   if (count <= 0) {
     return (
-      <span className="font-mono text-[11px] text-[#CBD5E1] dark:text-[#475569] px-1 select-none transition-colors group-hover:text-[#94A3B8] shrink-0">
+      <span className="font-mono text-[11px] text-muted-soft px-1 select-none transition-colors group-hover:text-muted-soft shrink-0">
         0
       </span>
     );
@@ -389,7 +389,7 @@ function renderSidebarCount(
   const active = Boolean(opts?.active);
   const tone = opts?.tone || 'default';
   const cls = active
-    ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/25 dark:text-[#93C5FD] font-semibold'
+    ? 'bg-accent text-primary font-semibold'
     : tone === 'rose'
     ? 'bg-rose-100/90 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 ring-1 ring-inset ring-rose-500/20 font-semibold'
     : tone === 'emerald'
@@ -398,7 +398,7 @@ function renderSidebarCount(
     ? 'bg-amber-100/90 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 ring-1 ring-inset ring-amber-500/20 font-semibold'
     : tone === 'orange'
     ? 'bg-orange-100/90 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300 ring-1 ring-inset ring-orange-500/20 font-semibold'
-    : 'bg-[#E2E8F0]/85 text-[#334155] dark:bg-[#1E293B] dark:text-[#CBD5E1] font-medium';
+    : 'bg-accent/85 text-body font-medium';
   return (
     <span
       className={`px-1.5 py-0.5 min-w-[20px] text-center rounded-full font-mono text-[11px] leading-none shrink-0 ${cls}`}
@@ -434,7 +434,7 @@ const QUAL_OPTIONS: {
     value: 'unprocessed',
     label: '未定级',
     tip: '新进线默认状态，留在「我的会话」常规跟进',
-    activeClass: 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm',
+    activeClass: 'bg-background text-foreground shadow-sm',
   },
   {
     value: 'key',
@@ -458,7 +458,7 @@ const QUAL_OPTIONS: {
     value: 'invalid',
     label: '无效',
     tip: '移入左侧「无效线索池」并自动释放坐席归属',
-    activeClass: 'bg-slate-600 text-white shadow-sm',
+    activeClass: 'bg-muted-foreground text-white shadow-sm',
   },
 ];
 
@@ -521,12 +521,12 @@ const POOL_MOVE_OPTIONS: {
     desc: '广告推销 / 空错号 / 非目标客群',
     Icon: ArchiveX,
     iconBoxClass:
-      'bg-slate-200/85 text-slate-600 ring-1 ring-slate-300/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
+      'bg-accent/85 text-body ring-1 ring-input/80',
     hoverCardClass:
-      'hover:border-slate-400 hover:bg-slate-100/85 dark:hover:border-slate-500 dark:hover:bg-slate-800/70',
+      'hover:border-muted-soft hover:bg-secondary/85',
     activeCardClass:
-      'border-slate-400 bg-slate-100 ring-1 ring-slate-300 dark:border-slate-500 dark:bg-slate-800/85 dark:ring-slate-600',
-    activeBadgeClass: 'bg-slate-600 text-white',
+      'border-muted-soft bg-secondary ring-1 ring-input',
+    activeBadgeClass: 'bg-muted-foreground text-white',
     defaultRelease: true,
   },
   {
@@ -535,12 +535,12 @@ const POOL_MOVE_OPTIONS: {
     desc: '释放坐席归属，供团队重新认领',
     Icon: Globe2,
     iconBoxClass:
-      'bg-sky-100 text-sky-600 ring-1 ring-sky-200/80 dark:bg-sky-950/70 dark:text-sky-400 dark:ring-sky-800/60',
+      'bg-accent text-primary ring-1 ring-primary/40',
     hoverCardClass:
-      'hover:border-sky-300 hover:bg-sky-50/65 dark:hover:border-sky-700/80 dark:hover:bg-sky-950/35',
+      'hover:border-primary/50 hover:bg-accent/65',
     activeCardClass:
-      'border-sky-400 bg-sky-50/90 ring-1 ring-sky-300/70 dark:border-sky-600 dark:bg-sky-950/45 dark:ring-sky-700/50',
-    activeBadgeClass: 'bg-sky-600 text-white',
+      'border-primary bg-accent/90 ring-1 ring-primary/50',
+    activeBadgeClass: 'bg-primary text-white',
     defaultRelease: true,
   },
 ];
@@ -5821,20 +5821,20 @@ export const InboxThreeColumn: React.FC = () => {
     if (ack === 'read') {
       return (
         <span title="客户已读" className="inline-flex">
-          <CheckCheck className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+          <CheckCheck className="w-3.5 h-3.5 text-primary" />
         </span>
       );
     }
     if (ack === 'delivered') {
       return (
         <span title="已送达" className="inline-flex">
-          <CheckCheck className="w-3.5 h-3.5 text-[#64748B]" />
+          <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
         </span>
       );
     }
     return (
       <span title="已发出" className="inline-flex">
-        <Check className="w-3.5 h-3.5 text-[#94A3B8]" />
+        <Check className="w-3.5 h-3.5 text-muted-soft" />
       </span>
     );
   };
@@ -5847,22 +5847,22 @@ export const InboxThreeColumn: React.FC = () => {
           href={authUrl}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/90 dark:bg-[#0E1626] border border-[#CBD5E1]/80 dark:border-[#2A3B59] hover:border-[#2563EB] transition-colors min-w-[230px] max-w-[340px]"
+          className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-background/90 border border-input/80 hover:border-primary transition-colors min-w-[230px] max-w-[340px]"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/45 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-[#0F172A] dark:text-white truncate">
+              <div className="text-[13px] font-semibold text-foreground truncate">
                 {fileTitle}
               </div>
-              <div className="text-xs font-mono text-[#64748B] dark:text-[#94A3B8]">
+              <div className="text-xs font-mono text-muted-foreground">
                 {extLabel} 附件 · 点击预览或下载
               </div>
             </div>
           </div>
-          <Download className="w-4 h-4 text-[#64748B] shrink-0" />
+          <Download className="w-4 h-4 text-muted-foreground shrink-0" />
         </a>
         {extraCaption && (
           <p className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">
@@ -5883,7 +5883,7 @@ export const InboxThreeColumn: React.FC = () => {
         <div className="space-y-2">
           <div
             onClick={() => setLightboxUrl(authUrl)}
-            className="relative group/img cursor-zoom-in rounded-xl overflow-hidden border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.03] max-w-[320px]"
+            className="relative group/img cursor-zoom-in rounded-xl overflow-hidden border border-border bg-foreground/[0.03] max-w-[320px]"
           >
             <img
               src={authUrl}
@@ -5892,8 +5892,8 @@ export const InboxThreeColumn: React.FC = () => {
               onLoad={handleTimelineImageLoad}
               className="max-h-64 w-auto object-contain block"
             />
-            <div className="absolute inset-0 bg-slate-900/0 group-hover/img:bg-slate-900/20 transition-colors flex items-center justify-center">
-              <span className="opacity-0 group-hover/img:opacity-100 transition-opacity px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-xs inline-flex items-center gap-1">
+            <div className="absolute inset-0 bg-dark/0 group-hover/img:bg-dark/20 transition-colors flex items-center justify-center">
+              <span className="opacity-0 group-hover/img:opacity-100 transition-opacity px-2.5 py-1 rounded-full bg-dark/75 text-white text-xs inline-flex items-center gap-1">
                 <ZoomIn className="w-3 h-3" />
                 点击放大
               </span>
@@ -5924,7 +5924,7 @@ export const InboxThreeColumn: React.FC = () => {
 
       return (
         <div className="space-y-2">
-          <div className="rounded-xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] bg-slate-950 max-w-[340px]">
+          <div className="rounded-xl overflow-hidden border border-border bg-dark max-w-[340px]">
             <video
               src={authUrl}
               controls
@@ -5934,9 +5934,9 @@ export const InboxThreeColumn: React.FC = () => {
               onError={() => setMediaLoadFailedIds((p) => ({ ...p, [m.id]: true }))}
               className="max-h-72 w-full block"
             />
-            <div className="px-2.5 py-1.5 bg-white/95 dark:bg-[#0E1626] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+            <div className="px-2.5 py-1.5 bg-background/95 border-t border-border flex items-center justify-between gap-2 text-xs text-body">
               <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
-                <Film className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+                <Film className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="truncate">{fileTitle}</span>
               </span>
               <a
@@ -5944,7 +5944,7 @@ export const InboxThreeColumn: React.FC = () => {
                 download={fileTitle}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA] hover:underline shrink-0"
+                className="inline-flex items-center gap-1 text-primary hover:underline shrink-0"
               >
                 <Download className="w-3 h-3" />
                 <span>下载</span>
@@ -5973,13 +5973,13 @@ export const InboxThreeColumn: React.FC = () => {
 
       return (
         <div className="space-y-2 min-w-[240px] max-w-[340px]">
-          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-[#0E1626] border border-[#CBD5E1]/80 dark:border-[#2A3B59] space-y-2">
+          <div className="p-2.5 rounded-xl bg-background/90 border border-input/80 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/45 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
                   <Music className="w-4 h-4" />
                 </div>
-                <div className="text-[13px] font-semibold text-[#0F172A] dark:text-white truncate">
+                <div className="text-[13px] font-semibold text-foreground truncate">
                   {fileTitle}
                 </div>
               </div>
@@ -5988,7 +5988,7 @@ export const InboxThreeColumn: React.FC = () => {
                 download={fileTitle}
                 target="_blank"
                 rel="noreferrer"
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#2563EB] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/40 transition-colors shrink-0"
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-accent transition-colors shrink-0"
                 title="下载音频文件"
               >
                 <Download className="w-4 h-4" />
@@ -6014,7 +6014,7 @@ export const InboxThreeColumn: React.FC = () => {
     if (m.msg_type === 'sticker') {
       if (mediaLoadFailedIds[m.id]) {
         return (
-          <p className="text-[13.5px] leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
+          <p className="text-[13.5px] leading-relaxed text-body">
             {m.content || '[贴纸表情]'}
           </p>
         );
@@ -6069,7 +6069,7 @@ export const InboxThreeColumn: React.FC = () => {
           <button
             type="button"
             onClick={() => setExpandedMsgIds((p) => ({ ...p, [msgId]: !expanded }))}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
             {expanded ? (
               <>
@@ -6106,8 +6106,8 @@ export const InboxThreeColumn: React.FC = () => {
         contacts.filter((c) => isUserContactParticipant(c, user?.id) && !classifyContactPools(c).isNoiseReduced)
           .length,
       icon: <UserCheck className="w-3.5 h-3.5" />,
-      iconIdleCls: 'bg-blue-50 text-[#2563EB] dark:bg-blue-950/50 dark:text-blue-400',
-      iconActiveCls: 'bg-[#2563EB] text-white shadow-sm shadow-blue-500/25',
+      iconIdleCls: 'bg-accent text-primary',
+      iconActiveCls: 'bg-primary text-white shadow-sm',
       tip: '归属在我名下的活跃与重点跟进会话（待培育与无效线索已自动降噪）',
     },
     {
@@ -6135,8 +6135,8 @@ export const InboxThreeColumn: React.FC = () => {
       label: '全部会话',
       count: treeData?.pool_counts.all ?? contacts.length,
       icon: <Inbox className="w-3.5 h-3.5" />,
-      iconIdleCls: 'bg-slate-200/75 text-[#475569] dark:bg-[#1E293B] dark:text-[#94A3B8]',
-      iconActiveCls: 'bg-[#2563EB] text-white shadow-sm shadow-blue-500/25',
+      iconIdleCls: 'bg-accent/75 text-body',
+      iconActiveCls: 'bg-primary text-white shadow-sm',
       tip: '权限范围内的全部客户会话',
     },
   ];
@@ -6182,7 +6182,7 @@ export const InboxThreeColumn: React.FC = () => {
       label: '无效线索池',
       count: treeData?.pool_counts.pool_invalid ?? 0,
       icon: <ArchiveX className="w-[15px] h-[15px]" />,
-      iconCls: 'text-[#94A3B8] dark:text-[#64748B]',
+      iconCls: 'text-muted-soft',
       badgeTone: 'default',
       tip: '广告推销 / 空错号等无效线索（自动释放坐席归属并降噪）',
     },
@@ -6266,15 +6266,15 @@ export const InboxThreeColumn: React.FC = () => {
       <aside
         className={`${
           ownerTreeCollapsed ? 'w-[56px]' : 'w-[224px]'
-        } border-r border-[#E2E8F0] dark:border-[#222B3C] bg-[#F6F8FB] dark:bg-[#0D1320] flex flex-col shrink-0 transition-[width] duration-200 select-none`}
+        } border-r border-border bg-secondary flex flex-col shrink-0 transition-[width] duration-200 select-none`}
       >
-        <div className="h-[52px] px-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-2 shrink-0">
+        <div className="h-[52px] px-3 border-b border-border flex items-center justify-between gap-2 shrink-0">
           {!ownerTreeCollapsed && (
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white truncate">
+              <span className="text-[13.5px] font-semibold text-foreground truncate">
                 聊天视图
               </span>
-              <span className="px-1.5 py-0.5 rounded-md bg-[#E2E8F0]/80 dark:bg-[#1E293B] text-[11px] font-mono font-medium text-[#64748B] dark:text-[#94A3B8] leading-none">
+              <span className="px-1.5 py-0.5 rounded-md bg-accent/80 text-[11px] font-mono font-medium text-muted-foreground leading-none">
                 {treeData?.pool_counts.all ?? contacts.length}
               </span>
             </div>
@@ -6283,7 +6283,7 @@ export const InboxThreeColumn: React.FC = () => {
             type="button"
             onClick={toggleOwnerTree}
             title={ownerTreeCollapsed ? '展开聊天视图栏' : '收起聊天视图栏'}
-            className={`w-7 h-7 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-white dark:hover:bg-[#192234] flex items-center justify-center transition-colors shrink-0 ${
+            className={`w-7 h-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-background flex items-center justify-center transition-colors shrink-0 ${
               ownerTreeCollapsed ? 'mx-auto' : ''
             }`}
           >
@@ -6310,18 +6310,18 @@ export const InboxThreeColumn: React.FC = () => {
                   title={`${pv.label} (${pv.count})`}
                   className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
                     active
-                      ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-[0_1px_3px_rgba(15,23,42,0.08),0_0_0_1px_rgba(37,99,235,0.22)] dark:shadow-none dark:ring-1 dark:ring-[#2A3954]'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-[#151D2C]'
+                      ? 'bg-background text-primary shadow-[0_1px_3px_rgba(20,20,19,0.08),0_0_0_1px_rgba(204,120,92,0.22)] dark:shadow-none dark:ring-1 dark:ring-border'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-background/70'
                   }`}
                 >
                   {pv.icon}
                   {pv.key === 'pool_unassigned' && pv.count > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-500 ring-2 ring-[#F6F8FB] dark:ring-[#0D1320]" />
+                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-500 ring-2 ring-border" />
                   )}
                 </button>
               );
             })}
-            <div className="w-5 border-t border-[#E2E8F0] dark:border-[#1E293B] my-1" />
+            <div className="w-5 border-t border-border my-1" />
             {qualityPoolItems.map((item) => {
               const active = !activeCustomViewId && ownerFilter === item.key;
               return (
@@ -6335,8 +6335,8 @@ export const InboxThreeColumn: React.FC = () => {
                   title={`${item.label} (${item.count})`}
                   className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
                     active
-                      ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-[0_1px_3px_rgba(15,23,42,0.08),0_0_0_1px_rgba(37,99,235,0.22)] dark:shadow-none dark:ring-1 dark:ring-[#2A3954]'
-                      : `${item.iconCls} hover:bg-white/70 dark:hover:bg-[#151D2C]`
+                      ? 'bg-background text-primary shadow-[0_1px_3px_rgba(20,20,19,0.08),0_0_0_1px_rgba(204,120,92,0.22)] dark:shadow-none dark:ring-1 dark:ring-border'
+                      : `${item.iconCls} hover:bg-background/70`
                   }`}
                 >
                   {item.icon}
@@ -6361,8 +6361,8 @@ export const InboxThreeColumn: React.FC = () => {
                     }}
                     className={`group w-full h-9 px-2 rounded-xl text-[13px] flex items-center justify-between gap-2 transition-all ${
                       active
-                        ? 'bg-white dark:bg-[#192234] text-[#0F172A] dark:text-white font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05)] dark:shadow-none dark:ring-1 dark:ring-[#2A3954]'
-                        : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-white/65 dark:hover:bg-[#141C2B] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                        ? 'bg-background text-foreground font-semibold shadow-[0_1px_3px_rgba(20,20,19,0.06),0_0_0_1px_rgba(20,20,19,0.05)] dark:shadow-none dark:ring-1 dark:ring-border'
+                        : 'text-body hover:bg-background/65 hover:text-foreground font-medium'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -6382,23 +6382,23 @@ export const InboxThreeColumn: React.FC = () => {
             </div>
 
             {/* 区块 B：自定义视图（+ 保存当前筛选书签） */}
-            <div className="space-y-1.5 pt-2.5 border-t border-[#E2E8F0]/80 dark:border-[#1E293B]">
+            <div className="space-y-1.5 pt-2.5 border-t border-border/80">
               <div className="px-1.5 flex items-center justify-between gap-1">
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#94A3B8] dark:text-[#64748B]">
-                  <Bookmark className="w-3 h-3 text-[#94A3B8]" />
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted-soft">
+                  <Bookmark className="w-3 h-3 text-muted-soft" />
                   <span>自定义视图</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setSaveViewFormOpen((v) => !v)}
-                  className="px-1.5 py-0.5 rounded-md text-[11.5px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/30 transition-colors"
+                  className="px-1.5 py-0.5 rounded-md text-[11.5px] font-medium text-primary hover:bg-accent transition-colors"
                 >
                   + 保存当前
                 </button>
               </div>
 
               {saveViewFormOpen && (
-                <div className="p-2 rounded-xl bg-white dark:bg-[#141B29] border border-[#93C5FD] dark:border-[#1E40AF] shadow-sm space-y-1.5">
+                <div className="p-2 rounded-xl bg-background border border-primary/50 shadow-sm space-y-1.5">
                   <input
                     type="text"
                     autoFocus
@@ -6409,20 +6409,20 @@ export const InboxThreeColumn: React.FC = () => {
                       if (e.key === 'Escape') setSaveViewFormOpen(false);
                     }}
                     placeholder="输入视图名称..."
-                    className="w-full h-7 px-2 rounded-lg border border-[#CBD5E1] dark:border-[#2A3548] bg-[#F8FAFC] dark:bg-[#0D121D] text-xs text-[#0F172A] dark:text-white focus:outline-none focus:border-[#2563EB]"
+                    className="w-full h-7 px-2 rounded-lg border border-input bg-secondary text-xs text-foreground focus:outline-none focus:border-primary"
                   />
                   <div className="flex items-center justify-end gap-1">
                     <button
                       type="button"
                       onClick={() => setSaveViewFormOpen(false)}
-                      className="h-6 px-2 text-xs text-[#64748B] hover:text-[#0F172A] dark:hover:text-white"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                     >
                       取消
                     </button>
                     <button
                       type="button"
                       onClick={handleSaveCustomView}
-                      className="h-6 px-2.5 rounded-md bg-[#2563EB] text-white text-xs font-medium"
+                      className="h-6 px-2.5 rounded-md bg-primary text-white text-xs font-medium"
                     >
                       保存
                     </button>
@@ -6438,8 +6438,8 @@ export const InboxThreeColumn: React.FC = () => {
                       key={cv.id}
                       className={`group flex items-center gap-1 rounded-xl px-2.5 h-8 text-[12.5px] transition-all ${
                         active
-                          ? 'bg-white dark:bg-[#192234] text-[#0F172A] dark:text-white font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05)] dark:shadow-none dark:ring-1 dark:ring-[#2A3954]'
-                          : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-white/65 dark:hover:bg-[#141C2B] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                          ? 'bg-background text-foreground font-semibold shadow-[0_1px_3px_rgba(20,20,19,0.06),0_0_0_1px_rgba(20,20,19,0.05)] dark:shadow-none dark:ring-1 dark:ring-border'
+                          : 'text-body hover:bg-background/65 hover:text-foreground font-medium'
                       }`}
                     >
                       <button
@@ -6454,7 +6454,7 @@ export const InboxThreeColumn: React.FC = () => {
                         type="button"
                         onClick={() => handleDeleteCustomView(cv.id)}
                         title="移除自定义视图"
-                        className="opacity-0 group-hover:opacity-100 text-[#94A3B8] hover:text-rose-600 p-0.5 rounded transition-opacity shrink-0"
+                        className="opacity-0 group-hover:opacity-100 text-muted-soft hover:text-rose-600 p-0.5 rounded transition-opacity shrink-0"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -6465,13 +6465,13 @@ export const InboxThreeColumn: React.FC = () => {
             </div>
 
             {/* 区块 C：团队坐席（独立分组 + 树形引导竖线 + 微缩头像） */}
-            <div className="space-y-1.5 pt-2.5 border-t border-[#E2E8F0]/80 dark:border-[#1E293B]">
+            <div className="space-y-1.5 pt-2.5 border-t border-border/80">
               <div className="px-1.5 flex items-center justify-between gap-1">
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-[#94A3B8] dark:text-[#64748B]">
-                  <Users className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted-soft">
+                  <Users className="w-3.5 h-3.5 text-muted-soft" />
                   <span>团队坐席</span>
                 </span>
-                <span className="font-mono text-[11px] text-[#94A3B8] dark:text-[#64748B]">
+                <span className="font-mono text-[11px] text-muted-soft">
                   {(treeData?.seats || []).length} 人
                 </span>
               </div>
@@ -6489,12 +6489,12 @@ export const InboxThreeColumn: React.FC = () => {
                             [grp.groupName]: !collapsed,
                           }))
                         }
-                        className="group w-full h-8 px-2 rounded-lg hover:bg-white/70 dark:hover:bg-[#141C2B] flex items-center justify-between gap-1.5 text-[12.5px] font-semibold text-[#334155] dark:text-[#CBD5E1] transition-colors"
+                        className="group w-full h-8 px-2 rounded-lg hover:bg-background/70 flex items-center justify-between gap-1.5 text-[12.5px] font-semibold text-body transition-colors"
                       >
                         <span className="flex items-center gap-1.5 min-w-0">
                           <ChevronRight
-                            className={`w-3.5 h-3.5 text-[#94A3B8] shrink-0 transition-transform duration-150 ${
-                              collapsed ? '' : 'rotate-90 text-[#64748B]'
+                            className={`w-3.5 h-3.5 text-muted-soft shrink-0 transition-transform duration-150 ${
+                              collapsed ? '' : 'rotate-90 text-muted-foreground'
                             }`}
                           />
                           <span className="truncate">{grp.groupName}</span>
@@ -6503,14 +6503,14 @@ export const InboxThreeColumn: React.FC = () => {
                       </button>
 
                       {!collapsed && (
-                        <div className="ml-[15px] pl-2.5 border-l border-[#CBD5E1]/80 dark:border-[#263246] space-y-0.5 py-0.5">
+                        <div className="ml-[15px] pl-2.5 border-l border-input/80 space-y-0.5 py-0.5">
                           {grp.members.map((seat) => {
                             const active = !activeCustomViewId && ownerFilter === seat.user_id;
                             const dotColor = seat.private_channel_online
                               ? 'bg-emerald-500'
                               : seat.has_private_channel
                               ? 'bg-amber-500'
-                              : 'bg-slate-300 dark:bg-slate-600';
+                              : 'bg-accent';
                             const statusTip = seat.private_channel_online
                               ? `${seat.display_name} · 个人号「${seat.private_channel_name || '已连接'}」在线`
                               : seat.has_private_channel
@@ -6528,8 +6528,8 @@ export const InboxThreeColumn: React.FC = () => {
                                 }}
                                 className={`group w-full h-8 px-2 rounded-xl text-[12.5px] flex items-center justify-between gap-2 transition-all ${
                                   active
-                                    ? 'bg-white dark:bg-[#192234] text-[#0F172A] dark:text-white font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05)] dark:shadow-none dark:ring-1 dark:ring-[#2A3954]'
-                                    : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-white/65 dark:hover:bg-[#141C2B] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                                    ? 'bg-background text-foreground font-semibold shadow-[0_1px_3px_rgba(20,20,19,0.06),0_0_0_1px_rgba(20,20,19,0.05)] dark:shadow-none dark:ring-1 dark:ring-border'
+                                    : 'text-body hover:bg-background/65 hover:text-foreground font-medium'
                                 }`}
                               >
                                 <span className="flex items-center gap-2 min-w-0">
@@ -6541,7 +6541,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   />
                                   <span className="truncate">{seat.display_name}</span>
                                   {seat.user_id === user?.id && (
-                                    <span className="px-1 py-px rounded bg-[#EFF6FF] dark:bg-[#1E3A8A]/45 text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] leading-none shrink-0">
+                                    <span className="px-1 py-px rounded bg-accent text-[10px] font-semibold text-primary leading-none shrink-0">
                                       我
                                     </span>
                                   )}
@@ -6559,8 +6559,8 @@ export const InboxThreeColumn: React.FC = () => {
             </div>
 
             {/* 区块 D：客户价值分层（4 池体系 + 语义图标） */}
-            <div className="space-y-1.5 pt-2.5 border-t border-[#E2E8F0]/80 dark:border-[#1E293B]">
-              <div className="px-1.5 text-[11px] font-semibold tracking-wide text-[#94A3B8] dark:text-[#64748B]">
+            <div className="space-y-1.5 pt-2.5 border-t border-border/80">
+              <div className="px-1.5 text-[11px] font-semibold tracking-wide text-muted-soft">
                 客户价值分层
               </div>
               <div className="space-y-0.5">
@@ -6577,14 +6577,14 @@ export const InboxThreeColumn: React.FC = () => {
                       }}
                       className={`group w-full h-[34px] px-2.5 rounded-xl text-[12.5px] flex items-center justify-between gap-2 transition-all ${
                         active
-                          ? 'bg-white dark:bg-[#192234] text-[#0F172A] dark:text-white font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05)] dark:shadow-none dark:ring-1 dark:ring-[#2A3954]'
-                          : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-white/65 dark:hover:bg-[#141C2B] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                          ? 'bg-background text-foreground font-semibold shadow-[0_1px_3px_rgba(20,20,19,0.06),0_0_0_1px_rgba(20,20,19,0.05)] dark:shadow-none dark:ring-1 dark:ring-border'
+                          : 'text-body hover:bg-background/65 hover:text-foreground font-medium'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <span
                           className={`shrink-0 flex items-center justify-center ${
-                            active ? 'text-[#2563EB] dark:text-[#60A5FA]' : item.iconCls
+                            active ? 'text-primary' : item.iconCls
                           }`}
                         >
                           {item.icon}
@@ -6602,14 +6602,14 @@ export const InboxThreeColumn: React.FC = () => {
       </aside>
 
       {/* 左二栏：高信噪比会话队列（未回视角 + [超时] 预警 + 渠道角标 + 客户标签） */}
-      <section className="w-[306px] border-r border-[#E2E8F0] dark:border-[#222B3C] flex flex-col bg-[#F8FAFC]/80 dark:bg-[#0F1522] shrink-0">
-        <div className="p-3 border-b border-[#E2E8F0] dark:border-[#222B3C] space-y-2.5">
+      <section className="w-[306px] border-r border-border flex flex-col bg-secondary/80 shrink-0">
+        <div className="p-3 border-b border-border space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white truncate">
+              <h2 className="text-[14.5px] font-semibold text-foreground truncate">
                 {queueHeadingLabel}
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-[#E2E8F0]/75 dark:bg-[#1E293B] text-xs font-mono text-[#475569] dark:text-[#94A3B8]">
+              <span className="px-2 py-0.5 rounded-full bg-accent/75 text-xs font-mono text-body">
                 {filteredContacts.length}
               </span>
             </div>
@@ -6619,7 +6619,7 @@ export const InboxThreeColumn: React.FC = () => {
                 type="button"
                 onClick={handleResetAllViews}
                 title="清除视图与筛选，回到全部会话"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] text-xs font-medium shrink-0 hover:opacity-85"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent text-primary text-xs font-medium shrink-0 hover:opacity-85"
               >
                 <span>清除视图</span>
                 <X className="w-3 h-3" />
@@ -6630,19 +6630,19 @@ export const InboxThreeColumn: React.FC = () => {
           {/* 搜索框 + 筛选按钮同行合并 */}
           <div ref={filterPopoverRef} className="flex items-center gap-1.5 relative">
             <div className="relative flex-1 min-w-0">
-              <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索客户名、邮箱、国家或号码..."
-                className="w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 transition-all"
+                className="w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-input/90 bg-background text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#475569]"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-soft hover:text-body"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -6654,14 +6654,14 @@ export const InboxThreeColumn: React.FC = () => {
               onClick={() => setFilterPopoverOpen((v) => !v)}
               className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
                 activeFilterCount > 0 || filterPopoverOpen
-                  ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] dark:bg-[#1E3A8A]/40 dark:text-[#60A5FA]'
-                  : 'border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#475569] dark:text-[#CBD5E1] hover:border-[#2563EB]'
+                  ? 'border-primary bg-accent text-primary'
+                  : 'border-input/90 bg-background text-body hover:border-primary'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>筛选</span>
               {activeFilterCount > 0 && (
-                <span className="px-1 rounded-full bg-[#2563EB] text-white font-mono text-xs leading-tight">
+                <span className="px-1 rounded-full bg-primary text-white font-mono text-xs leading-tight">
                   {activeFilterCount}
                 </span>
               )}
@@ -6670,7 +6670,7 @@ export const InboxThreeColumn: React.FC = () => {
             {filterPopoverOpen && (
               <div className="absolute right-0 top-full mt-1.5 w-72 max-h-[calc(100vh-140px)] overflow-y-auto rounded-xl ui-float p-2.5 z-40 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                  <span className="text-xs font-semibold text-foreground">
                     组合筛选条件
                   </span>
                   {activeFilterCount > 0 && (
@@ -6684,7 +6684,7 @@ export const InboxThreeColumn: React.FC = () => {
                         setFilterTimeoutOnly(false);
                         setActiveCustomViewId(null);
                       }}
-                      className="text-xs text-[#2563EB] hover:underline"
+                      className="text-xs text-primary hover:underline"
                     >
                       清空全部
                     </button>
@@ -6692,7 +6692,7 @@ export const InboxThreeColumn: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="flex items-center gap-2 text-xs text-[#334155] dark:text-[#CBD5E1] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-body cursor-pointer">
                     <input
                       type="checkbox"
                       checked={filterTimeoutOnly}
@@ -6700,11 +6700,11 @@ export const InboxThreeColumn: React.FC = () => {
                         setActiveCustomViewId(null);
                         setFilterTimeoutOnly(e.target.checked);
                       }}
-                      className="rounded border-[#CBD5E1]"
+                      className="rounded border-input"
                     />
                     <span>仅看 SLA 超时未回客户 (&ge;15m)</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-[#334155] dark:text-[#CBD5E1] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-body cursor-pointer">
                     <input
                       type="checkbox"
                       checked={filterUnlinkedOnly}
@@ -6712,11 +6712,11 @@ export const InboxThreeColumn: React.FC = () => {
                         setActiveCustomViewId(null);
                         setFilterUnlinkedOnly(e.target.checked);
                       }}
-                      className="rounded border-[#CBD5E1]"
+                      className="rounded border-input"
                     />
                     <span>仅看个人号待关联</span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-[#334155] dark:text-[#CBD5E1] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-body cursor-pointer">
                     <input
                       type="checkbox"
                       checked={filterSharedMainOnly}
@@ -6724,15 +6724,15 @@ export const InboxThreeColumn: React.FC = () => {
                         setActiveCustomViewId(null);
                         setFilterSharedMainOnly(e.target.checked);
                       }}
-                      className="rounded border-[#CBD5E1]"
+                      className="rounded border-input"
                     />
                     <span>仅看公共主号进线</span>
                   </label>
                 </div>
 
-                <div className="border-t border-[#F1F5F9] dark:border-[#222B3C] pt-2 space-y-1.5">
+                <div className="border-t border-border-soft pt-2 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#94A3B8]">按客户标签筛选</span>
+                    <span className="text-xs font-medium text-muted-soft">按客户标签筛选</span>
                     {tagFilterLabel !== null && (
                       <button
                         type="button"
@@ -6740,7 +6740,7 @@ export const InboxThreeColumn: React.FC = () => {
                           setActiveCustomViewId(null);
                           setTagFilterLabel(null);
                         }}
-                        className="text-xs text-[#2563EB] hover:underline"
+                        className="text-xs text-primary hover:underline"
                       >
                         清除标签
                       </button>
@@ -6755,15 +6755,15 @@ export const InboxThreeColumn: React.FC = () => {
                       }}
                       className={`px-2 py-1 rounded-md border text-xs inline-flex items-center gap-1 transition-colors ${
                         tagFilterLabel === null
-                          ? 'border-[#93C5FD] bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 dark:border-[#2563EB]/60 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                          : 'border-[#E2E8F0] dark:border-[#2A3548] bg-[#F8FAFC] dark:bg-[#151D2C] text-[#475569] dark:text-[#CBD5E1] hover:border-[#2563EB]/50'
+                          ? 'border-primary/50 bg-accent text-primary font-semibold'
+                          : 'border-border bg-secondary text-body hover:border-primary/50'
                       }`}
                     >
                       <span>全部</span>
                     </button>
                     {filterTagOptions.map((tg) => {
                       const isSel = tagFilterLabel === tg.label;
-                      const dotCls = tg.color ? getColorMeta(tg.color).dotClass : 'bg-[#2563EB]';
+                      const dotCls = tg.color ? getColorMeta(tg.color).dotClass : 'bg-primary';
                       return (
                         <button
                           key={tg.label}
@@ -6774,8 +6774,8 @@ export const InboxThreeColumn: React.FC = () => {
                           }}
                           className={`px-2 py-1 rounded-md border text-xs inline-flex items-center gap-1 transition-all ${
                             isSel
-                              ? `${resolveTagPillClass(tg.label, tagDict)} font-semibold ring-2 ring-[#2563EB]/25`
-                              : 'border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#151D2C] text-[#334155] dark:text-[#CBD5E1] hover:border-[#2563EB]/50'
+                              ? `${resolveTagPillClass(tg.label, tagDict)} font-semibold ring-2 ring-primary/25`
+                              : 'border-border bg-background text-body hover:border-primary/50'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}`} />
@@ -6789,8 +6789,8 @@ export const InboxThreeColumn: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="border-t border-[#F1F5F9] dark:border-[#222B3C] pt-2 space-y-1">
-                  <div className="text-xs font-medium text-[#94A3B8]">按跟进阶段筛选</div>
+                <div className="border-t border-border-soft pt-2 space-y-1">
+                  <div className="text-xs font-medium text-muted-soft">按跟进阶段筛选</div>
                   <div className="max-h-48 overflow-y-auto space-y-0.5">
                     <button
                       type="button"
@@ -6800,12 +6800,12 @@ export const InboxThreeColumn: React.FC = () => {
                       }}
                       className={`w-full h-7.5 px-2 rounded-lg text-xs flex items-center justify-between ${
                         stageFilterKey === null
-                          ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                          : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#192234]'
+                          ? 'bg-accent text-primary font-semibold'
+                          : 'text-body hover:bg-secondary'
                       }`}
                     >
                       <span>全部阶段</span>
-                      <span className="font-mono text-xs text-[#94A3B8]">
+                      <span className="font-mono text-xs text-muted-soft">
                         {ownerScopedContacts.length}
                       </span>
                     </button>
@@ -6822,15 +6822,15 @@ export const InboxThreeColumn: React.FC = () => {
                           }}
                           className={`w-full h-7.5 px-2 rounded-lg text-xs flex items-center justify-between gap-2 ${
                             isSel
-                              ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                              : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#192234]'
+                              ? 'bg-accent text-primary font-semibold'
+                              : 'text-body hover:bg-secondary'
                           }`}
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             <span className={`w-2 h-2 rounded-full shrink-0 ${cm.dotClass}`} />
                             <span className="truncate">{st.label}</span>
                           </span>
-                          <span className="font-mono text-xs text-[#94A3B8]">
+                          <span className="font-mono text-xs text-muted-soft">
                             {stageCountMap[st.key] || 0}
                           </span>
                         </button>
@@ -6840,14 +6840,14 @@ export const InboxThreeColumn: React.FC = () => {
                 </div>
 
                 {user?.role === 'admin' && (
-                  <div className="border-t border-[#F1F5F9] dark:border-[#222B3C] pt-1.5 space-y-0.5">
+                  <div className="border-t border-border-soft pt-1.5 space-y-0.5">
                     <button
                       type="button"
                       onClick={() => {
                         setFilterPopoverOpen(false);
                         openDictModal('tags');
                       }}
-                      className="w-full h-7.5 px-2 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#2563EB] hover:bg-[#F8FAFC] dark:hover:bg-[#192234] flex items-center gap-1.5 transition-colors"
+                      className="w-full h-7.5 px-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-primary hover:bg-secondary flex items-center gap-1.5 transition-colors"
                     >
                       <Settings2 className="w-3.5 h-3.5" />
                       <span>配置客户标签字典...</span>
@@ -6858,7 +6858,7 @@ export const InboxThreeColumn: React.FC = () => {
                         setFilterPopoverOpen(false);
                         openDictModal('stages');
                       }}
-                      className="w-full h-7.5 px-2 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#2563EB] hover:bg-[#F8FAFC] dark:hover:bg-[#192234] flex items-center gap-1.5 transition-colors"
+                      className="w-full h-7.5 px-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-primary hover:bg-secondary flex items-center gap-1.5 transition-colors"
                     >
                       <Settings2 className="w-3.5 h-3.5" />
                       <span>配置跟进阶段字典...</span>
@@ -6870,7 +6870,7 @@ export const InboxThreeColumn: React.FC = () => {
           </div>
 
           {/* 会话类型切换：全部 | 单聊 | 群聊 */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0]/80 dark:border-[#222B3C]">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-secondary border border-border/80">
             {(
               [
                 { value: 'all', label: `全部(${ownerScopedContacts.length})` },
@@ -6886,11 +6886,11 @@ export const InboxThreeColumn: React.FC = () => {
                   onClick={() => setChatTypeFilter(tab.value)}
                   className={`h-6.5 rounded-md text-[11.5px] font-medium transition-all truncate px-1 inline-flex items-center justify-center gap-1 ${
                     active
-                      ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm font-semibold'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-background text-foreground shadow-sm font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {tab.value === 'group' && <Users className="w-3 h-3 shrink-0 text-violet-500" />}
+                  {tab.value === 'group' && <Users className="w-3 h-3 shrink-0 text-teal-500" />}
                   <span className="truncate">{tab.label}</span>
                 </button>
               );
@@ -6898,7 +6898,7 @@ export const InboxThreeColumn: React.FC = () => {
           </div>
 
           {/* 四段快捷视角切换：全部 | 未读 | 未回 | 有效 */}
-          <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0]/80 dark:border-[#222B3C]">
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-secondary border border-border/80">
             {(
               [
                 { value: 'all', label: '全部' },
@@ -6924,8 +6924,8 @@ export const InboxThreeColumn: React.FC = () => {
                   }}
                   className={`h-7 rounded-md text-xs font-medium transition-all truncate px-1 ${
                     active
-                      ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {tab.label}
@@ -6990,10 +6990,10 @@ export const InboxThreeColumn: React.FC = () => {
                 }}
                 className={`p-2.5 rounded-xl cursor-pointer transition-all flex items-start gap-2.5 ${
                   selected
-                    ? 'bg-white dark:bg-[#192234] shadow-[0_1px_3px_rgba(15,23,42,0.06),0_0_0_1px_rgba(37,99,235,0.28)]'
+                    ? 'bg-background shadow-[0_1px_3px_rgba(20,20,19,0.06),0_0_0_1px_rgba(204,120,92,0.28)]'
                     : hasUnreadWhisper
                     ? 'bg-amber-50/45 dark:bg-amber-950/20 ring-1 ring-amber-300/80 dark:ring-amber-700/60 hover:bg-amber-50/75 dark:hover:bg-amber-950/30'
-                    : 'hover:bg-white/75 dark:hover:bg-[#151D2C]'
+                    : 'hover:bg-background/75'
                 }`}
               >
                 {/* 头像 + 右下角通道角标 */}
@@ -7012,12 +7012,12 @@ export const InboxThreeColumn: React.FC = () => {
                           ? '个人扫码私号进线'
                           : '团队扫码主号进线'
                       }
-                      className={`w-4 h-4 rounded-full text-white text-xs font-bold flex items-center justify-center ring-2 ring-[#F8FAFC] dark:ring-[#0F1522] absolute -bottom-0.5 -right-0.5 ${
+                      className={`w-4 h-4 rounded-full text-white text-xs font-bold flex items-center justify-center ring-2 ring-border-soft absolute -bottom-0.5 -right-0.5 ${
                         isWabaLast
                           ? 'bg-emerald-600'
                           : isPrivateLast
-                          ? 'bg-[#2563EB]'
-                          : 'bg-indigo-600'
+                          ? 'bg-primary'
+                          : 'bg-primary'
                       }`}
                     >
                       {isWabaLast ? 'W' : isPrivateLast ? '私' : '主'}
@@ -7029,14 +7029,14 @@ export const InboxThreeColumn: React.FC = () => {
                   {/* Row 1: 置顶 + 群聊标识 + 客户名 + 时间 */}
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="flex items-center gap-1 min-w-0">
-                      {ct.is_pinned && <Pin className="w-3 h-3 text-[#2563EB] shrink-0" />}
+                      {ct.is_pinned && <Pin className="w-3 h-3 text-primary shrink-0" />}
                       {ct.is_group && (
-                        <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-violet-50 dark:bg-violet-950/60 border border-violet-200/80 dark:border-violet-800/70 text-[10px] font-semibold text-violet-700 dark:text-violet-300 shrink-0">
+                        <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/70 text-[10px] font-semibold text-teal-700 dark:text-teal-300 shrink-0">
                           <Users className="w-2.5 h-2.5" />
                           <span>{ct.member_count ? `群·${ct.member_count}` : '群聊'}</span>
                         </span>
                       )}
-                      <span className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white truncate">
+                      <span className="text-[13.5px] font-semibold text-foreground truncate">
                         {ct.display_name}
                       </span>
                       {!ct.is_group && ctQual !== 'unprocessed' && (
@@ -7048,7 +7048,7 @@ export const InboxThreeColumn: React.FC = () => {
                               ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300'
                               : ctQual === 'nurture'
                               ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300'
-                              : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                              : 'bg-secondary border-border text-muted-foreground'
                           }`}
                         >
                           {ctQual === 'key'
@@ -7061,7 +7061,7 @@ export const InboxThreeColumn: React.FC = () => {
                         </span>
                       )}
                     </span>
-                    <span className="whitespace-nowrap shrink-0 font-mono text-xs text-[#94A3B8]">
+                    <span className="whitespace-nowrap shrink-0 font-mono text-xs text-muted-soft">
                       {ct.last_msg_at || ''}
                     </span>
                   </div>
@@ -7084,7 +7084,7 @@ export const InboxThreeColumn: React.FC = () => {
                           ✓✓
                         </span>
                       )}
-                      <p className="text-[#64748B] dark:text-[#94A3B8] truncate">
+                      <p className="text-muted-foreground truncate">
                         {ct.last_msg_preview || '暂无聊天消息'}
                       </p>
                     </div>
@@ -7125,7 +7125,7 @@ export const InboxThreeColumn: React.FC = () => {
                       {extraTagCount > 0 && (
                         <span
                           title={`全部标签（${contactTags.length}）：${contactTags.join('、')}`}
-                          className="inline-flex items-center px-1 py-px rounded bg-[#EEF2F6] dark:bg-[#1E293B] border border-[#CBD5E1]/70 dark:border-[#334155] text-[10.5px] leading-[16px] font-mono font-medium text-[#64748B] dark:text-[#94A3B8] shrink-0"
+                          className="inline-flex items-center px-1 py-px rounded bg-secondary border border-input/70 text-[10.5px] leading-[16px] font-mono font-medium text-muted-foreground shrink-0"
                         >
                           +{extraTagCount}
                         </span>
@@ -7142,12 +7142,12 @@ export const InboxThreeColumn: React.FC = () => {
                             ]
                               .filter(Boolean)
                               .join('、')}`}
-                            className="px-1.5 py-px rounded bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-[10.5px] font-medium text-indigo-700 dark:text-indigo-300"
+                            className="px-1.5 py-px rounded bg-accent border border-primary/40 text-[10.5px] font-medium text-primary-active"
                           >
                             协同 · {(ct.collaborators?.length || 0) + (ct.owner_user_id ? 1 : 0)}人
                           </span>
                         )}
-                        <span className="text-[11px] text-violet-600 dark:text-violet-400 font-medium">
+                        <span className="text-[11px] text-teal-600 dark:text-teal-400 font-medium">
                           WhatsApp 群聊
                         </span>
                       </span>
@@ -7163,8 +7163,8 @@ export const InboxThreeColumn: React.FC = () => {
                               : zoneBadge.phase === 'morning'
                               ? 'bg-amber-100 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400'
                               : zoneBadge.phase === 'evening'
-                              ? 'bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                              : 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950/80 dark:text-indigo-400'
+                              ? 'bg-accent/80 text-body'
+                              : 'bg-accent text-primary'
                           }`}
                         >
                           {zoneBadge.phase === 'day' ? (
@@ -7177,12 +7177,12 @@ export const InboxThreeColumn: React.FC = () => {
                             <Moon className="w-2.5 h-2.5 fill-current" />
                           )}
                         </span>
-                        <span className="text-xs text-[#64748B] dark:text-[#94A3B8] font-mono leading-none">
+                        <span className="text-xs text-muted-foreground font-mono leading-none">
                           {zoneBadge.time24}
                         </span>
                       </span>
                     ) : (
-                      <span className="text-xs text-[#94A3B8] shrink-0">
+                      <span className="text-xs text-muted-soft shrink-0">
                         {zhCountry || '匿名'}
                       </span>
                     )}
@@ -7231,18 +7231,18 @@ export const InboxThreeColumn: React.FC = () => {
 
             return (
               <div className="py-14 px-5 text-center space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
+                <div className="w-10 h-10 rounded-xl bg-accent text-primary flex items-center justify-center mx-auto">
                   <MessageSquarePlus className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-[13.5px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <p className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                     {contacts.length === 0
                       ? '暂无客户会话'
                       : poolGuide
                       ? poolGuide.title
                       : '没有匹配的筛选结果'}
                   </p>
-                  <p className="text-xs text-[#94A3B8] leading-relaxed">
+                  <p className="text-xs text-muted-soft leading-relaxed">
                     {contacts.length === 0
                       ? enableSandboxSim
                         ? '绑定 WhatsApp 通道后自动接单，也可前往风控盾演练沙盘一键生成模拟买家会话'
@@ -7268,11 +7268,11 @@ export const InboxThreeColumn: React.FC = () => {
       </section>
 
       {/* 右侧统一区域：通栏精炼顶栏 + 下方栏 3（聊天流+输入舱）与栏 4（手风琴客户资料栏） */}
-      <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-[#121826]">
+      <div className="flex-1 min-w-0 flex flex-col bg-background">
         {activeContact ? (
           <>
             {/* 通栏精炼顶栏（横跨聊天区与右侧资料栏） */}
-            <header className="min-h-[60px] px-4 py-2 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3 shrink-0 bg-white dark:bg-[#121826]">
+            <header className="min-h-[60px] px-4 py-2 border-b border-border flex items-center justify-between gap-3 shrink-0 bg-background">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <Avatar
                   name={activeContact.display_name}
@@ -7301,7 +7301,7 @@ export const InboxThreeColumn: React.FC = () => {
                           setEditingName(false);
                         }
                       }}
-                      className="w-40 h-7 px-2 text-sm font-semibold rounded-md border border-[#2563EB] bg-white dark:bg-[#0D121D] text-[#0F172A] dark:text-white focus:outline-none"
+                      className="w-40 h-7 px-2 text-sm font-semibold rounded-md border border-primary bg-background text-foreground focus:outline-none"
                     />
                   ) : (
                     <div className="flex items-center gap-1 group/name min-w-0">
@@ -7311,7 +7311,7 @@ export const InboxThreeColumn: React.FC = () => {
                           setEditingName(true);
                         }}
                         title="点击修改客户备注名称"
-                        className="text-[15px] font-semibold text-[#0F172A] dark:text-white truncate cursor-pointer hover:text-[#2563EB] transition-colors max-w-[180px]"
+                        className="text-[15px] font-semibold text-foreground truncate cursor-pointer hover:text-primary transition-colors max-w-[180px]"
                       >
                         {activeContact.display_name}
                       </span>
@@ -7322,7 +7322,7 @@ export const InboxThreeColumn: React.FC = () => {
                           setEditingName(true);
                         }}
                         title="修改客户备注名"
-                        className="p-0.5 rounded text-[#94A3B8] hover:text-[#2563EB] opacity-65 group-hover/name:opacity-100 transition-opacity shrink-0"
+                        className="p-0.5 rounded text-muted-soft hover:text-primary opacity-65 group-hover/name:opacity-100 transition-opacity shrink-0"
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
@@ -7341,7 +7341,7 @@ export const InboxThreeColumn: React.FC = () => {
                       {activeContact.group_topic && (
                         <span
                           title={activeContact.group_topic}
-                          className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#1E293B] text-xs text-[#475569] dark:text-[#94A3B8] max-w-[240px] truncate"
+                          className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-md bg-secondary text-xs text-body max-w-[240px] truncate"
                         >
                           公告：{activeContact.group_topic}
                         </span>
@@ -7351,7 +7351,7 @@ export const InboxThreeColumn: React.FC = () => {
                   ) : (
                     <>
                       {/* Sealo 特色：平铺一键客户价值定级组 */}
-                      <div className="inline-flex items-center p-0.5 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C]">
+                      <div className="inline-flex items-center p-0.5 rounded-lg bg-secondary border border-border">
                         {QUAL_OPTIONS.map((opt) => {
                           const active = normalizeQual(activeContact.qual_status) === opt.value;
                           return (
@@ -7363,7 +7363,7 @@ export const InboxThreeColumn: React.FC = () => {
                               className={`px-2 py-0.5 rounded-md text-xs font-medium transition-all ${
                                 active
                                   ? opt.activeClass
-                                  : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                                  : 'text-muted-foreground hover:text-foreground'
                               }`}
                             >
                               {opt.label}
@@ -7403,7 +7403,7 @@ export const InboxThreeColumn: React.FC = () => {
 
                                 {headerStageMenuOpen && (
                                   <div className="absolute left-0 top-full mt-1.5 w-60 rounded-xl ui-float p-1.5 z-40 space-y-0.5">
-                                    <div className="px-2.5 py-1 text-xs font-medium text-[#94A3B8]">
+                                    <div className="px-2.5 py-1 text-xs font-medium text-muted-soft">
                                       切换客户跟进阶段
                                     </div>
                                     <div className="max-h-64 overflow-y-auto space-y-0.5">
@@ -7417,8 +7417,8 @@ export const InboxThreeColumn: React.FC = () => {
                                             onClick={() => handleStageChange(st.key)}
                                             className={`w-full h-8.5 px-2.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors ${
                                               isCurrent
-                                                ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                                                : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#192234]'
+                                                ? 'bg-accent text-primary font-semibold'
+                                                : 'text-body hover:bg-secondary'
                                             }`}
                                           >
                                             <span className="flex items-center gap-2 min-w-0">
@@ -7427,12 +7427,12 @@ export const InboxThreeColumn: React.FC = () => {
                                             </span>
                                             <span className="flex items-center gap-1.5 shrink-0">
                                               {st.category !== 'active' && (
-                                                <span className="px-1.5 py-0 rounded bg-[#F1F5F9] dark:bg-[#1E293B] text-xs text-[#64748B] dark:text-[#94A3B8] font-normal">
+                                                <span className="px-1.5 py-0 rounded bg-secondary text-xs text-muted-foreground font-normal">
                                                   {STAGE_CATEGORY_META[st.category].shortLabel}
                                                 </span>
                                               )}
                                               {isCurrent && (
-                                                <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                                                <Check className="w-3.5 h-3.5 text-primary" />
                                               )}
                                             </span>
                                           </button>
@@ -7441,14 +7441,14 @@ export const InboxThreeColumn: React.FC = () => {
                                     </div>
                                     {user?.role === 'admin' && (
                                       <>
-                                        <div className="my-1 border-t border-[#F1F5F9] dark:border-[#222B3C]" />
+                                        <div className="my-1 border-t border-border-soft" />
                                         <button
                                           type="button"
                                           onClick={() => {
                                             setHeaderStageMenuOpen(false);
                                             openDictModal('stages');
                                           }}
-                                          className="w-full h-8 px-2.5 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#2563EB] hover:bg-[#F8FAFC] dark:hover:bg-[#192234] flex items-center gap-1.5 transition-colors"
+                                          className="w-full h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-primary hover:bg-secondary flex items-center gap-1.5 transition-colors"
                                         >
                                           <Settings2 className="w-3.5 h-3.5" />
                                           <span>自定义跟进阶段字典...</span>
@@ -7465,14 +7465,14 @@ export const InboxThreeColumn: React.FC = () => {
                         <div className="flex items-center gap-1.5">
                           <span
                             title="进线会话默认仅展示在统一收件箱，不自动建立正式客户档案"
-                            className="h-7 px-2 rounded-lg border border-dashed border-[#CBD5E1] dark:border-[#2A3548] text-xs text-[#64748B] dark:text-[#94A3B8] inline-flex items-center"
+                            className="h-7 px-2 rounded-lg border border-dashed border-input text-xs text-muted-foreground inline-flex items-center"
                           >
                             未建档访客
                           </span>
                           <button
                             type="button"
                             onClick={openEnrollModal}
-                            className="h-7 px-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors shadow-xs"
+                            className="h-7 px-2.5 rounded-lg bg-primary hover:bg-primary-active text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors shadow-xs"
                             title="将该会话访客正式建档入驻客户资产 CRM 并开启阶段跟进"
                           >
                             <UserPlus className="w-3.5 h-3.5" />
@@ -7487,7 +7487,7 @@ export const InboxThreeColumn: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => copyText(activeContact.primary_phone, '客户号码')}
-                      className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] dark:bg-[#1E293B] dark:hover:bg-[#28354C] font-mono text-xs text-[#475569] dark:text-[#CBD5E1] transition-colors whitespace-nowrap"
+                      className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary hover:bg-accent font-mono text-xs text-body transition-colors whitespace-nowrap"
                       title="点击复制号码"
                     >
                       <span>{activeContact.primary_phone}</span>
@@ -7506,12 +7506,12 @@ export const InboxThreeColumn: React.FC = () => {
                   className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                     showTranslations
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/45 dark:border-emerald-800 dark:text-emerald-300'
-                      : 'border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#161E2E] text-[#64748B] dark:text-[#94A3B8]'
+                      : 'border-input/90 bg-background text-muted-foreground'
                   }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      showTranslations ? 'bg-emerald-500' : 'bg-slate-400'
+                      showTranslations ? 'bg-emerald-500' : 'bg-muted-soft'
                     }`}
                   />
                   <span>双语互译</span>
@@ -7523,13 +7523,13 @@ export const InboxThreeColumn: React.FC = () => {
                   className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                     activeContact.ai_takeover
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-700 dark:text-emerald-300 font-semibold'
-                      : 'border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#161E2E] text-[#334155] dark:text-[#CBD5E1] hover:border-[#2563EB] hover:text-[#2563EB]'
+                      : 'border-input/90 bg-background text-body hover:border-primary hover:text-primary'
                   }`}
                   title="切换 AI 自动托管应答状态"
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      activeContact.ai_takeover ? 'bg-emerald-500' : 'bg-slate-400'
+                      activeContact.ai_takeover ? 'bg-emerald-500' : 'bg-muted-soft'
                     }`}
                   />
                   <span>{activeContact.ai_takeover ? 'AI 托管中' : 'AI 托管'}</span>
@@ -7541,8 +7541,8 @@ export const InboxThreeColumn: React.FC = () => {
                   title={activeContact.is_pinned ? '取消置顶会话' : '置顶会话'}
                   className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-colors ${
                     activeContact.is_pinned
-                      ? 'border-[#93C5FD] bg-[#EFF6FF] text-[#2563EB] dark:border-[#1E40AF] dark:bg-[#1E3A8A]/40 dark:text-[#60A5FA]'
-                      : 'border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#161E2E] text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'border-primary/50 bg-accent text-primary'
+                      : 'border-input/90 bg-background text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <Pin className="w-4 h-4" />
@@ -7554,8 +7554,8 @@ export const InboxThreeColumn: React.FC = () => {
                   title={copilotOpen ? '收起 AI 业务助理侧栏' : '展开并排 AI 业务助理（不遮挡聊天）'}
                   className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                     copilotOpen
-                      ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm'
-                      : 'border-[#BFDBFE] bg-[#EFF6FF]/90 text-[#2563EB] dark:border-[#1E40AF] dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD] hover:bg-[#DBEAFE] dark:hover:bg-[#1E3A8A]/60'
+                      ? 'border-primary bg-primary text-white shadow-sm'
+                      : 'border-primary/40 bg-accent/90 text-primary hover:bg-accent'
                   }`}
                 >
                   <Bot className="w-3.5 h-3.5" />
@@ -7568,8 +7568,8 @@ export const InboxThreeColumn: React.FC = () => {
                   title={profileDrawerOpen ? '收起右侧客户资料栏' : '展开右侧客户资料栏'}
                   className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-colors ${
                     profileDrawerOpen
-                      ? 'border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#161E2E] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A]'
-                      : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB] dark:border-[#1E40AF] dark:bg-[#1E3A8A]/40 dark:text-[#60A5FA]'
+                      ? 'border-input/90 bg-background text-body hover:text-foreground'
+                      : 'border-primary/40 bg-accent text-primary'
                   }`}
                 >
                   {profileDrawerOpen ? (
@@ -7627,15 +7627,15 @@ export const InboxThreeColumn: React.FC = () => {
                   }
                 }}
                 onDrop={handleDropOnChat}
-                className="relative flex-1 flex flex-col bg-[#F6F8FB] dark:bg-[#0D121D] min-w-0"
+                className="relative flex-1 flex flex-col bg-secondary min-w-0"
               >
                 {isDraggingFile && (
-                  <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#2563EB] bg-[#EFF6FF]/90 dark:bg-[#16243E]/90 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 pointer-events-none">
-                    <UploadCloud className="w-9 h-9 text-[#2563EB] dark:text-[#60A5FA]" />
-                    <div className="text-sm font-semibold text-[#1E3A8A] dark:text-[#93C5FD]">
+                  <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-primary bg-accent/90 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 pointer-events-none">
+                    <UploadCloud className="w-9 h-9 text-primary" />
+                    <div className="text-sm font-semibold text-primary-active">
                       松开鼠标即可添加聊天附件
                     </div>
-                    <div className="text-xs text-[#64748B]">
+                    <div className="text-xs text-muted-foreground">
                       支持图片、视频、音频及任意格式文件（单文件最大 100MB）
                     </div>
                   </div>
@@ -7651,7 +7651,7 @@ export const InboxThreeColumn: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleToggleAITakeover}
-                      className="px-2 py-0.5 rounded bg-white dark:bg-[#121826] border border-emerald-300 dark:border-emerald-700 text-xs font-semibold hover:opacity-85 shrink-0"
+                      className="px-2 py-0.5 rounded bg-background border border-emerald-300 dark:border-emerald-700 text-xs font-semibold hover:opacity-85 shrink-0"
                     >
                       切回人工接管
                     </button>
@@ -7669,13 +7669,13 @@ export const InboxThreeColumn: React.FC = () => {
                       <div className="flex items-center justify-center mb-4">
                         {historySyncMeta.supported && historySyncMeta.has_anchor ? (
                           historyExhaustedMap[activeContact.id] ? (
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 dark:bg-[#121826]/80 border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-background/80 border border-border text-[11px] text-muted-foreground">
                               <span>已加载手机端可同步的全部历史消息</span>
                               <button
                                 type="button"
                                 disabled={syncingOlderHistory}
                                 onClick={() => void handleSyncOlderHistory(true)}
-                                className="text-[#2563EB] dark:text-[#60A5FA] hover:underline font-medium disabled:opacity-50"
+                                className="text-primary hover:underline font-medium disabled:opacity-50"
                               >
                                 重新检查
                               </button>
@@ -7685,12 +7685,12 @@ export const InboxThreeColumn: React.FC = () => {
                               type="button"
                               disabled={syncingOlderHistory}
                               onClick={() => void handleSyncOlderHistory(false)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:border-[#2563EB]/50 hover:text-[#2563EB] dark:hover:text-[#60A5FA] shadow-xs transition-colors disabled:opacity-60"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-background border border-border text-xs font-medium text-body hover:border-primary/50 hover:text-primary shadow-xs transition-colors disabled:opacity-60"
                             >
                               {syncingOlderHistory ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                               ) : (
-                                <History className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                                <History className="w-3.5 h-3.5 text-primary" />
                               )}
                               <span>
                                 {syncingOlderHistory ? '正在从手机同步更早消息...' : '从手机加载更早消息'}
@@ -7698,11 +7698,11 @@ export const InboxThreeColumn: React.FC = () => {
                             </button>
                           )
                         ) : historySyncMeta.supported && !historySyncMeta.has_anchor && messages.length === 0 ? (
-                          <span className="px-3 py-1 rounded-full bg-white/75 dark:bg-[#121826]/75 border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                          <span className="px-3 py-1 rounded-full bg-background/75 border border-border text-[11px] text-muted-foreground">
                             该会话暂无锚点消息 · 待产生新消息后可向前拉取更早历史
                           </span>
                         ) : !historySyncMeta.supported && historySyncMeta.reason ? (
-                          <span className="px-3 py-1 rounded-full bg-white/75 dark:bg-[#121826]/75 border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                          <span className="px-3 py-1 rounded-full bg-background/75 border border-border text-[11px] text-muted-foreground">
                             {historySyncMeta.reason}
                           </span>
                         ) : null}
@@ -7749,7 +7749,7 @@ export const InboxThreeColumn: React.FC = () => {
                             </div>
                           ) : (
                             <div className="flex items-center justify-center my-1.5 select-none">
-                              <span className="px-3 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 border border-[#BFDBFE]/80 dark:border-[#1E40AF]/60 text-xs text-[#2563EB] dark:text-[#93C5FD] font-medium">
+                              <span className="px-3 py-0.5 rounded-full bg-accent border border-primary/40 text-xs text-primary font-medium">
                                 {fu.content} · {formatFollowUpTime(fu.created_at)}
                               </span>
                             </div>
@@ -7765,7 +7765,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 isWhisperFailed
                                   ? 'border-rose-300/90 dark:border-rose-800/80 bg-rose-50/95 dark:bg-rose-950/40'
                                   : isManualNote
-                                  ? `border-[#93C5FD]/90 dark:border-[#1E40AF]/80 bg-[#EFF6FF]/80 dark:bg-[#1E3A8A]/25 ${
+                                  ? `border-primary/50 bg-accent/80 ${
                                       isWhisperSending ? 'opacity-90' : ''
                                     }`
                                   : `border-amber-300/80 dark:border-amber-800/70 bg-amber-50/90 dark:bg-amber-950/35 ${
@@ -7778,7 +7778,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   isWhisperFailed
                                     ? 'text-rose-700 dark:text-rose-300'
                                     : isManualNote
-                                    ? 'text-[#1D4ED8] dark:text-[#93C5FD]'
+                                    ? 'text-primary-active'
                                     : 'text-amber-800 dark:text-amber-300'
                                 }`}
                               >
@@ -7811,7 +7811,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   )}
                                 </span>
                               </div>
-                              <p className="text-xs leading-relaxed text-[#334155] dark:text-[#E2E8F0] whitespace-pre-wrap break-words">
+                              <p className="text-xs leading-relaxed text-body whitespace-pre-wrap break-words">
                                 {fu.content}
                               </p>
                               {isWhisperFailed && (
@@ -7838,7 +7838,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => handleDismissOptimisticWhisper(fu.id)}
-                                      className="px-1.5 py-0.5 text-[#64748B] hover:text-rose-700 dark:text-[#94A3B8] dark:hover:text-rose-300 transition-colors"
+                                      className="px-1.5 py-0.5 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 transition-colors"
                                     >
                                       移除
                                     </button>
@@ -7965,8 +7965,8 @@ export const InboxThreeColumn: React.FC = () => {
                                   }`}
                                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs leading-none shadow-sm border transition-all ${
                                     rg.hasSelf
-                                      ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/70 border-[#93C5FD] dark:border-[#3B82F6] text-[#1D4ED8] dark:text-[#DBEAFE]'
-                                      : 'bg-white dark:bg-[#1B253A] border-[#E2E8F0] dark:border-[#2E3C57] text-[#334155] dark:text-[#E2E8F0] hover:border-[#CBD5E1] dark:hover:border-[#475569]'
+                                      ? 'bg-accent border-primary/50 text-primary-active'
+                                      : 'bg-background border-border text-body hover:border-input'
                                   }`}
                                 >
                                   <span className="text-[13px] leading-none">{rg.emoji}</span>
@@ -7986,7 +7986,7 @@ export const InboxThreeColumn: React.FC = () => {
                               reactionPickerMsgId === m.id
                                 ? 'opacity-100'
                                 : 'opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100'
-                            } transition-opacity inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#192234] shadow-md shrink-0`}
+                            } transition-opacity inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border border-border bg-background shadow-md shrink-0`}
                           >
                             {canReact && (
                               <>
@@ -8000,8 +8000,8 @@ export const InboxThreeColumn: React.FC = () => {
                                       title={selected ? `取消 ${emoji} 回应` : `用 ${emoji} 回应`}
                                       className={`w-6 h-6 rounded-full text-[14px] leading-none flex items-center justify-center transition-transform hover:scale-125 ${
                                         selected
-                                          ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/60 ring-1 ring-[#2563EB]/40'
-                                          : 'hover:bg-[#F1F5F9] dark:hover:bg-[#243047]'
+                                          ? 'bg-accent ring-1 ring-primary/40'
+                                          : 'hover:bg-secondary'
                                       }`}
                                     >
                                       {emoji}
@@ -8017,20 +8017,20 @@ export const InboxThreeColumn: React.FC = () => {
                                   title="选择更多表情回应"
                                   className={`w-6 h-6 rounded-full inline-flex items-center justify-center transition-colors ${
                                     reactionPickerMsgId === m.id
-                                      ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#1E3A8A]/60 dark:text-[#93C5FD]'
-                                      : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#243047]'
+                                      ? 'bg-accent text-primary'
+                                      : 'text-muted-foreground hover:bg-secondary'
                                   }`}
                                 >
                                   <SmilePlus className="w-3.5 h-3.5" />
                                 </button>
-                                <span className="w-px h-3.5 bg-[#E2E8F0] dark:bg-[#2A3548] mx-0.5" />
+                                <span className="w-px h-3.5 bg-accent mx-0.5" />
                               </>
                             )}
                             <button
                               type="button"
                               onClick={() => handleQuoteBubble(m)}
                               title="引用回复"
-                              className="px-1.5 py-0.5 rounded-full hover:bg-[#F1F5F9] dark:hover:bg-[#243047] text-xs text-[#334155] dark:text-[#CBD5E1] inline-flex items-center gap-0.5"
+                              className="px-1.5 py-0.5 rounded-full hover:bg-secondary text-xs text-body inline-flex items-center gap-0.5"
                             >
                               <Quote className="w-3 h-3" />
                               <span>引用</span>
@@ -8040,7 +8040,7 @@ export const InboxThreeColumn: React.FC = () => {
                               disabled={Boolean(translatingMsgIds[m.id])}
                               onClick={() => handleToggleBubbleTranslation(m)}
                               title={isTransVisible ? '隐藏译文' : '显示 / 生成译文'}
-                              className="px-1.5 py-0.5 rounded-full hover:bg-[#F1F5F9] dark:hover:bg-[#243047] text-xs text-[#334155] dark:text-[#CBD5E1]"
+                              className="px-1.5 py-0.5 rounded-full hover:bg-secondary text-xs text-body"
                             >
                               {translatingMsgIds[m.id]
                                 ? '译...'
@@ -8052,7 +8052,7 @@ export const InboxThreeColumn: React.FC = () => {
                               type="button"
                               onClick={() => handleExcerptToNotes(m)}
                               title="一键摘录到右栏固定备注"
-                              className="px-1.5 py-0.5 rounded-full hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/40 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-0.5"
+                              className="px-1.5 py-0.5 rounded-full hover:bg-accent text-xs font-medium text-primary inline-flex items-center gap-0.5"
                             >
                               <BookmarkPlus className="w-3 h-3" />
                               <span>摘录备注</span>
@@ -8061,7 +8061,7 @@ export const InboxThreeColumn: React.FC = () => {
                               type="button"
                               onClick={() => copyText(m.content, '消息原文')}
                               title="复制原文"
-                              className="px-1.5 py-0.5 rounded-full hover:bg-[#F1F5F9] dark:hover:bg-[#243047] text-xs text-[#64748B] dark:text-[#94A3B8]"
+                              className="px-1.5 py-0.5 rounded-full hover:bg-secondary text-xs text-muted-foreground"
                             >
                               复制
                             </button>
@@ -8092,7 +8092,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   )}
                                 </div>
                               </div>
-                              <div className="text-[13.5px] text-[#0F172A] dark:text-[#F1F5F9] bg-white/85 dark:bg-black/25 rounded-lg px-3 py-2 border border-rose-200/70 dark:border-rose-900/50 break-words">
+                              <div className="text-[13.5px] text-foreground bg-background/85 rounded-lg px-3 py-2 border border-rose-200/70 dark:border-rose-900/50 break-words">
                                 {m.content}
                               </div>
                               {entry.optimistic?.errorReason && (
@@ -8114,7 +8114,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 </span>
                                 <span className="font-mono text-xs">{timeShort}</span>
                               </div>
-                              <div className="text-[13.5px] text-[#334155] dark:text-[#CBD5E1] line-through bg-white/80 dark:bg-black/20 rounded-lg px-3 py-2 break-words">
+                              <div className="text-[13.5px] text-body line-through bg-background/80 rounded-lg px-3 py-2 break-words">
                                 {m.content}
                               </div>
                               <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">
@@ -8168,22 +8168,22 @@ export const InboxThreeColumn: React.FC = () => {
                                           ? 'bg-transparent border-0 shadow-none p-0.5'
                                           : `rounded-2xl ${
                                               withinGroupWindow ? '' : 'rounded-tl-sm'
-                                            } bg-white dark:bg-[#172033] border border-[#E2E8F0] dark:border-[#26334D] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden`
+                                            } bg-background border border-border overflow-hidden`
                                       }`}
                                     >
                                       {isGroupInbound && !withinGroupWindow && (
                                         <div
                                           className={
                                             isBorderlessSticker
-                                              ? 'mb-1 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-[#172033]/90 border border-[#E2E8F0] dark:border-[#26334D] inline-flex items-center gap-2 text-xs'
+                                              ? 'mb-1 px-2.5 py-1 rounded-lg bg-background/90 border border-border inline-flex items-center gap-2 text-xs'
                                               : 'px-4 pt-2 pb-0.5 flex items-center gap-2 text-xs'
                                           }
                                         >
-                                          <span className="font-semibold text-violet-700 dark:text-violet-300 truncate max-w-[220px]">
+                                          <span className="font-semibold text-teal-700 dark:text-teal-300 truncate max-w-[220px]">
                                             {participantLabel}
                                           </span>
                                           {showParticipantPhone && (
-                                            <span className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                                            <span className="font-mono text-[11px] text-muted-foreground">
                                               {m.sender_phone}
                                             </span>
                                           )}
@@ -8193,8 +8193,8 @@ export const InboxThreeColumn: React.FC = () => {
                                         <div
                                           className={
                                             isBorderlessSticker
-                                              ? 'mb-1 px-2.5 py-1 rounded-lg bg-[#F1F5F9] dark:bg-[#111927] border-l-2 border-[#2563EB] text-xs text-[#64748B] dark:text-[#94A3B8] truncate max-w-[300px]'
-                                              : 'mx-3.5 mt-2.5 px-2.5 py-1 rounded-lg bg-[#F1F5F9] dark:bg-[#111927] border-l-2 border-[#2563EB] text-xs text-[#64748B] dark:text-[#94A3B8] truncate'
+                                              ? 'mb-1 px-2.5 py-1 rounded-lg bg-secondary border-l-2 border-primary text-xs text-muted-foreground truncate max-w-[300px]'
+                                              : 'mx-3.5 mt-2.5 px-2.5 py-1 rounded-lg bg-secondary border-l-2 border-primary text-xs text-muted-foreground truncate'
                                           }
                                         >
                                           引用：{m.quote_preview}
@@ -8203,8 +8203,8 @@ export const InboxThreeColumn: React.FC = () => {
                                       <div
                                         className={
                                           isBorderlessSticker
-                                            ? 'text-[#0F172A] dark:text-[#F1F5F9]'
-                                            : 'px-4 py-2.5 text-[#0F172A] dark:text-[#F1F5F9]'
+                                            ? 'text-foreground'
+                                            : 'px-4 py-2.5 text-foreground'
                                         }
                                       >
                                         {hasMedia
@@ -8212,7 +8212,7 @@ export const InboxThreeColumn: React.FC = () => {
                                           : renderMessageTextWithFold(m.id, m.content)}
                                       </div>
                                       {isTransVisible && effectiveTrans && (
-                                        <div className="px-4 py-2 bg-[#F8FAFC] dark:bg-[#121A2A] border-t border-[#E2E8F0] dark:border-[#26334D] text-[13px] leading-relaxed text-[#1D4ED8] dark:text-[#60A5FA] flex items-start gap-2">
+                                        <div className="px-4 py-2 bg-secondary border-t border-border text-[13px] leading-relaxed text-primary-active flex items-start gap-2">
                                           <Languages className="w-3.5 h-3.5 shrink-0 mt-1" />
                                           <span className="whitespace-pre-wrap break-words">
                                             {effectiveTrans}
@@ -8226,7 +8226,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   {hoverBar}
                                 </div>
 
-                                <div className="flex items-center gap-2 mt-1 text-[11.5px] text-[#94A3B8] dark:text-[#64748B]">
+                                <div className="flex items-center gap-2 mt-1 text-[11.5px] text-muted-soft">
                                   <span className="font-mono">{timeShort}</span>
                                 </div>
                               </div>
@@ -8266,14 +8266,14 @@ export const InboxThreeColumn: React.FC = () => {
                                         ? 'bg-transparent border-0 shadow-none p-0.5'
                                         : `rounded-2xl ${
                                             withinGroupWindow ? '' : 'rounded-tr-sm'
-                                          } overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] border ${
+                                          } overflow-hidden border ${
                                             isOptFailed
-                                              ? 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80 text-[#0F172A] dark:text-[#F1F5F9]'
+                                              ? 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80 text-foreground'
                                               : isMobile
-                                              ? 'bg-[#F3F0FF] dark:bg-[#1E1F3B] border-[#DDD6FE] dark:border-[#39386B] text-[#1E1B4B] dark:text-[#E0E7FF]'
+                                              ? 'bg-accent border-accent text-foreground'
                                               : isAI
-                                              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70 text-[#0F172A] dark:text-[#F1F5F9]'
-                                              : `bg-[#EAF2FF] dark:bg-[#172846] border-[#BFDBFE]/95 dark:border-[#284373] text-[#0F172A] dark:text-[#F1F5F9] ${
+                                              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70 text-foreground'
+                                              : `bg-card border-card text-foreground ${
                                                   isOptSending ? 'opacity-90' : ''
                                                 }`
                                           }`
@@ -8283,8 +8283,8 @@ export const InboxThreeColumn: React.FC = () => {
                                       <div
                                         className={
                                           isBorderlessSticker && !isOptFailed
-                                            ? 'mb-1 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-black/25 border-l-2 border-[#2563EB] text-xs text-[#475569] dark:text-[#94A3B8] truncate max-w-[300px]'
-                                            : 'mx-3.5 mt-2.5 px-2.5 py-1 rounded-lg bg-white/75 dark:bg-black/20 border-l-2 border-[#2563EB] text-xs text-[#475569] dark:text-[#94A3B8] truncate'
+                                            ? 'mb-1 px-2.5 py-1 rounded-lg bg-background/80 border-l-2 border-primary text-xs text-body truncate max-w-[300px]'
+                                            : 'mx-3.5 mt-2.5 px-2.5 py-1 rounded-lg bg-background/75 border-l-2 border-primary text-xs text-body truncate'
                                         }
                                       >
                                         引用：{m.quote_preview}
@@ -8299,15 +8299,15 @@ export const InboxThreeColumn: React.FC = () => {
                                       <div
                                         className={`px-4 py-2 border-t text-[12.5px] leading-relaxed flex items-start gap-2 ${
                                           isOptFailed
-                                            ? 'border-rose-200/80 dark:border-rose-800/60 bg-white/65 dark:bg-black/20 text-rose-700 dark:text-rose-200'
+                                            ? 'border-rose-200/80 dark:border-rose-800/60 bg-background/65 text-rose-700 dark:text-rose-200'
                                             : isMobile
-                                            ? 'border-[#DDD6FE] dark:border-[#39386B] bg-white/60 dark:bg-black/20 text-[#4338CA] dark:text-[#A5B4FC]'
+                                            ? 'border-primary/30 bg-background/60 text-primary-active'
                                             : isAI
-                                            ? 'border-emerald-200/80 dark:border-emerald-800/60 bg-white/65 dark:bg-black/20 text-emerald-800 dark:text-emerald-200'
-                                            : 'border-[#BFDBFE]/80 dark:border-[#284373] bg-white/65 dark:bg-[#101C33] text-[#334155] dark:text-[#93C5FD]'
+                                            ? 'border-emerald-200/80 dark:border-emerald-800/60 bg-background/65 text-emerald-800 dark:text-emerald-200'
+                                            : 'border-primary/40 bg-background/65 text-body'
                                         }`}
                                       >
-                                        <Languages className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                                        <Languages className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
                                         <span className="whitespace-pre-wrap break-words">
                                           {effectiveTrans}
                                         </span>
@@ -8318,7 +8318,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-end gap-2 mt-1 text-[11.5px] text-[#64748B] dark:text-[#94A3B8]">
+                              <div className="flex flex-wrap items-center justify-end gap-2 mt-1 text-[11.5px] text-muted-foreground">
                                 {isOptFailed ? (
                                   <>
                                     <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-medium max-w-[300px] truncate">
@@ -8344,7 +8344,7 @@ export const InboxThreeColumn: React.FC = () => {
                                       <button
                                         type="button"
                                         onClick={() => handleDismissOptimisticMsg(m.id)}
-                                        className="px-1.5 py-0.5 text-[#64748B] hover:text-rose-700 dark:text-[#94A3B8] dark:hover:text-rose-300 transition-colors"
+                                        className="px-1.5 py-0.5 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 transition-colors"
                                       >
                                         移除
                                       </button>
@@ -8353,7 +8353,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 ) : isOptSending ? (
                                   <>
                                     <span>工作台{m.sender_name ? ` · ${m.sender_name}` : ''}</span>
-                                    <span className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA] font-medium">
+                                    <span className="inline-flex items-center gap-1 text-primary font-medium">
                                       <Loader2 className="w-3 h-3 animate-spin" />
                                       <span>
                                         {opt.file
@@ -8398,14 +8398,14 @@ export const InboxThreeColumn: React.FC = () => {
                         >
                           {showDateDivider && (
                             <div className="flex items-center justify-center my-4 select-none">
-                              <span className="px-3 py-0.5 rounded-full bg-[#E2E8F0]/80 dark:bg-[#1A2436] border border-[#CBD5E1]/50 dark:border-[#28354C] text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                              <span className="px-3 py-0.5 rounded-full bg-accent/80 border border-input/50 text-xs font-medium text-muted-foreground">
                                 {formatDateDividerLabel(entry.iso)}
                               </span>
                             </div>
                           )}
                           {showChannelDivider && (
                             <div className="flex items-center justify-center my-2.5 select-none">
-                              <span className="text-xs text-[#94A3B8] dark:text-[#64748B]">
+                              <span className="text-xs text-muted-soft">
                                 通过「{channelLabel}」沟通
                               </span>
                             </div>
@@ -8418,7 +8418,7 @@ export const InboxThreeColumn: React.FC = () => {
                 </div>
 
                 {/* 底部条件渲染：无坐席归属会话显示池子状态与「接入 / 捞回」防撞单门禁，已认领显示「回复 / 内部备注」双模输入舱 */}
-                <div className="px-4 pb-3 pt-2 bg-[#F6F8FB] dark:bg-[#0D121D] shrink-0">
+                <div className="px-4 pb-3 pt-2 bg-secondary shrink-0">
                   {!activeContact.owner_user_id ? (
                     (() => {
                       const poolKey = activePoolInfo?.currentPool || 'pool_unassigned';
@@ -8448,7 +8448,7 @@ export const InboxThreeColumn: React.FC = () => {
                         pool_invalid: {
                           badgeText: '无效线索池 · 只读归档中',
                           badgeClass:
-                            'bg-slate-100 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300',
+                            'bg-secondary border-input text-body',
                           hintText: '该会话已被标记为无效线索并释放归属；如系误判可点击下方按钮捞回跟进',
                           claimLabel: '捞回会话（恢复跟进并锁定归属）',
                         },
@@ -8469,15 +8469,15 @@ export const InboxThreeColumn: React.FC = () => {
                       };
                       const gm = gateMeta[poolKey] || gateMeta.pool_unassigned;
                       return (
-                        <div className="max-w-[780px] mx-auto w-full rounded-xl border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] p-4 shadow-sm space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#F1F5F9] dark:border-[#222B3C] text-xs">
+                        <div className="max-w-[780px] mx-auto w-full rounded-xl border border-input bg-background p-4 shadow-sm space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border-soft text-xs">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
                                 className={`px-2 py-0.5 rounded-full border font-semibold ${gm.badgeClass}`}
                               >
                                 {gm.badgeText}
                               </span>
-                              <span className="text-[#64748B] dark:text-[#94A3B8]">
+                              <span className="text-muted-foreground">
                                 {gm.hintText}
                               </span>
                             </div>
@@ -8507,7 +8507,7 @@ export const InboxThreeColumn: React.FC = () => {
                               type="button"
                               disabled={poolBusy}
                               onClick={() => handlePoolAction('claim')}
-                              className="ui-btn-primary h-10 px-6 text-sm font-semibold shadow-sm shadow-blue-500/20"
+                              className="ui-btn-primary h-10 px-6 text-sm font-semibold shadow-sm"
                             >
                               <UserCheck className="w-4 h-4" />
                               <span>{poolBusy ? '正在锁定归属...' : gm.claimLabel}</span>
@@ -8523,8 +8523,8 @@ export const InboxThreeColumn: React.FC = () => {
                         composerMode === 'whisper'
                           ? 'border-amber-300 dark:border-amber-700/70 bg-amber-50/75 dark:bg-amber-950/25 focus-within:border-amber-500'
                           : composerMode === 'manual'
-                          ? 'border-[#93C5FD] dark:border-[#1E40AF]/80 bg-[#EFF6FF]/60 dark:bg-[#1E3A8A]/20 focus-within:border-[#2563EB]'
-                          : 'border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] focus-within:border-[#2563EB] focus-within:ring-[3px] focus-within:ring-[#2563EB]/10'
+                          ? 'border-primary/50 bg-accent/60 focus-within:border-primary'
+                          : 'border-input bg-background focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10'
                       }`}
                     >
                       <input
@@ -8543,18 +8543,18 @@ export const InboxThreeColumn: React.FC = () => {
                           composerMode === 'whisper'
                             ? 'bg-amber-100/70 dark:bg-amber-950/45 border-amber-200 dark:border-amber-800/70'
                             : composerMode === 'manual'
-                            ? 'bg-[#DBEAFE]/70 dark:bg-[#1E3A8A]/35 border-[#BFDBFE] dark:border-[#1E40AF]/70'
-                            : 'bg-[#F8FAFC] dark:bg-[#151E30] border-[#E2E8F0] dark:border-[#222B3C]'
+                            ? 'bg-accent/70 border-primary/40'
+                            : 'bg-secondary border-border'
                         }`}
                       >
-                        <div className="inline-flex items-center p-0.5 rounded-lg bg-[#E2E8F0]/70 dark:bg-[#0D121D] border border-[#CBD5E1]/60 dark:border-[#263147]">
+                        <div className="inline-flex items-center p-0.5 rounded-lg bg-accent/70 border border-input/60">
                           <button
                             type="button"
                             onClick={() => setComposerMode('reply')}
                             className={`h-7 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
                               composerMode === 'reply'
-                                ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm'
-                                : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                                ? 'bg-background text-foreground shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
                             <Send className="w-3 h-3" />
@@ -8565,8 +8565,8 @@ export const InboxThreeColumn: React.FC = () => {
                             onClick={() => setComposerMode('manual')}
                             className={`h-7 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
                               composerMode === 'manual'
-                                ? 'bg-[#2563EB] text-white shadow-sm'
-                                : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                                ? 'bg-primary text-white shadow-sm'
+                                : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
                             <FileText className="w-3 h-3" />
@@ -8578,7 +8578,7 @@ export const InboxThreeColumn: React.FC = () => {
                             className={`h-7 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
                               composerMode === 'whisper'
                                 ? 'bg-amber-500 text-white shadow-sm'
-                                : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                                : 'text-muted-foreground hover:text-foreground'
                             }`}
                           >
                             <Lock className="w-3 h-3" />
@@ -8651,7 +8651,7 @@ export const InboxThreeColumn: React.FC = () => {
                                       ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800/70 dark:text-emerald-300'
                                       : selectedWindowStatus.tone === 'amber'
                                       ? 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/50 dark:border-amber-800/70 dark:text-amber-300'
-                                      : 'bg-[#F1F5F9] border-[#E2E8F0] text-[#64748B] dark:bg-[#1E293B] dark:border-[#334155] dark:text-[#94A3B8]'
+                                      : 'bg-secondary border-border text-muted-foreground'
                                   }`}
                                 >
                                   <span
@@ -8660,7 +8660,7 @@ export const InboxThreeColumn: React.FC = () => {
                                         ? 'bg-emerald-500'
                                         : selectedWindowStatus.tone === 'amber'
                                         ? 'bg-amber-500'
-                                        : 'bg-slate-400'
+                                        : 'bg-muted-soft'
                                     }`}
                                   />
                                   <span>{selectedWindowStatus.label}</span>
@@ -8676,7 +8676,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 className={`h-7 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                                   isRawSend
                                     ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-950/50'
-                                    : 'bg-white dark:bg-[#0D121D] border-[#CBD5E1] dark:border-[#243047] text-[#0F172A] dark:text-[#E2E8F0] hover:border-[#2563EB]/60'
+                                    : 'bg-background border-input text-foreground hover:border-primary/60'
                                 }`}
                               >
                                 <Languages className="w-3.5 h-3.5 shrink-0 opacity-80" />
@@ -8684,7 +8684,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   {isRawSend ? '原文发送' : `译为：${activeLangLabel}`}
                                 </span>
                                 {isCustomTargetLang && (
-                                  <span className="px-1 py-0.2 rounded bg-blue-50 dark:bg-blue-950/60 text-[10px] text-[#2563EB] dark:text-[#60A5FA] font-semibold">
+                                  <span className="px-1 py-0.2 rounded bg-accent text-[10px] text-primary font-semibold">
                                     自定义
                                   </span>
                                 )}
@@ -8694,7 +8694,7 @@ export const InboxThreeColumn: React.FC = () => {
                               {langMenuOpen && (
                                 <div className="absolute left-0 bottom-full mb-2 w-64 rounded-xl ui-float p-2 z-40 shadow-xl space-y-1.5">
                                   <div className="relative">
-                                    <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <Search className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                     <input
                                       ref={langSearchInputRef}
                                       type="text"
@@ -8712,13 +8712,13 @@ export const InboxThreeColumn: React.FC = () => {
                                         }
                                       }}
                                       placeholder="搜索或输入任意自定义语言..."
-                                      className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#243047] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                                      className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-secondary border border-border text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary"
                                     />
                                     {langSearchQuery && (
                                       <button
                                         type="button"
                                         onClick={() => setLangSearchQuery('')}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-soft hover:text-foreground"
                                       >
                                         <X className="w-3 h-3" />
                                       </button>
@@ -8731,14 +8731,14 @@ export const InboxThreeColumn: React.FC = () => {
                                     className={`w-full px-2.5 py-1.5 rounded-lg text-left text-xs flex items-center justify-between gap-2 transition-colors ${
                                       isRawSend
                                         ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 font-semibold'
-                                        : 'hover:bg-[#F8FAFC] dark:hover:bg-[#192234] text-[#0F172A] dark:text-[#E2E8F0]'
+                                        : 'hover:bg-secondary text-foreground'
                                     }`}
                                   >
                                     <span className="truncate">原文发送（不翻译直发）</span>
                                     {isRawSend && <Check className="w-3.5 h-3.5 shrink-0" />}
                                   </button>
 
-                                  <div className="border-t border-[#F1F5F9] dark:border-[#1E293B]" />
+                                  <div className="border-t border-border-soft" />
 
                                   <div className="max-h-48 overflow-y-auto space-y-0.5 pr-0.5">
                                     {filteredLangDict.map((item) => {
@@ -8752,21 +8752,21 @@ export const InboxThreeColumn: React.FC = () => {
                                           onClick={() => selectOutboundLang(item.code)}
                                           className={`w-full px-2.5 py-1.5 rounded-lg text-left text-xs flex items-center justify-between gap-2 transition-colors ${
                                             selected
-                                              ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                                              : 'hover:bg-[#F8FAFC] dark:hover:bg-[#192234] text-[#0F172A] dark:text-[#E2E8F0]'
+                                              ? 'bg-accent text-primary font-semibold'
+                                              : 'hover:bg-secondary text-foreground'
                                           }`}
                                         >
                                           <span className="truncate flex items-center gap-1.5">
                                             <span>译为：{item.label}</span>
                                             {item.label !== item.code && (
-                                              <span className="text-[11px] font-mono text-[#94A3B8]">
+                                              <span className="text-[11px] font-mono text-muted-soft">
                                                 {item.code}
                                               </span>
                                             )}
                                           </span>
                                           <span className="flex items-center gap-1 shrink-0">
                                             {item.is_default && (
-                                              <span className="text-[10px] px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-[#64748B]">
+                                              <span className="text-[10px] px-1 py-0.2 rounded bg-secondary text-muted-foreground">
                                                 默认
                                               </span>
                                             )}
@@ -8777,18 +8777,18 @@ export const InboxThreeColumn: React.FC = () => {
                                     })}
 
                                     {filteredLangDict.length === 0 && !trimmedLangQuery && (
-                                      <div className="py-3 text-center text-[11px] text-[#94A3B8]">
+                                      <div className="py-3 text-center text-[11px] text-muted-soft">
                                         暂无常用语言字典项
                                       </div>
                                     )}
                                   </div>
 
                                   {trimmedLangQuery && !hasExactDictLangMatch && (
-                                    <div className="pt-1 border-t border-[#F1F5F9] dark:border-[#1E293B] space-y-1">
+                                    <div className="pt-1 border-t border-border-soft space-y-1">
                                       <button
                                         type="button"
                                         onClick={() => selectOutboundLang(trimmedLangQuery)}
-                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-[#DBEAFE] dark:bg-[#1E3A8A]/35 dark:hover:bg-[#1E3A8A]/55 text-[#1D4ED8] dark:text-[#93C5FD] text-xs font-semibold text-left flex items-center justify-between gap-2 transition-colors"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-accent hover:bg-accent text-primary-active text-xs font-semibold text-left flex items-center justify-between gap-2 transition-colors"
                                       >
                                         <span className="truncate">
                                           按自定义语言发送：「{trimmedLangQuery}」
@@ -8800,7 +8800,7 @@ export const InboxThreeColumn: React.FC = () => {
                                           type="button"
                                           disabled={savingDictLang}
                                           onClick={() => handleAddCustomLangToDict(trimmedLangQuery)}
-                                          className="w-full px-2.5 py-1 rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#192234] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-medium text-left flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                                          className="w-full px-2.5 py-1 rounded-lg hover:bg-secondary text-body text-[11px] font-medium text-left flex items-center gap-1.5 transition-colors disabled:opacity-50"
                                         >
                                           <Plus className="w-3 h-3 shrink-0" />
                                           <span className="truncate">
@@ -8814,11 +8814,11 @@ export const InboxThreeColumn: React.FC = () => {
                                   )}
 
                                   {!trimmedLangQuery && (
-                                    <div className="pt-1 border-t border-[#F1F5F9] dark:border-[#1E293B] space-y-0.5">
+                                    <div className="pt-1 border-t border-border-soft space-y-0.5">
                                       <button
                                         type="button"
                                         onClick={() => langSearchInputRef.current?.focus()}
-                                        className="w-full px-2.5 py-1.5 rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#192234] text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] text-left flex items-center gap-1.5 transition-colors"
+                                        className="w-full px-2.5 py-1.5 rounded-lg hover:bg-secondary text-xs font-medium text-primary text-left flex items-center gap-1.5 transition-colors"
                                       >
                                         <Plus className="w-3.5 h-3.5 shrink-0" />
                                         <span>自定义其他语言发送...</span>
@@ -8830,7 +8830,7 @@ export const InboxThreeColumn: React.FC = () => {
                                             setLangMenuOpen(false);
                                             openDictModal('languages');
                                           }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#192234] text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] text-left flex items-center gap-1.5 transition-colors"
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-secondary text-[11px] font-medium text-muted-foreground text-left flex items-center gap-1.5 transition-colors"
                                         >
                                           <Settings2 className="w-3.5 h-3.5 shrink-0" />
                                           <span>配置常用翻译语言字典</span>
@@ -8857,14 +8857,14 @@ export const InboxThreeColumn: React.FC = () => {
                                 ]}
                               />
                             ) : (
-                              <span className="h-7 px-2.5 rounded-lg bg-[#F1F5F9] dark:bg-[#192234] text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] inline-flex items-center">
+                              <span className="h-7 px-2.5 rounded-lg bg-secondary text-[11px] font-medium text-muted-foreground inline-flex items-center">
                                 不翻译 · 原文直发
                               </span>
                             )}
                           </div>
                         ) : composerMode === 'manual' ? (
                           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                            <span className="text-[#1D4ED8] dark:text-[#93C5FD] font-medium">
+                            <span className="text-primary-active font-medium">
                               记录电话/寄样/报价跟进流水（仅内部可见，不外发给买家）
                             </span>
                           </div>
@@ -8905,7 +8905,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedChannelId(fallbackReachableChannel.id)}
-                                  className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold transition-colors shrink-0"
+                                  className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-active text-white font-semibold transition-colors shrink-0"
                                 >
                                   切换至「{fallbackReachableChannel.name}」回复
                                 </button>
@@ -8913,7 +8913,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setActiveTab('channels')}
-                                  className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold transition-colors shrink-0"
+                                  className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-active text-white font-semibold transition-colors shrink-0"
                                 >
                                   前往配置可用通道
                                 </button>
@@ -8929,7 +8929,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setSelectedChannelId(fallbackUnlimitedChannel.id)}
-                                    className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold transition-colors shrink-0"
+                                    className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-active text-white font-semibold transition-colors shrink-0"
                                   >
                                     切换至「{fallbackUnlimitedChannel.name}」跟进（扫码号无限制）
                                   </button>
@@ -8937,7 +8937,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setActiveTab('channels')}
-                                    className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold transition-colors shrink-0"
+                                    className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-active text-white font-semibold transition-colors shrink-0"
                                   >
                                     前往接入扫码通道
                                   </button>
@@ -8948,15 +8948,15 @@ export const InboxThreeColumn: React.FC = () => {
 
                           {/* 引用消息条 */}
                           {quotedMsg && (
-                            <div className="mx-3 mt-2.5 px-3 py-1.5 rounded-lg bg-[#F1F5F9] dark:bg-[#192234] border-l-2 border-[#2563EB] flex items-center justify-between gap-2 text-xs">
-                              <span className="text-[#475569] dark:text-[#CBD5E1] truncate">
+                            <div className="mx-3 mt-2.5 px-3 py-1.5 rounded-lg bg-secondary border-l-2 border-primary flex items-center justify-between gap-2 text-xs">
+                              <span className="text-body truncate">
                                 <span className="font-semibold">引用 {quotedMsg.sender}：</span>
                                 {quotedMsg.text}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setQuotedMsg(null)}
-                                className="text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white shrink-0"
+                                className="text-muted-soft hover:text-foreground shrink-0"
                                 title="取消引用"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -8968,13 +8968,13 @@ export const InboxThreeColumn: React.FC = () => {
                           {stagedFile && (() => {
                             const stagedKind = classifyClientFile(stagedFile);
                             return (
-                              <div className="mx-3 mt-2.5 p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#151E30] border border-[#BFDBFE] dark:border-[#284373] flex items-center justify-between gap-3">
+                              <div className="mx-3 mt-2.5 p-2.5 rounded-xl bg-secondary border border-primary/40 flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 min-w-0 flex-1">
                                   {stagedKind === 'image' && stagedPreviewUrl ? (
                                     <img
                                       src={stagedPreviewUrl}
                                       alt="待发图片预览"
-                                      className="w-11 h-11 rounded-lg object-cover border border-[#CBD5E1] dark:border-[#334155] shrink-0"
+                                      className="w-11 h-11 rounded-lg object-cover border border-input shrink-0"
                                     />
                                   ) : stagedKind === 'video' &&
                                     stagedPreviewUrl &&
@@ -8984,26 +8984,26 @@ export const InboxThreeColumn: React.FC = () => {
                                       muted
                                       preload="metadata"
                                       onError={() => setStagedVideoPreviewFailed(true)}
-                                      className="w-16 h-11 rounded-lg object-cover bg-slate-950 border border-[#CBD5E1] dark:border-[#334155] shrink-0"
+                                      className="w-16 h-11 rounded-lg object-cover bg-dark border border-input shrink-0"
                                     />
                                   ) : stagedKind === 'video' ? (
-                                    <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
                                       <Film className="w-5 h-5" />
                                     </div>
                                   ) : stagedKind === 'audio' ? (
-                                    <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
                                       <Music className="w-5 h-5" />
                                     </div>
                                   ) : (
-                                    <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                                    <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
                                       <FileText className="w-5 h-5" />
                                     </div>
                                   )}
                                   <div className="min-w-0 flex-1 space-y-1">
-                                    <div className="text-[13px] font-semibold text-[#0F172A] dark:text-white truncate">
+                                    <div className="text-[13px] font-semibold text-foreground truncate">
                                       {stagedFile.name}
                                     </div>
-                                    <div className="text-xs font-mono text-[#64748B] dark:text-[#94A3B8]">
+                                    <div className="text-xs font-mono text-muted-foreground">
                                       {formatFileSize(stagedFile.size)} · 可在下方补充附言（留空可直接发送）
                                     </div>
                                     {stagedKind === 'audio' && stagedPreviewUrl && (
@@ -9019,7 +9019,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={clearStagedFile}
-                                  className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
+                                  className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
                                   title="移除附件"
                                 >
                                   <X className="w-4 h-4" />
@@ -9030,8 +9030,8 @@ export const InboxThreeColumn: React.FC = () => {
 
                           {/* AI 译文核对浮层 */}
                           {!isRawSend && previewTranslated && (
-                            <div className="mx-3 mt-2.5 p-2.5 rounded-xl bg-[#EFF6FF]/75 dark:bg-[#1E3A8A]/25 border border-[#BFDBFE] dark:border-[#1E40AF] space-y-1.5">
-                              <div className="flex items-center justify-between text-xs text-[#1D4ED8] dark:text-[#93C5FD] font-medium">
+                            <div className="mx-3 mt-2.5 p-2.5 rounded-xl bg-accent/75 border border-primary/40 space-y-1.5">
+                              <div className="flex items-center justify-between text-xs text-primary-active font-medium">
                                 <span className="flex items-center gap-1.5">
                                   <Sparkles className="w-3.5 h-3.5" />
                                   <span>
@@ -9042,7 +9042,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   type="button"
                                   disabled={composerBlocked}
                                   onClick={invalidatePreviewTranslation}
-                                  className="text-[#64748B] hover:text-[#0F172A] dark:hover:text-white disabled:opacity-50"
+                                  className="text-muted-foreground hover:text-foreground disabled:opacity-50"
                                 >
                                   取消预览
                                 </button>
@@ -9053,7 +9053,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 value={previewTranslated}
                                 onKeyDown={handleTextareaKeyDown}
                                 onChange={(e) => setPreviewTranslated(e.target.value)}
-                                className="w-full p-2 text-[13.5px] rounded-lg border border-[#BFDBFE] dark:border-[#2563EB]/50 bg-white dark:bg-[#0D121D] focus:outline-none focus:border-[#2563EB]"
+                                className="w-full p-2 text-[13.5px] rounded-lg border border-primary/40 bg-background focus:outline-none focus:border-primary"
                               />
                             </div>
                           )}
@@ -9083,7 +9083,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 ? '输入回复内容（当前为原文直发模式，Enter 直接发送原话 / Shift+Enter 换行 / Ctrl+V 粘贴截图或文件）...'
                                 : '输入中文回复（Enter 译发 / Shift+Enter 换行 / Ctrl+V 粘贴文件 / 拖拽任意附件），自动完成互译与白名单风控校验...'
                             }
-                            className="w-full px-3.5 pt-2.5 pb-1 text-[14px] bg-transparent text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none resize-none leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="w-full px-3.5 pt-2.5 pb-1 text-[14px] bg-transparent text-foreground placeholder:text-muted-soft focus:outline-none resize-none leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
                           />
 
                           {/* 回复动作栏 */}
@@ -9093,7 +9093,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 type="button"
                                 disabled={composerBlocked}
                                 onClick={() => fileInputRef.current?.click()}
-                                className="h-8 px-2.5 rounded-lg hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                                className="h-8 px-2.5 rounded-lg hover:bg-secondary text-xs font-medium text-body inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                                 title="上传图片、音视频或任意格式文件（最大 100MB）"
                               >
                                 <Paperclip className="w-3.5 h-3.5" />
@@ -9108,8 +9108,8 @@ export const InboxThreeColumn: React.FC = () => {
                                   title="插入 Emoji 表情"
                                   className={`h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none ${
                                     composerEmojiOpen
-                                      ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#1E3A8A]/45 dark:text-[#93C5FD]'
-                                      : 'hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] text-[#475569] dark:text-[#CBD5E1]'
+                                      ? 'bg-accent text-primary'
+                                      : 'hover:bg-secondary text-body'
                                   }`}
                                 >
                                   <Smile className="w-3.5 h-3.5" />
@@ -9130,7 +9130,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   type="button"
                                   disabled={composerBlocked}
                                   onClick={() => setQuickSnippetOpen((v) => !v)}
-                                  className="h-8 px-2.5 rounded-lg hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] text-xs font-medium text-[#475569] dark:text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                                  className="h-8 px-2.5 rounded-lg hover:bg-secondary text-xs font-medium text-body inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                                 >
                                   <MessageSquareText className="w-3.5 h-3.5" />
                                   <span>快捷话术</span>
@@ -9138,7 +9138,7 @@ export const InboxThreeColumn: React.FC = () => {
 
                                 {quickSnippetOpen && (
                                   <div className="absolute left-0 bottom-full mb-2 w-72 rounded-xl ui-float p-2 z-40 space-y-1">
-                                    <div className="px-2 py-1 text-xs font-semibold text-[#94A3B8]">
+                                    <div className="px-2 py-1 text-xs font-semibold text-muted-soft">
                                       一键填入外贸常用话术
                                     </div>
                                     {QUICK_SNIPPETS.map((sp) => (
@@ -9152,12 +9152,12 @@ export const InboxThreeColumn: React.FC = () => {
                                           invalidatePreviewTranslation();
                                           setQuickSnippetOpen(false);
                                         }}
-                                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F8FAFC] dark:hover:bg-[#192234] transition-colors"
+                                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-secondary transition-colors"
                                       >
-                                        <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                                        <div className="text-xs font-semibold text-foreground">
                                           {sp.label}
                                         </div>
-                                        <div className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
+                                        <div className="text-xs text-muted-foreground truncate">
                                           {sp.text}
                                         </div>
                                       </button>
@@ -9171,7 +9171,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   type="button"
                                   disabled={composerBlocked}
                                   onClick={handleFillPrivateIntroSnippet}
-                                  className="h-8 px-2.5 rounded-lg hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/35 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                                  className="h-8 px-2.5 rounded-lg hover:bg-accent text-xs font-medium text-primary transition-colors disabled:opacity-50 disabled:pointer-events-none"
                                 >
                                   私号引流
                                 </button>
@@ -9198,7 +9198,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     ? '结合知识库把当前输入的要点润色为双语回复草稿'
                                     : '自动读取客户最新消息并检索知识库生成回复草稿'
                                 }
-                                className="h-8 px-2.5 rounded-lg bg-[#EFF6FF]/90 hover:bg-[#DBEAFE] dark:bg-[#1E3A8A]/35 dark:hover:bg-[#1E3A8A]/55 text-xs font-semibold text-[#2563EB] dark:text-[#93C5FD] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                                className="h-8 px-2.5 rounded-lg bg-accent/90 hover:bg-accent text-xs font-semibold text-primary inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                               >
                                 <Sparkles className="w-3.5 h-3.5" />
                                 <span>{draft.trim() ? 'AI 润色拟稿' : 'AI 帮回'}</span>
@@ -9269,9 +9269,9 @@ export const InboxThreeColumn: React.FC = () => {
                                 ? '记录电话沟通结论、寄样单号或回访计划（Enter 写入时间轴，不会外发给客户）...'
                                 : '输入团队内部批注或报价审批说明（Enter 直接写入聊天时间轴，不会外发给客户）...'
                             }
-                            className={`w-full px-3.5 pt-2.5 pb-1 text-[14px] bg-transparent text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none resize-none leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed ${
+                            className={`w-full px-3.5 pt-2.5 pb-1 text-[14px] bg-transparent text-foreground focus:outline-none resize-none leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed ${
                               composerMode === 'manual'
-                                ? 'placeholder:text-[#1D4ED8]/55 dark:placeholder:text-[#93C5FD]/50'
+                                ? 'placeholder:text-primary-active/55'
                                 : 'placeholder:text-amber-700/60 dark:placeholder:text-amber-300/50'
                             }`}
                           />
@@ -9285,9 +9285,9 @@ export const InboxThreeColumn: React.FC = () => {
                                   title="插入 Emoji 表情"
                                   className={`h-7 px-2 rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors ${
                                     composerEmojiOpen
-                                      ? 'bg-white/90 dark:bg-[#1E293B] text-[#2563EB] dark:text-[#93C5FD] shadow-sm'
+                                      ? 'bg-background/90 text-primary shadow-sm'
                                       : composerMode === 'manual'
-                                      ? 'text-[#1D4ED8] dark:text-[#93C5FD] hover:bg-blue-100/70 dark:hover:bg-blue-900/40'
+                                      ? 'text-primary-active hover:bg-accent/70'
                                       : 'text-amber-800 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-900/40'
                                   }`}
                                 >
@@ -9307,7 +9307,7 @@ export const InboxThreeColumn: React.FC = () => {
                               <span
                                 className={`text-xs ${
                                   composerMode === 'manual'
-                                    ? 'text-[#1D4ED8]/80 dark:text-[#93C5FD]/80'
+                                    ? 'text-primary-active/80'
                                     : 'text-amber-800/80 dark:text-amber-300/80'
                                 }`}
                               >
@@ -9319,7 +9319,7 @@ export const InboxThreeColumn: React.FC = () => {
                               disabled={composerSwitching || !whisperDraft.trim()}
                               className={`h-8 px-4 rounded-lg disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                                 composerMode === 'manual'
-                                  ? 'bg-[#2563EB] hover:bg-[#1D4ED8]'
+                                  ? 'bg-primary hover:bg-primary-active'
                                   : 'bg-amber-600 hover:bg-amber-700'
                               }`}
                             >
@@ -9342,17 +9342,17 @@ export const InboxThreeColumn: React.FC = () => {
 
               {/* 右四栏：双 Tab 客户档案与跟进动态栏 */}
               {profileDrawerOpen && (
-                <aside className="w-[308px] border-l border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex flex-col min-h-0 shrink-0">
+                <aside className="w-[308px] border-l border-border bg-background flex flex-col min-h-0 shrink-0">
                   {/* 顶部双 Tab 切换 */}
-                  <div className="shrink-0 px-3.5 pt-3 pb-2.5 border-b border-[#E2E8F0] dark:border-[#222B3C]">
-                    <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0]/80 dark:border-[#222B3C]">
+                  <div className="shrink-0 px-3.5 pt-3 pb-2.5 border-b border-border">
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-secondary border border-border/80">
                       <button
                         type="button"
                         onClick={() => setRightDrawerTab('profile')}
                         className={`h-7 rounded-md text-xs inline-flex items-center justify-center gap-1.5 transition-all px-2 ${
                           rightDrawerTab === 'profile'
-                            ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm font-semibold'
-                            : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                            ? 'bg-background text-foreground shadow-sm font-semibold'
+                            : 'text-muted-foreground hover:text-foreground font-medium'
                         }`}
                       >
                         {activeContact.is_group ? (
@@ -9367,8 +9367,8 @@ export const InboxThreeColumn: React.FC = () => {
                         onClick={() => setRightDrawerTab('followups')}
                         className={`h-7 rounded-md text-xs inline-flex items-center justify-center gap-1.5 transition-all px-2 ${
                           rightDrawerTab === 'followups'
-                            ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm font-semibold'
-                            : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                            ? 'bg-background text-foreground shadow-sm font-semibold'
+                            : 'text-muted-foreground hover:text-foreground font-medium'
                         }`}
                       >
                         <History className="w-3.5 h-3.5 shrink-0" />
@@ -9377,8 +9377,8 @@ export const InboxThreeColumn: React.FC = () => {
                           <span
                             className={`px-1.5 py-0 rounded-full text-[11px] font-mono leading-4 ${
                               rightDrawerTab === 'followups'
-                                ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/60 text-[#2563EB] dark:text-[#60A5FA]'
-                                : 'bg-white/85 dark:bg-[#1E293B] text-[#64748B] dark:text-[#94A3B8]'
+                                ? 'bg-accent text-primary'
+                                : 'bg-background/85 text-muted-foreground'
                             }`}
                           >
                             {followUpCounts.all}
@@ -9398,15 +9398,15 @@ export const InboxThreeColumn: React.FC = () => {
                     <div className="flex-1 min-h-0 overflow-y-auto p-3.5 pb-6 space-y-3">
                   {/* 顶部 CRM 档案状态条 / 群组说明卡 / 一键建档引导卡 */}
                   {activeContact.is_group ? (
-                    <div className="rounded-xl border border-violet-200 dark:border-violet-800/60 bg-violet-50/75 dark:bg-violet-950/30 p-3 space-y-1.5 text-xs">
+                    <div className="rounded-xl border border-teal-200 dark:border-teal-800/60 bg-teal-50/75 dark:bg-teal-950/30 p-3 space-y-1.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-violet-800 dark:text-violet-300 inline-flex items-center gap-1.5">
+                        <span className="font-semibold text-teal-800 dark:text-teal-300 inline-flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5" />
                           <span>WhatsApp 群聊协同会话</span>
                         </span>
                         <Badge variant="violet">群组</Badge>
                       </div>
-                      <p className="text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                      <p className="text-body leading-relaxed">
                         群会话独立于单客 CRM 漏斗统计；支持群成员号码脱敏、工作台事前拦截、手机端 1 秒事后审计与防撤回固证。
                       </p>
                     </div>
@@ -9419,27 +9419,27 @@ export const InboxThreeColumn: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setActiveTab('crm')}
-                          className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline shrink-0"
+                          className="text-xs font-semibold text-primary hover:underline shrink-0"
                         >
                           前往 CRM
                         </button>
                       )}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-[#93C5FD] dark:border-[#1E40AF] bg-[#EFF6FF]/60 dark:bg-[#1E3A8A]/20 p-3 space-y-2">
+                    <div className="rounded-xl border border-dashed border-primary/50 bg-accent/60 p-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#1E3A8A] dark:text-[#93C5FD]">
+                        <span className="text-xs font-semibold text-primary-active">
                           临时会话访客（未入 CRM）
                         </span>
                         <Badge variant="neutral">待筛选</Badge>
                       </div>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
                         进线会话不会自动建立客户档案。确认属于真实采购意向后，可一键建档入库并开启漏斗阶段跟进。
                       </p>
                       <button
                         type="button"
                         onClick={openEnrollModal}
-                        className="w-full h-8 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                        className="w-full h-8 rounded-lg bg-primary hover:bg-primary-active text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>+ 正式建档入库</span>
@@ -9448,26 +9448,26 @@ export const InboxThreeColumn: React.FC = () => {
                   )}
 
                   {/* 分段 1：联系人信息（归属流转 + 双轨通道 + JID 图谱） */}
-                  <div className="space-y-2.5 pb-3 border-b border-[#E2E8F0] dark:border-[#222B3C]">
+                  <div className="space-y-2.5 pb-3 border-b border-border">
                     <button
                       type="button"
                       onClick={() => toggleSection('contact')}
                       className="w-full flex items-center justify-between text-left"
                     >
-                      <span className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-white">
-                        <span className="w-1 h-3.5 rounded-full bg-[#2563EB]" />
+                      <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <span className="w-1 h-3.5 rounded-full bg-primary" />
                         <span>{activeContact.is_group ? '群归属与通道' : '联系人信息'}</span>
                       </span>
                       {accOpen.contact ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-muted-soft" />
                       ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-soft" />
                       )}
                     </button>
 
                     {accOpen.contact && (
                       <div className="space-y-2.5">
-                        <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#151E30] p-3 space-y-2.5">
+                        <div className="rounded-xl bg-secondary p-3 space-y-2.5">
                           <div
                             ref={poolMenuRef}
                             className={poolMenuOpen ? 'relative z-30' : 'relative'}
@@ -9480,10 +9480,10 @@ export const InboxThreeColumn: React.FC = () => {
                                   size="sm"
                                 />
                                 <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-[#0F172A] dark:text-white truncate">
+                                  <div className="text-xs font-semibold text-foreground truncate">
                                     {activeContact.display_name}
                                   </div>
-                                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
+                                  <div className="text-xs text-muted-foreground truncate">
                                     {activeContact.owner_user_id
                                       ? `${activeContact.is_group ? '主负责人' : '接待人'}：${activeOwnerName}${
                                           activePoolInfo?.currentPool === 'pool_key'
@@ -9531,7 +9531,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     type="button"
                                     disabled={poolBusy}
                                     onClick={() => handlePoolAction('claim')}
-                                    className="px-2 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0"
+                                    className="px-2 py-1 rounded-lg bg-primary hover:bg-primary-active text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0"
                                   >
                                     <UserCheck className="w-3 h-3" />
                                     <span>
@@ -9553,8 +9553,8 @@ export const InboxThreeColumn: React.FC = () => {
                                     }}
                                     className={`px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition-all shrink-0 ${
                                       poolMenuOpen
-                                        ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm shadow-blue-500/25 ring-2 ring-[#2563EB]/20'
-                                        : 'border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#121826] text-[#1E293B] dark:text-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#2563EB] hover:text-[#2563EB] dark:hover:border-[#60A5FA] dark:hover:text-[#60A5FA]'
+                                        ? 'border-primary bg-primary text-white shadow-sm ring-2 ring-primary/20'
+                                        : 'border-input bg-background text-foreground hover:border-primary hover:text-primary'
                                     }`}
                                     title="将该会话/客户移入指定流转池"
                                   >
@@ -9571,18 +9571,18 @@ export const InboxThreeColumn: React.FC = () => {
                             </div>
 
                             {poolMenuOpen && canManageActivePool && (
-                              <div className="absolute -left-3 -right-3 top-full mt-2.5 z-40 rounded-xl border border-[#94A3B8]/75 dark:border-[#3B4963] bg-white dark:bg-[#161F33] shadow-[0_20px_48px_-8px_rgba(15,23,42,0.28),0_8px_20px_-4px_rgba(15,23,42,0.14)] ring-1 ring-slate-900/5 dark:ring-white/10 animate-modal">
+                              <div className="absolute -left-3 -right-3 top-full mt-2.5 z-40 rounded-xl border border-muted-soft/75 bg-background shadow-[0_20px_48px_-8px_rgba(20,20,19,0.28),0_8px_20px_-4px_rgba(20,20,19,0.14)] ring-1 ring-border/5 animate-modal">
                                 <span
                                   aria-hidden="true"
-                                  className="pointer-events-none absolute -top-[6px] right-8 z-10 h-3 w-3 rotate-45 border-l border-t border-[#94A3B8]/75 dark:border-[#3B4963] bg-[#EEF2F6] dark:bg-[#1E293B]"
+                                  className="pointer-events-none absolute -top-[6px] right-8 z-10 h-3 w-3 rotate-45 border-l border-t border-muted-soft/75 bg-secondary"
                                 />
                                 <div className="rounded-[11px] overflow-hidden">
-                                  <div className="px-3 py-2 bg-[#EEF2F6] dark:bg-[#1E293B] border-b border-[#CBD5E1]/70 dark:border-[#2A364F] flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold text-[#0F172A] dark:text-white inline-flex items-center gap-1.5">
-                                      <ArrowRightLeft className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                                  <div className="px-3 py-2 bg-secondary border-b border-input/70 flex items-center justify-between gap-2">
+                                    <span className="text-xs font-bold text-foreground inline-flex items-center gap-1.5">
+                                      <ArrowRightLeft className="w-3.5 h-3.5 text-primary" />
                                       <span>移入流转池</span>
                                     </span>
-                                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-white/90 dark:bg-[#0F172A]/70 text-[#475569] dark:text-[#CBD5E1] border border-[#CBD5E1]/70 dark:border-[#334155] truncate">
+                                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-background/90 text-body border border-input/70 truncate">
                                       {activeContact.is_group
                                         ? activeContact.owner_user_id
                                           ? '当前：跟进群聊'
@@ -9596,7 +9596,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     </span>
                                   </div>
 
-                                  <div className="p-2 bg-[#F8FAFC] dark:bg-[#111827] space-y-1.5">
+                                  <div className="p-2 bg-secondary space-y-1.5">
                                     {(activeContact.is_group
                                       ? POOL_MOVE_OPTIONS.filter((o) => o.key === 'pool_unassigned')
                                       : POOL_MOVE_OPTIONS
@@ -9618,7 +9618,7 @@ export const InboxThreeColumn: React.FC = () => {
                                           className={`group w-full px-2.5 py-2 rounded-xl border text-left transition-all duration-150 flex items-start justify-between gap-2 disabled:opacity-50 ${
                                             isCurrent
                                               ? opt.activeCardClass
-                                              : `border-[#CBD5E1]/90 dark:border-[#2B3852] bg-white dark:bg-[#182235] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-sm ${opt.hoverCardClass}`
+                                              : `border-input/90 bg-background hover:shadow-sm ${opt.hoverCardClass}`
                                           }`}
                                         >
                                           <div className="flex items-start gap-2.5 min-w-0">
@@ -9628,7 +9628,7 @@ export const InboxThreeColumn: React.FC = () => {
                                               <opt.Icon className="w-4 h-4" />
                                             </span>
                                             <div className="min-w-0">
-                                              <div className="text-xs font-bold text-[#0F172A] dark:text-white flex items-center gap-1.5">
+                                              <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
                                                 <span className="truncate">{opt.label}</span>
                                                 {isCurrent && (
                                                   <span
@@ -9639,7 +9639,7 @@ export const InboxThreeColumn: React.FC = () => {
                                                   </span>
                                                 )}
                                               </div>
-                                              <div className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8] leading-snug">
+                                              <div className="mt-0.5 text-[11px] text-body leading-snug">
                                                 {opt.desc}
                                               </div>
                                             </div>
@@ -9650,7 +9650,7 @@ export const InboxThreeColumn: React.FC = () => {
                                                 ? 'bg-amber-50 text-amber-700 border border-amber-200/90 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70'
                                                 : hasOwner
                                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70'
-                                                : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                                                : 'bg-secondary text-body border border-border'
                                             }`}
                                           >
                                             {ownerTag}
@@ -9661,14 +9661,14 @@ export const InboxThreeColumn: React.FC = () => {
                                   </div>
 
                                   {Boolean(activeContact.owner_user_id) && !activeContact.is_group && (
-                                    <label className="px-3 py-2 bg-[#EEF2F6]/85 dark:bg-[#1E293B]/90 border-t border-[#CBD5E1]/70 dark:border-[#2A364F] flex items-center gap-2 cursor-pointer select-none hover:bg-[#E2E8F0]/70 dark:hover:bg-[#263349] transition-colors">
+                                    <label className="px-3 py-2 bg-secondary/85 border-t border-input/70 flex items-center gap-2 cursor-pointer select-none hover:bg-accent/70 transition-colors">
                                       <input
                                         type="checkbox"
                                         checked={poolReleaseOwner}
                                         onChange={(e) => setPoolReleaseOwner(e.target.checked)}
-                                        className="rounded border-[#CBD5E1] dark:border-[#334155] text-[#2563EB] focus:ring-[#2563EB]"
+                                        className="rounded border-input text-primary focus:ring-primary"
                                       />
-                                      <span className="text-[11px] text-[#475569] dark:text-[#CBD5E1] leading-snug">
+                                      <span className="text-[11px] text-body leading-snug">
                                         同时释放坐席归属（针对重点 / 有效 / 待培育池）
                                       </span>
                                     </label>
@@ -9701,15 +9701,15 @@ export const InboxThreeColumn: React.FC = () => {
                           {activeContact.is_group && (
                             <div
                               ref={collabMenuRef}
-                              className="relative pt-2 border-t border-[#E2E8F0]/80 dark:border-[#222B3C] space-y-2 text-xs"
+                              className="relative pt-2 border-t border-border/80 space-y-2 text-xs"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <span className="font-semibold text-[#334155] dark:text-[#E2E8F0]">
+                                  <span className="font-semibold text-body">
                                     共同可见协作成员
                                     {groupParticipantIds.length > 0 ? ` (${groupParticipantIds.length})` : ''}
                                   </span>
-                                  <span className="ml-1.5 text-[11px] text-[#94A3B8]">
+                                  <span className="ml-1.5 text-[11px] text-muted-soft">
                                     管理员默认全可见
                                   </span>
                                 </div>
@@ -9718,7 +9718,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     type="button"
                                     disabled={collabSaving}
                                     onClick={() => setCollabMenuOpen((v) => !v)}
-                                    className="px-2 py-0.5 rounded-md border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#121826] text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:border-[#2563EB] inline-flex items-center gap-1 transition-colors shrink-0"
+                                    className="px-2 py-0.5 rounded-md border border-border bg-background text-[11px] font-medium text-primary hover:border-primary inline-flex items-center gap-1 transition-colors shrink-0"
                                   >
                                     <UserPlus className="w-3 h-3" />
                                     <span>{collabSaving ? '保存中...' : '管理成员'}</span>
@@ -9728,7 +9728,7 @@ export const InboxThreeColumn: React.FC = () => {
 
                               <div className="flex flex-wrap gap-1.5">
                                 {activeContact.owner_user_id && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/70 text-[11px] font-medium text-[#1D4ED8] dark:text-[#93C5FD]">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent border border-primary/40 text-[11px] font-medium text-primary-active">
                                     <span>{activeOwnerName}</span>
                                     <span className="text-[10px] opacity-80">· 主负责</span>
                                     {groupPrivJoinedIds.includes(activeContact.owner_user_id) && (
@@ -9752,7 +9752,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium ${
                                       cl.is_private_in
                                         ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300'
-                                        : 'bg-indigo-50 dark:bg-indigo-950/45 border-indigo-200 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300'
+                                        : 'bg-accent border-primary/40 text-primary-active'
                                     }`}
                                   >
                                     <span>{cl.display_name}</span>
@@ -9783,14 +9783,14 @@ export const InboxThreeColumn: React.FC = () => {
                               </div>
 
                               {!activeContact.owner_user_id ? (
-                                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+                                <p className="text-[11px] text-muted-foreground leading-relaxed">
                                   {user?.role === 'admin'
                                     ? '当前在待分配公海（全体坐席可见）；指派负责人或勾选成员后，仅指定成员可见。'
                                     : '当前在待分配公海；接入成为主负责人后，可勾选其他同事共同看群协作。'}
                                 </p>
                               ) : (
                                 groupCollaborators.length === 0 && (
-                                  <p className="text-[11px] text-[#94A3B8] dark:text-[#64748B]">
+                                  <p className="text-[11px] text-muted-soft">
                                     暂无额外协作成员（除管理员外，仅主负责人可见）
                                   </p>
                                 )
@@ -9798,10 +9798,10 @@ export const InboxThreeColumn: React.FC = () => {
 
                               {collabMenuOpen && canManageGroupCollabs && (
                                 <div className="absolute left-0 right-0 top-full mt-1.5 rounded-xl ui-float p-2 z-30 space-y-1.5">
-                                  <div className="px-1.5 py-0.5 flex items-center justify-between text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                                  <div className="px-1.5 py-0.5 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
                                     <span>勾选共同看群坐席</span>
                                     {!activeContact.owner_user_id && (
-                                      <span className="font-normal text-[#2563EB]">
+                                      <span className="font-normal text-primary">
                                         首位将设为主负责
                                       </span>
                                     )}
@@ -9814,7 +9814,7 @@ export const InboxThreeColumn: React.FC = () => {
                                     );
                                     if (candidates.length === 0) {
                                       return (
-                                        <div className="px-2 py-2 text-[11px] text-[#94A3B8] text-center">
+                                        <div className="px-2 py-2 text-[11px] text-muted-soft text-center">
                                           暂无其他在岗业务坐席可勾选
                                         </div>
                                       );
@@ -9837,16 +9837,16 @@ export const InboxThreeColumn: React.FC = () => {
                                               }}
                                               className={`w-full px-2 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 transition-colors ${
                                                 checked
-                                                  ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#1D4ED8] dark:text-[#93C5FD]'
-                                                  : 'hover:bg-[#F8FAFC] dark:hover:bg-[#192234] text-[#334155] dark:text-[#CBD5E1]'
+                                                  ? 'bg-accent text-primary-active'
+                                                  : 'hover:bg-secondary text-body'
                                               }`}
                                             >
                                               <div className="flex items-center gap-2 min-w-0">
                                                 <span
                                                   className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
                                                     checked
-                                                      ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                                                      : 'border-[#CBD5E1] dark:border-[#475569] bg-white dark:bg-[#0D121D]'
+                                                      ? 'bg-primary border-primary text-white'
+                                                      : 'border-input bg-background'
                                                   }`}
                                                 >
                                                   {checked && <Check className="w-2.5 h-2.5" />}
@@ -9854,7 +9854,7 @@ export const InboxThreeColumn: React.FC = () => {
                                                 <span className="truncate font-medium">
                                                   {u.display_name}
                                                 </span>
-                                                <span className="text-[10.5px] text-[#94A3B8] truncate">
+                                                <span className="text-[10.5px] text-muted-soft truncate">
                                                   ({u.username})
                                                 </span>
                                               </div>
@@ -9874,10 +9874,10 @@ export const InboxThreeColumn: React.FC = () => {
                             </div>
                           )}
 
-                          <div className="pt-2 border-t border-[#E2E8F0]/80 dark:border-[#222B3C] space-y-1.5 text-xs">
+                          <div className="pt-2 border-t border-border/80 space-y-1.5 text-xs">
                             {(hasWabaApi || sendableChannels.some((c) => c.channel_type === 'waba_api')) && (
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[#64748B] dark:text-[#94A3B8]">
+                                <span className="text-muted-foreground">
                                   官方 Cloud API
                                 </span>
                                 <Badge variant={hasWabaApi ? 'emerald' : 'neutral'}>
@@ -9887,7 +9887,7 @@ export const InboxThreeColumn: React.FC = () => {
                             )}
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[#64748B] dark:text-[#94A3B8]">
+                              <span className="text-muted-foreground">
                                 团队公共主号
                               </span>
                               <Badge variant={hasSharedMain ? 'emerald' : 'neutral'}>
@@ -9902,7 +9902,7 @@ export const InboxThreeColumn: React.FC = () => {
                             </div>
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[#64748B] dark:text-[#94A3B8]">
+                              <span className="text-muted-foreground">
                                 销售个人私号
                               </span>
                               {activeContact.is_group ? (
@@ -9917,7 +9917,7 @@ export const InboxThreeColumn: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={handleFillPrivateIntroSnippet}
-                                    className="px-2 py-0.5 rounded bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium transition-colors"
+                                    className="px-2 py-0.5 rounded bg-primary hover:bg-primary-active text-white text-xs font-medium transition-colors"
                                   >
                                     引流话术
                                   </button>
@@ -9932,7 +9932,7 @@ export const InboxThreeColumn: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setJidExpandOpen((v) => !v)}
-                              className="w-full flex items-center justify-between text-xs text-[#64748B] hover:text-[#2563EB] py-0.5"
+                              className="w-full flex items-center justify-between text-xs text-muted-foreground hover:text-primary py-0.5"
                             >
                               <span className="inline-flex items-center gap-1">
                                 <ArrowRightLeft className="w-3 h-3" />
@@ -9949,7 +9949,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 {identities.map((idItem) => (
                                   <div
                                     key={idItem.id}
-                                    className="px-2 py-1 rounded bg-[#F8FAFC] dark:bg-[#0D121D] font-mono text-xs text-[#475569] dark:text-[#94A3B8] truncate"
+                                    className="px-2 py-1 rounded bg-secondary font-mono text-xs text-body truncate"
                                     title={idItem.id_value}
                                   >
                                     {idItem.id_type === 'wa_group'
@@ -9969,20 +9969,20 @@ export const InboxThreeColumn: React.FC = () => {
                   </div>
 
                   {/* 分段 2：结构化基础信息 */}
-                  <div className="space-y-2.5 pb-3 border-b border-[#E2E8F0] dark:border-[#222B3C]">
+                  <div className="space-y-2.5 pb-3 border-b border-border">
                     <button
                       type="button"
                       onClick={() => toggleSection('basic')}
                       className="w-full flex items-center justify-between text-left"
                     >
-                      <span className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-white">
-                        <span className="w-1 h-3.5 rounded-full bg-[#2563EB]" />
+                      <span className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                        <span className="w-1 h-3.5 rounded-full bg-primary" />
                         <span>{activeContact.is_group ? '群组详情' : '基础信息'}</span>
                       </span>
                       {accOpen.basic ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-muted-soft" />
                       ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]" />
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-soft" />
                       )}
                     </button>
 
@@ -9990,14 +9990,14 @@ export const InboxThreeColumn: React.FC = () => {
                       (activeContact.is_group ? (
                         <div className="space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#64748B] dark:text-[#94A3B8] shrink-0">
+                            <span className="text-muted-foreground shrink-0">
                               群组标识
                             </span>
                             {activeContact.group_jid ? (
                               activeContact.group_jid.includes('*') ? (
                                 <span
                                   title="群组标识已受管理员脱敏策略保护"
-                                  className="font-mono text-[#64748B] dark:text-[#94A3B8] truncate"
+                                  className="font-mono text-muted-foreground truncate"
                                 >
                                   {activeContact.group_jid}
                                 </span>
@@ -10005,22 +10005,22 @@ export const InboxThreeColumn: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => copyText(activeContact.group_jid!, '群组 JID')}
-                                  className="font-mono text-[#0F172A] dark:text-[#E2E8F0] hover:text-[#2563EB] truncate max-w-[180px]"
+                                  className="font-mono text-foreground hover:text-primary truncate max-w-[180px]"
                                   title={activeContact.group_jid}
                                 >
                                   {activeContact.group_jid}
                                 </button>
                               )
                             ) : (
-                              <span className="text-[#94A3B8]">--</span>
+                              <span className="text-muted-soft">--</span>
                             )}
                           </div>
 
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#64748B] dark:text-[#94A3B8] shrink-0">
+                            <span className="text-muted-foreground shrink-0">
                               群成员数
                             </span>
-                            <span className="font-mono text-[#0F172A] dark:text-[#E2E8F0]">
+                            <span className="font-mono text-foreground">
                               {activeContact.member_count
                                 ? `${activeContact.member_count} 人`
                                 : '消息自动同步'}
@@ -10028,10 +10028,10 @@ export const InboxThreeColumn: React.FC = () => {
                           </div>
 
                           <div className="space-y-1">
-                            <span className="text-[#64748B] dark:text-[#94A3B8] block">
+                            <span className="text-muted-foreground block">
                               群公告 / 简介
                             </span>
-                            <div className="px-2.5 py-2 rounded-lg bg-[#F8FAFC] dark:bg-[#151E30] text-[#334155] dark:text-[#CBD5E1] leading-relaxed break-words">
+                            <div className="px-2.5 py-2 rounded-lg bg-secondary text-body leading-relaxed break-words">
                               {activeContact.group_topic || '暂无群公告'}
                             </div>
                           </div>
@@ -10039,7 +10039,7 @@ export const InboxThreeColumn: React.FC = () => {
                       ) : (
                         <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] inline-flex items-center gap-1.5 shrink-0">
+                          <span className="text-muted-foreground inline-flex items-center gap-1.5 shrink-0">
                             <Phone className="w-3.5 h-3.5" />
                             <span>手机</span>
                           </span>
@@ -10047,19 +10047,19 @@ export const InboxThreeColumn: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => copyText(activeContact.primary_phone, '客户手机')}
-                              className="font-mono text-[#0F172A] dark:text-[#E2E8F0] hover:text-[#2563EB] truncate"
+                              className="font-mono text-foreground hover:text-primary truncate"
                               title="点击复制手机号"
                             >
                               {activeContact.primary_phone}
                             </button>
                           ) : (
-                            <span className="text-[#94A3B8]">--</span>
+                            <span className="text-muted-soft">--</span>
                           )}
                         </div>
 
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] inline-flex items-center gap-1.5 shrink-0">
+                          <span className="text-muted-foreground inline-flex items-center gap-1.5 shrink-0">
                             <Mail className="w-3.5 h-3.5" />
                             <span>邮箱</span>
                           </span>
@@ -10078,12 +10078,12 @@ export const InboxThreeColumn: React.FC = () => {
                                   }
                                 }}
                                 placeholder="name@company.com"
-                                className="w-36 h-6.5 px-2 rounded border border-[#2563EB] bg-white dark:bg-[#0D121D] text-xs text-[#0F172A] dark:text-white focus:outline-none"
+                                className="w-36 h-6.5 px-2 rounded border border-primary bg-background text-xs text-foreground focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={saveEmail}
-                                className="h-6.5 px-2 rounded bg-[#2563EB] text-white text-xs font-medium"
+                                className="h-6.5 px-2 rounded bg-primary text-white text-xs font-medium"
                               >
                                 存
                               </button>
@@ -10091,7 +10091,7 @@ export const InboxThreeColumn: React.FC = () => {
                           ) : isEmailMasked ? (
                             <span
                               title="号码/邮箱已被管理员脱敏保护"
-                              className="font-mono text-[#64748B] dark:text-[#94A3B8] truncate"
+                              className="font-mono text-muted-foreground truncate"
                             >
                               {activeContact.email}
                             </span>
@@ -10102,7 +10102,7 @@ export const InboxThreeColumn: React.FC = () => {
                                 setEmailDraft(activeContact.email || '');
                                 setEditingEmail(true);
                               }}
-                              className="text-[#0F172A] dark:text-[#E2E8F0] hover:text-[#2563EB] truncate max-w-[180px]"
+                              className="text-foreground hover:text-primary truncate max-w-[180px]"
                               title="点击补充或修改客户邮箱"
                             >
                               {activeContact.email || '点击补充邮箱...'}
@@ -10111,33 +10111,33 @@ export const InboxThreeColumn: React.FC = () => {
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] inline-flex items-center gap-1.5 shrink-0">
+                          <span className="text-muted-foreground inline-flex items-center gap-1.5 shrink-0">
                             <Languages className="w-3.5 h-3.5" />
                             <span>识别语种</span>
                           </span>
-                          <span className="text-[#0F172A] dark:text-[#E2E8F0] truncate">
+                          <span className="text-foreground truncate">
                             {inferDisplayLanguage(activeContact.country_code, activeContact.primary_phone)}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] inline-flex items-center gap-1.5 shrink-0">
+                          <span className="text-muted-foreground inline-flex items-center gap-1.5 shrink-0">
                             <Globe2 className="w-3.5 h-3.5" />
                             <span>国家 / 地区</span>
                           </span>
-                          <span className="text-[#0F172A] dark:text-[#E2E8F0] truncate">
+                          <span className="text-foreground truncate">
                             {formatCountryNameZh(activeContact.country_code) || '待识别'}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#64748B] dark:text-[#94A3B8] inline-flex items-center gap-1.5 shrink-0">
+                          <span className="text-muted-foreground inline-flex items-center gap-1.5 shrink-0">
                             <Clock className="w-3.5 h-3.5" />
                             <span>当地作息</span>
                           </span>
                           <span
                             title={compass.statusLabel}
-                            className="font-mono text-[#0F172A] dark:text-[#E2E8F0] truncate"
+                            className="font-mono text-foreground truncate"
                           >
                             {compass.timeStr !== '--:--'
                               ? `${compass.timeStr} · ${compass.isAwake ? '工作时段' : '休息时段'}`
@@ -10149,20 +10149,20 @@ export const InboxThreeColumn: React.FC = () => {
                   </div>
 
                   {/* 分段 3：固定备注（自动防抖云存，支持气泡摘录写入） */}
-                  <div className="space-y-2 pb-3 border-b border-[#E2E8F0] dark:border-[#222B3C]">
+                  <div className="space-y-2 pb-3 border-b border-border">
                     <div className="flex items-center justify-between">
                       <button
                         type="button"
                         onClick={() => toggleSection('notes')}
-                        className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-white"
+                        className="flex items-center gap-2 text-xs font-semibold text-foreground"
                       >
-                        <span className="w-1 h-3.5 rounded-full bg-[#2563EB]" />
+                        <span className="w-1 h-3.5 rounded-full bg-primary" />
                         <span className="inline-flex items-center gap-1">
-                          <StickyNote className="w-3.5 h-3.5 text-[#64748B]" />
+                          <StickyNote className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>固定备注</span>
                         </span>
                       </button>
-                      <span className="text-xs text-[#94A3B8]">
+                      <span className="text-xs text-muted-soft">
                         {notesSaveState === 'saving'
                           ? '保存中...'
                           : notesSaveState === 'saved'
@@ -10189,7 +10189,7 @@ export const InboxThreeColumn: React.FC = () => {
                           }
                         }}
                         placeholder="常驻客户画像：公司名称、采购品类、MOQ、目的港等，或点击对话气泡「摘录备注」自动写入..."
-                        className="w-full p-2.5 text-xs leading-relaxed rounded-lg border border-transparent bg-[#F8FAFC] dark:bg-[#151E30] focus:bg-white dark:focus:bg-[#0D121D] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB] resize-y"
+                        className="w-full p-2.5 text-xs leading-relaxed rounded-lg border border-transparent bg-secondary focus:bg-background text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary resize-y"
                       />
                     )}
                   </div>
@@ -10200,17 +10200,17 @@ export const InboxThreeColumn: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleSection('tags')}
-                        className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-white"
+                        className="flex items-center gap-2 text-xs font-semibold text-foreground"
                       >
-                        <span className="w-1 h-3.5 rounded-full bg-[#2563EB]" />
+                        <span className="w-1 h-3.5 rounded-full bg-primary" />
                         <span className="inline-flex items-center gap-1">
-                          <Tag className="w-3.5 h-3.5 text-[#64748B]" />
+                          <Tag className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>{activeContact.is_group ? '群组标签' : '访客标签'}</span>
                         </span>
                       </button>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono text-xs text-[#94A3B8]">
+                        <span className="font-mono text-xs text-muted-soft">
                           {(activeContact.tags || []).length}/12
                         </span>
                         <div ref={headerTagMenuRef} className="relative">
@@ -10221,7 +10221,7 @@ export const InboxThreeColumn: React.FC = () => {
                               setHeaderTagMenuOpen((v) => !v);
                               setTagSearchQuery('');
                             }}
-                            className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                            className="text-xs font-medium text-primary hover:underline"
                           >
                             + 贴标
                           </button>
@@ -10229,7 +10229,7 @@ export const InboxThreeColumn: React.FC = () => {
                           {headerTagMenuOpen && (
                             <div className="absolute right-0 top-full mt-1.5 w-64 rounded-xl ui-float p-2 z-40 space-y-2">
                               <div className="relative">
-                                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Search className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                   type="text"
                                   autoFocus
@@ -10240,7 +10240,7 @@ export const InboxThreeColumn: React.FC = () => {
                                       ? '搜索或输入新标签入字典...'
                                       : '搜索企业业务标签...'
                                   }
-                                  className="w-full h-7.5 pl-8 pr-2.5 text-xs rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-[#F8FAFC] dark:bg-[#0D121D] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                                  className="w-full h-7.5 pl-8 pr-2.5 text-xs rounded-lg border border-input/90 bg-secondary text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary"
                                 />
                               </div>
 
@@ -10263,8 +10263,8 @@ export const InboxThreeColumn: React.FC = () => {
                                         onClick={() => handleToggleTag(tg.label)}
                                         className={`w-full h-8 px-2.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors ${
                                           checked
-                                            ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                                            : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#192234]'
+                                            ? 'bg-accent text-primary font-semibold'
+                                            : 'text-body hover:bg-secondary'
                                         }`}
                                       >
                                         <span className="flex items-center gap-2 min-w-0">
@@ -10274,7 +10274,7 @@ export const InboxThreeColumn: React.FC = () => {
                                           <span className="truncate">{tg.label}</span>
                                         </span>
                                         {checked && (
-                                          <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+                                          <Check className="w-3.5 h-3.5 text-primary shrink-0" />
                                         )}
                                       </button>
                                     );
@@ -10287,9 +10287,9 @@ export const InboxThreeColumn: React.FC = () => {
                                   (t) =>
                                     t.label.toLowerCase() === tagSearchQuery.trim().toLowerCase()
                                 ) && (
-                                  <div className="p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#222B3C] space-y-2">
+                                  <div className="p-2 rounded-lg bg-secondary border border-border space-y-2">
                                     <div className="flex items-center justify-between gap-1">
-                                      <span className="text-xs text-[#64748B]">配色：</span>
+                                      <span className="text-xs text-muted-foreground">配色：</span>
                                       <div className="flex items-center gap-1">
                                         {DICT_COLOR_OPTIONS.map((opt) => (
                                           <button
@@ -10299,7 +10299,7 @@ export const InboxThreeColumn: React.FC = () => {
                                             onClick={() => setNewDictTagColor(opt.value)}
                                             className={`w-4 h-4 rounded-full ${opt.swatchClass} ${
                                               newDictTagColor === opt.value
-                                                ? 'ring-2 ring-offset-1 ring-[#0F172A] dark:ring-white scale-110'
+                                                ? 'ring-2 ring-offset-1 ring-foreground scale-110'
                                                 : 'opacity-65 hover:opacity-100'
                                             }`}
                                           />
@@ -10310,7 +10310,7 @@ export const InboxThreeColumn: React.FC = () => {
                                       type="button"
                                       disabled={creatingDictTag}
                                       onClick={handleQuickCreateDictTagAndApply}
-                                      className="w-full h-7.5 px-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors"
+                                      className="w-full h-7.5 px-2.5 rounded-lg bg-primary hover:bg-primary-active text-white text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors"
                                     >
                                       <Plus className="w-3.5 h-3.5" />
                                       <span className="truncate">
@@ -10322,14 +10322,14 @@ export const InboxThreeColumn: React.FC = () => {
 
                               {user?.role === 'admin' && (
                                 <>
-                                  <div className="border-t border-[#F1F5F9] dark:border-[#222B3C]" />
+                                  <div className="border-t border-border-soft" />
                                   <button
                                     type="button"
                                     onClick={() => {
                                       setHeaderTagMenuOpen(false);
                                       openDictModal('tags');
                                     }}
-                                    className="w-full h-7.5 px-2 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#2563EB] hover:bg-[#F8FAFC] dark:hover:bg-[#192234] flex items-center gap-1.5 transition-colors"
+                                    className="w-full h-7.5 px-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-primary hover:bg-secondary flex items-center gap-1.5 transition-colors"
                                   >
                                     <Settings2 className="w-3.5 h-3.5" />
                                     <span>配置标签字典...</span>
@@ -10366,7 +10366,7 @@ export const InboxThreeColumn: React.FC = () => {
                           ))}
                         </div>
                       ) : (
-                        <p className="text-xs text-[#94A3B8]">暂未贴标，点击「+ 贴标」快速勾选</p>
+                        <p className="text-xs text-muted-soft">暂未贴标，点击「+ 贴标」快速勾选</p>
                       ))}
                   </div>
 
@@ -10374,7 +10374,7 @@ export const InboxThreeColumn: React.FC = () => {
                   ) : (
                     <div className="flex-1 min-h-0 flex flex-col">
                       {/* 顶部筛选胶囊栏 */}
-                      <div className="shrink-0 px-3.5 py-2.5 border-b border-[#F1F5F9] dark:border-[#1E2738] bg-[#F8FAFC]/70 dark:bg-[#0E1422]/60 flex flex-wrap items-center gap-1.5">
+                      <div className="shrink-0 px-3.5 py-2.5 border-b border-border-soft bg-secondary/70 flex flex-wrap items-center gap-1.5">
                         {(
                           [
                             {
@@ -10382,14 +10382,14 @@ export const InboxThreeColumn: React.FC = () => {
                               label: '全部',
                               count: followUpCounts.all,
                               activeClass:
-                                'border-[#93C5FD] bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 dark:border-[#2563EB]/60 text-[#2563EB] dark:text-[#60A5FA] font-semibold',
+                                'border-primary/50 bg-accent text-primary font-semibold',
                             },
                             {
                               key: 'manual',
                               label: '跟进小记',
                               count: followUpCounts.manual,
                               activeClass:
-                                'border-[#93C5FD] bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 dark:border-[#2563EB]/60 text-[#1D4ED8] dark:text-[#93C5FD] font-semibold',
+                                'border-primary/50 bg-accent text-primary-active font-semibold',
                             },
                             {
                               key: 'whisper',
@@ -10403,7 +10403,7 @@ export const InboxThreeColumn: React.FC = () => {
                               label: '系统流转',
                               count: followUpCounts.system,
                               activeClass:
-                                'border-slate-300 bg-slate-200/70 dark:bg-slate-800 dark:border-slate-600 text-slate-800 dark:text-slate-200 font-semibold',
+                                'border-input bg-accent/70 text-foreground font-semibold',
                             },
                           ] as {
                             key: FollowUpFilterType;
@@ -10421,7 +10421,7 @@ export const InboxThreeColumn: React.FC = () => {
                               className={`px-2 py-1 rounded-md border text-[11.5px] leading-none inline-flex items-center gap-1 transition-colors ${
                                 selected
                                   ? ft.activeClass
-                                  : 'border-[#E2E8F0] dark:border-[#263246] bg-white dark:bg-[#151D2C] text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
                               }`}
                             >
                               <span>{ft.label}</span>
@@ -10442,13 +10442,13 @@ export const InboxThreeColumn: React.FC = () => {
                             return (
                               <div
                                 key={fu.id}
-                                className="relative pl-4 py-1 before:content-[''] before:absolute before:left-[5px] before:top-0 before:bottom-0 before:w-px before:bg-[#E2E8F0] dark:before:bg-[#222B3C]"
+                                className="relative pl-4 py-1 before:content-[''] before:absolute before:left-[5px] before:top-0 before:bottom-0 before:w-px before:bg-accent"
                               >
-                                <span className="absolute left-[2px] top-[8px] w-[7px] h-[7px] rounded-full bg-[#CBD5E1] dark:bg-[#475569] ring-2 ring-white dark:ring-[#121826]" />
-                                <p className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed whitespace-pre-wrap break-words">
+                                <span className="absolute left-[2px] top-[8px] w-[7px] h-[7px] rounded-full bg-accent ring-2 ring-background" />
+                                <p className="text-[11.5px] text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">
                                   {fu.content}
                                 </p>
-                                <div className="mt-0.5 flex items-center justify-between gap-2 text-[10.5px] text-[#94A3B8] dark:text-[#64748B]">
+                                <div className="mt-0.5 flex items-center justify-between gap-2 text-[10.5px] text-muted-soft">
                                   <span className="truncate">
                                     {fu.author_name ? `系统流转 · ${fu.author_name}` : '系统流转'}
                                   </span>
@@ -10474,14 +10474,14 @@ export const InboxThreeColumn: React.FC = () => {
                                   ? 'border-rose-300 dark:border-rose-800/80 bg-rose-50/85 dark:bg-rose-950/35'
                                   : isWhisper
                                   ? 'border-amber-200/90 bg-amber-50/65 dark:border-amber-800/65 dark:bg-amber-950/30'
-                                  : 'border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC]/90 dark:bg-[#0D121D]/90'
+                                  : 'border-border bg-secondary/90'
                               }`}
                             >
-                              <p className="text-[13px] font-medium text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed whitespace-pre-wrap break-words">
+                              <p className="text-[13px] font-medium text-foreground leading-relaxed whitespace-pre-wrap break-words">
                                 {fu.content}
                               </p>
 
-                              <div className="flex items-center justify-between gap-2 text-[11px] text-[#94A3B8] dark:text-[#64748B]">
+                              <div className="flex items-center justify-between gap-2 text-[11px] text-muted-soft">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span
                                     className={`inline-flex items-center gap-1 shrink-0 ${
@@ -10489,7 +10489,7 @@ export const InboxThreeColumn: React.FC = () => {
                                         ? 'text-rose-600 dark:text-rose-400 font-medium'
                                         : isWhisper
                                         ? 'text-amber-700/85 dark:text-amber-400/85 font-medium'
-                                        : 'text-[#64748B] dark:text-[#94A3B8]'
+                                        : 'text-muted-foreground'
                                     }`}
                                   >
                                     {isFailed ? (
@@ -10541,14 +10541,14 @@ export const InboxThreeColumn: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => handleReEditOptimisticWhisper(fu.id)}
-                                      className="text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-white"
+                                      className="text-body hover:text-foreground"
                                     >
                                       重编
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => handleDismissOptimisticWhisper(fu.id)}
-                                      className="text-[#94A3B8] hover:text-rose-600"
+                                      className="text-muted-soft hover:text-rose-600"
                                     >
                                       移除
                                     </button>
@@ -10561,17 +10561,17 @@ export const InboxThreeColumn: React.FC = () => {
 
                         {mergedFollowUps.length === 0 ? (
                           <div className="py-12 px-4 text-center space-y-2">
-                            <div className="w-9 h-9 rounded-xl bg-[#F1F5F9] dark:bg-[#192234] text-[#94A3B8] flex items-center justify-center mx-auto">
+                            <div className="w-9 h-9 rounded-xl bg-secondary text-muted-soft flex items-center justify-center mx-auto">
                               <History className="w-4 h-4" />
                             </div>
-                            <p className="text-xs text-[#94A3B8] leading-relaxed">
+                            <p className="text-xs text-muted-soft leading-relaxed">
                               暂无跟进小记、内部批注或流转日志，可在聊天输入框切换添加
                             </p>
                           </div>
                         ) : (
                           filteredFollowUps.length === 0 && (
                             <div className="py-10 px-4 text-center space-y-2.5">
-                              <p className="text-xs text-[#94A3B8]">
+                              <p className="text-xs text-muted-soft">
                                 {followUpFilter === 'manual'
                                   ? '暂无跟进小记，可在聊天输入框切换添加'
                                   : '当前筛选分类下暂无记录'}
@@ -10579,7 +10579,7 @@ export const InboxThreeColumn: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setFollowUpFilter('all')}
-                                className="px-3 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#192234] text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:border-[#2563EB]/60 transition-colors"
+                                className="px-3 py-1 rounded-lg border border-border bg-background text-xs font-medium text-primary hover:border-primary/60 transition-colors"
                               >
                                 查看全部记录 ({followUpCounts.all})
                               </button>
@@ -10594,14 +10594,14 @@ export const InboxThreeColumn: React.FC = () => {
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-[#F8FAFC] dark:bg-[#0D121D]">
-            <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mb-3">
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-secondary">
+            <div className="w-12 h-12 rounded-2xl bg-accent text-primary flex items-center justify-center mb-3">
               <Languages className="w-6 h-6" />
             </div>
-            <h3 className="text-[15px] font-semibold text-[#0F172A] dark:text-white">
+            <h3 className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
               选择左侧会话开始双语沟通
             </h3>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 max-w-sm leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm leading-relaxed">
               支持跨多个 WhatsApp 号码自动归并同一海外买家，内置 AI 实时母语互译、截图/报价单直发与非白名单收款阻断。
             </p>
           </div>
@@ -10612,38 +10612,38 @@ export const InboxThreeColumn: React.FC = () => {
       {enrollModalOpen && activeContact && (
         <div
           onClick={() => setEnrollModalOpen(false)}
-          className="fixed inset-0 z-[110] bg-slate-900/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] bg-dark/45 backdrop-blur-[1px] flex items-center justify-center p-4"
         >
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleConfirmEnrollCrm}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] shadow-2xl overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-background border border-border shadow-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#0D121D] flex items-center justify-between gap-2">
+            <div className="px-5 py-4 border-b border-border bg-secondary flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </div>
-                <span className="text-sm font-semibold text-[#0F172A] dark:text-white truncate">
+                <span className="text-sm font-semibold text-foreground truncate">
                   正式建档入驻客户资产 CRM
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setEnrollModalOpen(false)}
-                className="p-1 rounded-lg text-[#64748B] hover:bg-[#E2E8F0]/60 dark:hover:bg-[#1E293B]"
+                className="p-1 rounded-lg text-muted-foreground hover:bg-accent/60"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-4 text-xs">
-              <p className="text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+              <p className="text-muted-foreground leading-relaxed">
                 建档后该访客将正式进入「客户资产 CRM」管理库并开启跟进阶段管理；现有主私号消息记录将完整保留。
               </p>
 
               <div className="space-y-1.5">
-                <label className="block font-semibold text-[#0F172A] dark:text-white">
+                <label className="block font-semibold text-foreground">
                   客户档案名称
                 </label>
                 <input
@@ -10657,7 +10657,7 @@ export const InboxThreeColumn: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block font-semibold text-[#0F172A] dark:text-white">
+                <label className="block font-semibold text-foreground">
                   初始跟进阶段
                 </label>
                 <SelectField
@@ -10673,7 +10673,7 @@ export const InboxThreeColumn: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#0D121D] flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 border-t border-border bg-secondary flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setEnrollModalOpen(false)}
@@ -10698,7 +10698,7 @@ export const InboxThreeColumn: React.FC = () => {
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
-          className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-6"
+          className="fixed inset-0 z-[120] bg-dark/80 backdrop-blur-sm flex items-center justify-center p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -10707,7 +10707,7 @@ export const InboxThreeColumn: React.FC = () => {
             <img
               src={lightboxUrl}
               alt="高清预览"
-              className="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain bg-black/40"
+              className="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-background/15 object-contain bg-black/40"
             />
             <div className="flex items-center gap-2.5">
               <a
@@ -10715,7 +10715,7 @@ export const InboxThreeColumn: React.FC = () => {
                 download
                 target="_blank"
                 rel="noreferrer"
-                className="h-8 px-3.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
+                className="h-8 px-3.5 rounded-lg bg-background/15 hover:bg-background/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>下载原图</span>
@@ -10723,7 +10723,7 @@ export const InboxThreeColumn: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLightboxUrl(null)}
-                className="h-8 px-3.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
+                className="h-8 px-3.5 rounded-lg bg-background/15 hover:bg-background/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>关闭预览 (Esc)</span>
@@ -10766,14 +10766,14 @@ export const InboxThreeColumn: React.FC = () => {
               )}
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] text-xs space-y-1">
-              <div className="text-[#64748B] dark:text-[#94A3B8]">待发送内容预览：</div>
-              <div className="text-[#0F172A] dark:text-white break-words line-clamp-3 font-medium">
+            <div className="p-3 rounded-xl bg-secondary border border-border text-xs space-y-1">
+              <div className="text-muted-foreground">待发送内容预览：</div>
+              <div className="text-foreground break-words line-clamp-3 font-medium">
                 {pendingColdSend.fileName
                   ? `[附件: ${pendingColdSend.fileName}] ${pendingColdSend.contentToSend}`
                   : pendingColdSend.contentToSend}
               </div>
-              <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] pt-1">
+              <div className="text-[11px] text-muted-foreground pt-1">
                 确认后后台将自动执行号码注册预检（IsOnWhatsApp）并模拟 2.0~4.0 秒拟人输入状态后发出。
               </div>
             </div>

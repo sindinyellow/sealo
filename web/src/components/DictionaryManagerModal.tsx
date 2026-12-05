@@ -330,26 +330,26 @@ export const DictionaryManagerModal: React.FC = () => {
   return (
     <div
       onClick={closeDictModal}
-      className="fixed inset-0 z-[130] bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[130] bg-dark/55 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[88vh] rounded-2xl bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#243047] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[88vh] rounded-2xl bg-background border border-border shadow-2xl flex flex-col overflow-hidden"
       >
         {/* 弹窗顶栏 */}
-        <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-4">
-            <h2 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+            <h2 className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
               自定义业务字典配置
             </h2>
-            <div className="inline-flex p-0.5 rounded-lg bg-[#F1F5F9] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C]">
+            <div className="inline-flex p-0.5 rounded-lg bg-secondary border border-border">
               <button
                 type="button"
                 onClick={() => setActiveTab('stages')}
                 className={`h-7 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-all ${
                   activeTab === 'stages'
-                    ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-sm font-semibold'
-                    : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
+                    ? 'bg-background text-primary shadow-sm font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -360,8 +360,8 @@ export const DictionaryManagerModal: React.FC = () => {
                 onClick={() => setActiveTab('tags')}
                 className={`h-7 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-all ${
                   activeTab === 'tags'
-                    ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-sm font-semibold'
-                    : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
+                    ? 'bg-background text-primary shadow-sm font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Tag className="w-3.5 h-3.5" />
@@ -372,8 +372,8 @@ export const DictionaryManagerModal: React.FC = () => {
                 onClick={() => setActiveTab('languages')}
                 className={`h-7 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-all ${
                   activeTab === 'languages'
-                    ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-sm font-semibold'
-                    : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
+                    ? 'bg-background text-primary shadow-sm font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Languages className="w-3.5 h-3.5" />
@@ -385,7 +385,7 @@ export const DictionaryManagerModal: React.FC = () => {
           <button
             type="button"
             onClick={closeDictModal}
-            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+            className="p-1.5 rounded-lg text-muted-soft hover:text-foreground hover:bg-secondary transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -394,12 +394,12 @@ export const DictionaryManagerModal: React.FC = () => {
         {/* 主体内容区 */}
         {activeTab === 'stages' ? (
           <>
-            <div className="px-6 py-3 bg-[#F8FAFC] dark:bg-[#0F1522] border-b border-[#E2E8F0] dark:border-[#222B3C] text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <div className="px-6 py-3 bg-secondary border-b border-border text-xs text-muted-foreground leading-relaxed">
               自定义团队客户跟进节点、语义配色与顺序。绑定「统计归类」后，经营看板的成交转化率与坐席龙虎榜将自动精准聚合；删除阶段时，原阶段客户会自动归入新客默认阶段。
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2.5">
-              <div className="hidden md:grid grid-cols-12 gap-3 px-2 pb-1 text-[11px] font-semibold text-[#64748B]">
+              <div className="hidden md:grid grid-cols-12 gap-3 px-2 pb-1 text-[11px] font-semibold text-muted-foreground">
                 <div className="col-span-1">排序</div>
                 <div className="col-span-4">阶段显示名称与预览</div>
                 <div className="col-span-3">胶囊语义配色</div>
@@ -412,7 +412,7 @@ export const DictionaryManagerModal: React.FC = () => {
                 return (
                   <div
                     key={st.key || `new-${idx}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-[#F8FAFC]/80 dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#222B3C]"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-secondary/80 border border-border"
                   >
                     {/* 排序 */}
                     <div className="md:col-span-1 flex items-center gap-1">
@@ -420,7 +420,7 @@ export const DictionaryManagerModal: React.FC = () => {
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveStage(idx, -1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="上移"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -429,7 +429,7 @@ export const DictionaryManagerModal: React.FC = () => {
                         type="button"
                         disabled={idx === stagesDraft.length - 1}
                         onClick={() => moveStage(idx, 1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="下移"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -447,7 +447,7 @@ export const DictionaryManagerModal: React.FC = () => {
                         value={st.label}
                         onChange={(e) => updateStageField(idx, 'label', e.target.value)}
                         placeholder="输入阶段名（如：寄样测试中）"
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#2563EB]"
+                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-input bg-background text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -463,7 +463,7 @@ export const DictionaryManagerModal: React.FC = () => {
                             onClick={() => updateStageField(idx, 'color', opt.value)}
                             className={`w-5 h-5 rounded-full ${opt.swatchClass} flex items-center justify-center transition-transform ${
                               selected
-                                ? 'ring-2 ring-offset-2 ring-[#0F172A] dark:ring-white dark:ring-offset-[#0E1422] scale-110'
+                                ? 'ring-2 ring-offset-2 ring-foreground dark:ring-offset-border scale-110'
                                 : 'opacity-70 hover:opacity-100'
                             }`}
                           >
@@ -495,8 +495,8 @@ export const DictionaryManagerModal: React.FC = () => {
                         onClick={() => updateStageField(idx, 'is_default', true)}
                         className={`h-7 px-2.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 transition-all ${
                           st.is_default
-                            ? 'border-[#93C5FD] bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1E3A8A]/45 dark:border-[#2563EB] dark:text-[#93C5FD]'
-                            : 'border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:border-[#93C5FD] hover:text-[#2563EB]'
+                            ? 'border-primary/50 bg-accent text-primary-active'
+                            : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary'
                         }`}
                         title="设为新买家进线自动赋予的初始阶段"
                       >
@@ -508,7 +508,7 @@ export const DictionaryManagerModal: React.FC = () => {
                         type="button"
                         disabled={stagesDraft.length <= 1}
                         onClick={() => removeStageRow(idx)}
-                        className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-30 transition-colors"
+                        className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-30 transition-colors"
                         title="删除阶段"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -519,7 +519,7 @@ export const DictionaryManagerModal: React.FC = () => {
               })}
             </div>
 
-            <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#0F1522] border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between flex-wrap gap-3 shrink-0">
+            <div className="px-6 py-4 bg-secondary border-t border-border flex items-center justify-between flex-wrap gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -534,7 +534,7 @@ export const DictionaryManagerModal: React.FC = () => {
                   onClick={() =>
                     setStagesDraft(DEFAULT_STAGE_DICTIONARY.map((s) => ({ ...s })))
                   }
-                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>恢复外贸标准 6 步模板</span>
@@ -563,12 +563,12 @@ export const DictionaryManagerModal: React.FC = () => {
           </>
         ) : activeTab === 'tags' ? (
           <>
-            <div className="px-6 py-3 bg-[#F8FAFC] dark:bg-[#0F1522] border-b border-[#E2E8F0] dark:border-[#222B3C] text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <div className="px-6 py-3 bg-secondary border-b border-border text-xs text-muted-foreground leading-relaxed">
               统一维护企业标准「客户业务标签字典」与专属配色（纯字典规范模式）。全团队坐席可在聊天顶栏「贴标」下拉框与右侧档案栏一键勾选打标，删除字典项时会自动从存量客户身上清理。
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2.5">
-              <div className="hidden md:grid grid-cols-12 gap-3 px-2 pb-1 text-[11px] font-semibold text-[#64748B]">
+              <div className="hidden md:grid grid-cols-12 gap-3 px-2 pb-1 text-[11px] font-semibold text-muted-foreground">
                 <div className="col-span-1">排序</div>
                 <div className="col-span-4">业务标签名称</div>
                 <div className="col-span-4">标签配色</div>
@@ -581,14 +581,14 @@ export const DictionaryManagerModal: React.FC = () => {
                 return (
                   <div
                     key={`tag-${idx}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-[#F8FAFC]/80 dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#222B3C]"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-secondary/80 border border-border"
                   >
                     <div className="md:col-span-1 flex items-center gap-1">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveTag(idx, -1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="上移"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -597,7 +597,7 @@ export const DictionaryManagerModal: React.FC = () => {
                         type="button"
                         disabled={idx === tagsDraft.length - 1}
                         onClick={() => moveTag(idx, 1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="下移"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -611,7 +611,7 @@ export const DictionaryManagerModal: React.FC = () => {
                         value={tg.label}
                         onChange={(e) => updateTagField(idx, 'label', e.target.value)}
                         placeholder="输入快捷标签名（如：KA商超客户）"
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#2563EB]"
+                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-input bg-background text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -626,7 +626,7 @@ export const DictionaryManagerModal: React.FC = () => {
                             onClick={() => updateTagField(idx, 'color', opt.value)}
                             className={`w-5 h-5 rounded-full ${opt.swatchClass} flex items-center justify-center transition-transform ${
                               selected
-                                ? 'ring-2 ring-offset-2 ring-[#0F172A] dark:ring-white dark:ring-offset-[#0E1422] scale-110'
+                                ? 'ring-2 ring-offset-2 ring-foreground dark:ring-offset-border scale-110'
                                 : 'opacity-70 hover:opacity-100'
                             }`}
                           >
@@ -648,7 +648,7 @@ export const DictionaryManagerModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeTagRow(idx)}
-                        className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                        className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                         title="删除快捷标签"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -659,13 +659,13 @@ export const DictionaryManagerModal: React.FC = () => {
               })}
 
               {tagsDraft.length === 0 && (
-                <div className="py-10 text-center text-xs text-[#94A3B8]">
+                <div className="py-10 text-center text-xs text-muted-soft">
                   当前暂无预置快捷标签，点击左下方「新增快捷标签」添加
                 </div>
               )}
             </div>
 
-            <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#0F1522] border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between flex-wrap gap-3 shrink-0">
+            <div className="px-6 py-4 bg-secondary border-t border-border flex items-center justify-between flex-wrap gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -678,7 +678,7 @@ export const DictionaryManagerModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTagsDraft(DEFAULT_TAG_DICTIONARY.map((t) => ({ ...t })))}
-                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>恢复默认标签模板</span>
@@ -708,11 +708,11 @@ export const DictionaryManagerModal: React.FC = () => {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2.5">
-              <div className="text-xs text-[#64748B] dark:text-[#94A3B8] mb-3 leading-relaxed">
+              <div className="text-xs text-muted-foreground mb-3 leading-relaxed">
                 设置收件箱底部「译为：...」语言字典；「原文发送」与「自定义语言发送」始终内置置顶。中国区号联系人在未手动指定时默认原文直发，境外未知国家使用勾选了「默认」的语言。
               </div>
 
-              <div className="hidden md:grid md:grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+              <div className="hidden md:grid md:grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-muted-foreground">
                 <div className="md:col-span-1">排序</div>
                 <div className="md:col-span-4">中文简称（展示名）</div>
                 <div className="md:col-span-4">目标语言指令名 / 英文名</div>
@@ -723,14 +723,14 @@ export const DictionaryManagerModal: React.FC = () => {
               {langsDraft.map((lang, idx) => (
                 <div
                   key={`${idx}-${lang.sort_order}`}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#1E293B]"
+                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-secondary border border-border"
                 >
                   <div className="md:col-span-1 flex items-center gap-1">
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveLang(idx, -1)}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-[#1E293B] text-[#64748B] disabled:opacity-30"
+                      className="p-1 rounded hover:bg-background text-muted-foreground disabled:opacity-30"
                       title="上移"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -739,7 +739,7 @@ export const DictionaryManagerModal: React.FC = () => {
                       type="button"
                       disabled={idx === langsDraft.length - 1}
                       onClick={() => moveLang(idx, 1)}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-[#1E293B] text-[#64748B] disabled:opacity-30"
+                      className="p-1 rounded hover:bg-background text-muted-foreground disabled:opacity-30"
                       title="下移"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -769,13 +769,13 @@ export const DictionaryManagerModal: React.FC = () => {
                   </div>
 
                   <div className="md:col-span-2 flex justify-center">
-                    <label className="inline-flex items-center gap-1.5 text-xs text-[#475569] dark:text-[#CBD5E1] cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-1.5 text-xs text-body cursor-pointer select-none">
                       <input
                         type="radio"
                         name="modal_default_lang"
                         checked={lang.is_default}
                         onChange={() => updateLangField(idx, 'is_default', true)}
-                        className="accent-[#2563EB]"
+                        className="accent-primary"
                       />
                       <span>默认</span>
                     </label>
@@ -785,7 +785,7 @@ export const DictionaryManagerModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => removeLangRow(idx)}
-                      className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                       title="删除语言"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -795,7 +795,7 @@ export const DictionaryManagerModal: React.FC = () => {
               ))}
             </div>
 
-            <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#0F1522] border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between flex-wrap gap-3 shrink-0">
+            <div className="px-6 py-4 bg-secondary border-t border-border flex items-center justify-between flex-wrap gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -808,7 +808,7 @@ export const DictionaryManagerModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLangsDraft(DEFAULT_LANG_DICTIONARY.map((l) => ({ ...l })))}
-                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>恢复默认语言模板</span>

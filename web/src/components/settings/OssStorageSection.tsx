@@ -52,14 +52,14 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="ui-card overflow-hidden">
-      <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-4 flex-wrap">
+      <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0">
             <HardDrive className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+              <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                 媒体与附件云存储（阿里云 OSS）
               </h2>
               <Badge variant={ossActive ? 'emerald' : 'neutral'} dot>
@@ -72,7 +72,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
               统一归档收发图片、视频、音频、文档附件及客户/成员头像；推荐使用私有 Bucket，经后端鉴权后 302 预签名跳转。
             </p>
           </div>
@@ -87,7 +87,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
       <div className="p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               Endpoint（地域节点）
             </label>
             <input
@@ -99,7 +99,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               Bucket 名称（建议设为私有读写）
             </label>
             <input
@@ -114,7 +114,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               AccessKey ID
             </label>
             <input
@@ -127,7 +127,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 AccessKey Secret
               </label>
               {ossHasSecret && (
@@ -160,7 +160,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               存储目录前缀 (Prefix)
             </label>
             <input
@@ -172,7 +172,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               预签名直链有效期（秒，范围 300~86400）
             </label>
             <input
@@ -189,7 +189,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               ECS 内网上传 Endpoint（选填）
             </label>
             <input
@@ -201,7 +201,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               自定义域名 / CDN（选填）
             </label>
             <input
@@ -214,7 +214,7 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
           </div>
         </div>
 
-        <p className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+        <p className="text-[11.5px] text-muted-foreground leading-relaxed">
           容灾保障：若未启用 OSS 或云端上传瞬时超时，系统将自动降级写入本地{' '}
           <code className="font-mono">data/media</code>{' '}
           目录确保客户媒体零丢失；历史本地文件与云端新文件可同时正常访问。
@@ -238,13 +238,13 @@ export const OssStorageSection: React.FC<OssStorageSectionProps> = ({
         )}
       </div>
 
-      <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#0F1522] border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-end gap-2.5 flex-wrap">
+      <div className="px-6 py-4 bg-secondary border-t border-border flex items-center justify-end gap-2.5 flex-wrap">
         {dirty && (
           <button
             type="button"
             disabled={saving || testing}
             onClick={onReset}
-            className="h-[34px] px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+            className="h-[34px] px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>放弃修改</span>

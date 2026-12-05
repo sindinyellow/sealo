@@ -51,11 +51,11 @@ const ChannelAvatarTile: React.FC<{
           src={resolvedSrc}
           alt={ch.name}
           onError={() => setImgFailed(true)}
-          className="w-10 h-10 rounded-xl object-cover bg-[#E2E8F0] dark:bg-[#1E293B] shadow-sm ring-1 ring-black/[0.08] dark:ring-white/15 select-none"
+          className="w-10 h-10 rounded-xl object-cover bg-accent shadow-sm ring-1 ring-border select-none"
         />
         <span
-          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#121826] ${
-            ch.status === 'online' ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-background ${
+            ch.status === 'online' ? 'bg-emerald-500' : 'bg-accent'
           }`}
         />
       </div>
@@ -68,8 +68,8 @@ const ChannelAvatarTile: React.FC<{
         isWaba
           ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
           : isMain
-          ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#1E3A8A]/40 dark:text-[#60A5FA]'
-          : 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400'
+          ? 'bg-accent text-primary'
+          : 'bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400'
       }`}
     >
       {isWaba ? (
@@ -614,10 +614,10 @@ export const ChannelsPanel: React.FC = () => {
     return (
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+          <label className="block text-[13px] font-medium text-body">
             网络出口模式
           </label>
-          <span className="text-[11px] text-[#94A3B8]">
+          <span className="text-[11px] text-muted-soft">
             单号可用本机直连 · 多号建议一号一 SOCKS5 隔离
           </span>
         </div>
@@ -628,18 +628,18 @@ export const ChannelsPanel: React.FC = () => {
             onClick={() => opts.setMode('direct')}
             className={`p-3 rounded-xl border text-left transition-all ${
               opts.mode === 'direct'
-                ? 'border-[#2563EB] bg-[#EFF6FF]/75 dark:bg-[#1E3A8A]/30 ring-1 ring-[#2563EB]/20'
-                : 'border-[#E2E8F0] dark:border-[#222B3C] hover:border-[#94A3B8]'
+                ? 'border-primary bg-accent/75 ring-1 ring-primary/20'
+                : 'border-border hover:border-muted-soft'
             }`}
           >
-            <div className="text-xs font-semibold text-[#0F172A] dark:text-white flex items-center justify-between gap-1.5">
+            <div className="text-xs font-semibold text-foreground flex items-center justify-between gap-1.5">
               <span className="inline-flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-[#2563EB]" />
+                <Globe className="w-3.5 h-3.5 text-primary" />
                 <span>本机网络直连</span>
               </span>
-              {opts.mode === 'direct' && <Check className="w-3.5 h-3.5 text-[#2563EB]" />}
+              {opts.mode === 'direct' && <Check className="w-3.5 h-3.5 text-primary" />}
             </div>
-            <div className="text-[11.5px] text-[#64748B] mt-1 leading-relaxed">
+            <div className="text-[11.5px] text-muted-foreground mt-1 leading-relaxed">
               走当前服务器/本机原生 IP，适合海外服务器首个主号直接上线
             </div>
           </button>
@@ -649,18 +649,18 @@ export const ChannelsPanel: React.FC = () => {
             onClick={() => opts.setMode('proxy')}
             className={`p-3 rounded-xl border text-left transition-all ${
               opts.mode === 'proxy'
-                ? 'border-[#2563EB] bg-[#EFF6FF]/75 dark:bg-[#1E3A8A]/30 ring-1 ring-[#2563EB]/20'
-                : 'border-[#E2E8F0] dark:border-[#222B3C] hover:border-[#94A3B8]'
+                ? 'border-primary bg-accent/75 ring-1 ring-primary/20'
+                : 'border-border hover:border-muted-soft'
             }`}
           >
-            <div className="text-xs font-semibold text-[#0F172A] dark:text-white flex items-center justify-between gap-1.5">
+            <div className="text-xs font-semibold text-foreground flex items-center justify-between gap-1.5">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>独立代理隔离 (SOCKS5 / HTTP)</span>
               </span>
-              {opts.mode === 'proxy' && <Check className="w-3.5 h-3.5 text-[#2563EB]" />}
+              {opts.mode === 'proxy' && <Check className="w-3.5 h-3.5 text-primary" />}
             </div>
-            <div className="text-[11.5px] text-[#64748B] mt-1 leading-relaxed">
+            <div className="text-[11.5px] text-muted-foreground mt-1 leading-relaxed">
               专属静态 IP 隔离，断线自动硬熔断，绝不回退宿主机原生 IP
             </div>
           </button>
@@ -676,25 +676,25 @@ export const ChannelsPanel: React.FC = () => {
         )}
 
         {otherDirectChannels.length > 0 && opts.mode === 'proxy' && (
-          <div className="px-3 py-2 rounded-xl bg-[#EFF6FF]/70 dark:bg-[#1E3A8A]/25 border border-[#BFDBFE] dark:border-[#1E40AF]/60 text-[11.5px] text-[#1D4ED8] dark:text-[#93C5FD] leading-relaxed">
+          <div className="px-3 py-2 rounded-xl bg-accent/70 border border-primary/40 text-[11.5px] text-primary-active leading-relaxed">
             已有直连通道（{otherDirectNames}），已自动为您切换至独立 SOCKS5 代理隔离模式以防止同 IP 关联。
           </div>
         )}
 
         {opts.mode === 'proxy' && (
-          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] space-y-3">
+          <div className="p-3.5 rounded-xl bg-secondary border border-border space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <span className="text-xs font-semibold text-foreground">
                 专属代理节点配置
               </span>
-              <div className="inline-flex p-0.5 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#243047]">
+              <div className="inline-flex p-0.5 rounded-lg bg-background border border-border">
                 <button
                   type="button"
                   onClick={() => switchInputMode('url')}
                   className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition-colors ${
                     opts.inputMode === 'url'
-                      ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/45 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                      : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-accent text-primary font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   粘贴连接串
@@ -704,8 +704,8 @@ export const ChannelsPanel: React.FC = () => {
                   onClick={() => switchInputMode('fields')}
                   className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition-colors ${
                     opts.inputMode === 'fields'
-                      ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/45 text-[#2563EB] dark:text-[#60A5FA] font-semibold'
-                      : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-accent text-primary font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   分项填写
@@ -720,14 +720,14 @@ export const ChannelsPanel: React.FC = () => {
                   placeholder="socks5://user:pass@ip:port 或 socks5://127.0.0.1:10808"
                   value={opts.urlValue}
                   onChange={(e) => opts.setUrlValue(e.target.value)}
-                  className="w-full ui-input font-mono text-xs bg-white dark:bg-[#121826]"
+                  className="w-full ui-input font-mono text-xs bg-background"
                 />
               </div>
             ) : (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                   <div className="sm:col-span-4 space-y-1">
-                    <label className="block text-[11px] font-medium text-[#64748B]">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       代理协议
                     </label>
                     <SelectField
@@ -747,7 +747,7 @@ export const ChannelsPanel: React.FC = () => {
                     </SelectField>
                   </div>
                   <div className="sm:col-span-5 space-y-1">
-                    <label className="block text-[11px] font-medium text-[#64748B]">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       代理 IP / 域名 *
                     </label>
                     <input
@@ -757,11 +757,11 @@ export const ChannelsPanel: React.FC = () => {
                       onChange={(e) =>
                         opts.setFieldsValue({ ...opts.fieldsValue, host: e.target.value })
                       }
-                      className="w-full ui-input h-8 font-mono text-xs bg-white dark:bg-[#121826]"
+                      className="w-full ui-input h-8 font-mono text-xs bg-background"
                     />
                   </div>
                   <div className="sm:col-span-3 space-y-1">
-                    <label className="block text-[11px] font-medium text-[#64748B]">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       端口 *
                     </label>
                     <input
@@ -775,14 +775,14 @@ export const ChannelsPanel: React.FC = () => {
                           port: e.target.value.replace(/[^\d]/g, ''),
                         })
                       }
-                      className="w-full ui-input h-8 font-mono text-xs bg-white dark:bg-[#121826]"
+                      className="w-full ui-input h-8 font-mono text-xs bg-background"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-[#64748B]">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       认证账号（无密码可留空）
                     </label>
                     <input
@@ -792,11 +792,11 @@ export const ChannelsPanel: React.FC = () => {
                       onChange={(e) =>
                         opts.setFieldsValue({ ...opts.fieldsValue, username: e.target.value })
                       }
-                      className="w-full ui-input h-8 font-mono text-xs bg-white dark:bg-[#121826]"
+                      className="w-full ui-input h-8 font-mono text-xs bg-background"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-[#64748B]">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       认证密码（无密码可留空）
                     </label>
                     <input
@@ -806,13 +806,13 @@ export const ChannelsPanel: React.FC = () => {
                       onChange={(e) =>
                         opts.setFieldsValue({ ...opts.fieldsValue, password: e.target.value })
                       }
-                      className="w-full ui-input h-8 font-mono text-xs bg-white dark:bg-[#121826]"
+                      className="w-full ui-input h-8 font-mono text-xs bg-background"
                     />
                   </div>
                 </div>
 
                 {previewUrl && (
-                  <div className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#243047] text-[11px] font-mono text-[#475569] dark:text-[#94A3B8] truncate">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-background border border-border text-[11px] font-mono text-body truncate">
                     拼接结果：{maskProxyPasswordInUrl(previewUrl)}
                   </div>
                 )}
@@ -835,7 +835,7 @@ export const ChannelsPanel: React.FC = () => {
               </div>
             )}
 
-            <p className="text-[11px] text-[#64748B] leading-relaxed">{opts.hintText}</p>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">{opts.hintText}</p>
           </div>
         )}
       </div>
@@ -881,11 +881,11 @@ export const ChannelsPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
-          <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+          <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground">
             消息通道与网络隧道
           </h1>
           <Badge variant="neutral">已接入 {channels.length} 个通道 · 不限数量</Badge>
@@ -977,7 +977,7 @@ export const ChannelsPanel: React.FC = () => {
 
                         <div className="min-w-0 space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[15px] font-semibold text-[#0F172A] dark:text-white">
+                            <span className="text-[15px] font-semibold text-foreground">
                               {ch.name}
                             </span>
                             <Badge variant={isMain ? 'blue' : 'violet'}>
@@ -1001,7 +1001,7 @@ export const ChannelsPanel: React.FC = () => {
                           <div className="flex items-center gap-2 flex-wrap">
                             {renderStatusBadge(ch)}
                             {isWaba && ch.waba_phone_number_id && (
-                              <span className="text-xs font-mono text-[#64748B]">
+                              <span className="text-xs font-mono text-muted-foreground">
                                 Phone ID: {ch.waba_phone_number_id}
                               </span>
                             )}
@@ -1017,7 +1017,7 @@ export const ChannelsPanel: React.FC = () => {
                             className="ui-btn-secondary h-8 px-2.5 text-xs"
                             title="编辑代理与通道设置"
                           >
-                            <Settings2 className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
+                            <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
                             <span>编辑</span>
                           </button>
                           <button
@@ -1037,7 +1037,7 @@ export const ChannelsPanel: React.FC = () => {
                               </>
                             ) : (
                               <>
-                                <QrCode className="w-3.5 h-3.5 text-[#2563EB]" />
+                                <QrCode className="w-3.5 h-3.5 text-primary" />
                                 <span>{connectingId === ch.id ? '检测中...' : '扫码关联'}</span>
                               </>
                             )}
@@ -1045,7 +1045,7 @@ export const ChannelsPanel: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDelete(ch.id)}
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                             title="移除通道"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1055,11 +1055,11 @@ export const ChannelsPanel: React.FC = () => {
                     </div>
 
                     {/* 可视化网络隧道拓扑条（点击胶囊可直接更换代理） */}
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[#334155] dark:text-[#CBD5E1] whitespace-nowrap">
+                    <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-body whitespace-nowrap">
                         Sealo 实例
                       </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-muted-soft shrink-0" />
                       <button
                         type="button"
                         disabled={!isAdmin}
@@ -1067,14 +1067,14 @@ export const ChannelsPanel: React.FC = () => {
                         title={isAdmin ? '点击更换或配置专属代理' : undefined}
                         className={`group px-2.5 py-1 rounded-md font-mono text-[11.5px] truncate max-w-[260px] flex items-center gap-1.5 transition-all ${
                           isAdmin
-                            ? 'cursor-pointer hover:ring-2 hover:ring-[#2563EB]/35'
+                            ? 'cursor-pointer hover:ring-2 hover:ring-primary/35'
                             : 'cursor-default'
                         } ${
                           tripped
                             ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                             : ch.proxy_url
-                            ? 'bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD]'
-                            : 'bg-[#E2E8F0]/70 text-[#475569] dark:bg-[#1E293B] dark:text-[#94A3B8]'
+                            ? 'bg-accent text-primary-active'
+                            : 'bg-accent/70 text-body'
                         }`}
                       >
                         <Globe className="w-3 h-3 shrink-0" />
@@ -1083,8 +1083,8 @@ export const ChannelsPanel: React.FC = () => {
                           <Pencil className="w-2.5 h-2.5 shrink-0 opacity-50 group-hover:opacity-100 transition-opacity" />
                         )}
                       </button>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
-                      <span className="font-medium text-[#334155] dark:text-[#CBD5E1] whitespace-nowrap">
+                      <ArrowRight className="w-3.5 h-3.5 text-muted-soft shrink-0" />
+                      <span className="font-medium text-body whitespace-nowrap">
                         {isWaba ? 'Meta Cloud API' : 'WhatsApp'}
                       </span>
                     </div>
@@ -1116,14 +1116,14 @@ export const ChannelsPanel: React.FC = () => {
             </div>
           ) : (
             <div className="ui-card p-14 text-center space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-accent text-primary flex items-center justify-center mx-auto">
                 <Smartphone className="w-6 h-6" />
               </div>
               <div className="space-y-1 max-w-md mx-auto">
-                <h3 className="text-[15px] font-semibold text-[#0F172A] dark:text-white">
+                <h3 className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                   尚未接入消息通道
                 </h3>
-                <p className="text-xs text-[#64748B] leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {enableSandboxSim
                     ? '支持接入 WhatsApp 扫码号与 Meta 官方 Cloud API；也可前往「风控盾与演练台」一键生成仿真通道体验完整流程。'
                     : '支持接入 WhatsApp 手机扫码号（无 24h 限制）与 Meta 官方 Cloud API。'}
@@ -1177,7 +1177,7 @@ export const ChannelsPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 通道识别名称
               </label>
               <input
@@ -1190,7 +1190,7 @@ export const ChannelsPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 接入协议类型
               </label>
               <SelectField
@@ -1211,7 +1211,7 @@ export const ChannelsPanel: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                <label className="block text-xs font-medium text-body">
                   Meta Webhook 回调地址 (Callback URL)
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -1219,7 +1219,7 @@ export const ChannelsPanel: React.FC = () => {
                     type="text"
                     readOnly
                     value={webhookCallbackUrl}
-                    className="flex-1 ui-input font-mono text-xs bg-white/80 dark:bg-[#0D121D]"
+                    className="flex-1 ui-input font-mono text-xs bg-background/80"
                   />
                   <button
                     type="button"
@@ -1233,7 +1233,7 @@ export const ChannelsPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     Phone Number ID *
                   </label>
                   <input
@@ -1246,7 +1246,7 @@ export const ChannelsPanel: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     WABA Business ID
                   </label>
                   <input
@@ -1260,7 +1260,7 @@ export const ChannelsPanel: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-xs font-medium text-body">
                   Permanent Access Token
                 </label>
                 <input
@@ -1278,7 +1278,7 @@ export const ChannelsPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     Webhook Verify Token
                   </label>
                   <div className="flex items-center gap-1">
@@ -1299,7 +1299,7 @@ export const ChannelsPanel: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     App Secret（Webhook 验签，选填）
                   </label>
                   <input
@@ -1318,7 +1318,7 @@ export const ChannelsPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     显示号码 (选填)
                   </label>
                   <input
@@ -1330,7 +1330,7 @@ export const ChannelsPanel: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     Graph API Base URL
                   </label>
                   <input
@@ -1360,7 +1360,7 @@ export const ChannelsPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 协同运营模式
               </label>
               <SelectField
@@ -1373,7 +1373,7 @@ export const ChannelsPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 私号归属坐席
               </label>
               <SelectField
@@ -1394,13 +1394,13 @@ export const ChannelsPanel: React.FC = () => {
           </div>
 
           {editShareMode === 'shared_main' && (
-            <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] space-y-3">
+            <div className="p-3.5 rounded-xl bg-secondary border border-border space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[13px] font-medium text-[#0F172A] dark:text-white">
+                  <div className="text-[13px] font-medium text-foreground">
                     新客进线自动轮询派单 (Round-Robin)
                   </div>
-                  <div className="text-[11.5px] text-[#64748B]">
+                  <div className="text-[11.5px] text-muted-foreground">
                     老客自动回归原归属人；全新陌生询盘按勾选坐席依次公平分配
                   </div>
                 </div>
@@ -1418,8 +1418,8 @@ export const ChannelsPanel: React.FC = () => {
                         onClick={() => toggleRoutingSeat(s.id)}
                         className={`h-7 px-2.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-all ${
                           selected
-                            ? 'bg-[#EFF6FF] border-[#2563EB] text-[#1D4ED8] dark:bg-[#1E3A8A]/50 dark:border-[#3B82F6] dark:text-[#93C5FD]'
-                            : 'bg-white border-[#CBD5E1] text-[#64748B] hover:border-[#94A3B8] dark:bg-[#121826] dark:border-[#2A3448] dark:text-[#94A3B8]'
+                            ? 'bg-accent border-primary text-primary-active'
+                            : 'bg-background border-input text-muted-foreground hover:border-muted-soft'
                         }`}
                       >
                         {selected && <Check className="w-3 h-3" />}
@@ -1428,7 +1428,7 @@ export const ChannelsPanel: React.FC = () => {
                     );
                   })}
                   {routingMemberIds.length === 0 && (
-                    <span className="text-[11.5px] text-[#94A3B8] self-center">
+                    <span className="text-[11.5px] text-muted-soft self-center">
                       未指定特定成员时默认在全体启用坐席间轮询
                     </span>
                   )}
@@ -1468,15 +1468,15 @@ export const ChannelsPanel: React.FC = () => {
               onClick={() => setChannelType('personal_qr')}
               className={`p-3 rounded-xl border text-left transition-all ${
                 channelType === 'personal_qr'
-                  ? 'border-[#2563EB] bg-[#EFF6FF]/70 dark:bg-[#1E3A8A]/30'
-                  : 'border-[#E2E8F0] dark:border-[#222B3C] hover:border-[#94A3B8]'
+                  ? 'border-primary bg-accent/70'
+                  : 'border-border hover:border-muted-soft'
               }`}
             >
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-[#2563EB]" />
+              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-primary" />
                 <span>WA 手机扫码接入</span>
               </div>
-              <div className="text-[11.5px] text-[#64748B] mt-1">
+              <div className="text-[11.5px] text-muted-foreground mt-1">
                 WhatsApp 主号/私号扫码，无 24h 限制
               </div>
             </button>
@@ -1487,21 +1487,21 @@ export const ChannelsPanel: React.FC = () => {
               className={`p-3 rounded-xl border text-left transition-all ${
                 channelType === 'waba_api'
                   ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30'
-                  : 'border-[#E2E8F0] dark:border-[#222B3C] hover:border-[#94A3B8]'
+                  : 'border-border hover:border-muted-soft'
               }`}
             >
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white flex items-center gap-1.5">
+              <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <Cloud className="w-3.5 h-3.5 text-emerald-600" />
                 <span>WA 官方 Cloud API</span>
               </div>
-              <div className="text-[11.5px] text-[#64748B] mt-1">
+              <div className="text-[11.5px] text-muted-foreground mt-1">
                 Meta 官方接口，启用 24h 客服窗口校验
               </div>
             </button>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               通道识别名称
             </label>
             <input
@@ -1522,7 +1522,7 @@ export const ChannelsPanel: React.FC = () => {
           {channelType === 'waba_api' && (
             <div className="p-3.5 rounded-xl bg-emerald-50/55 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/60 space-y-3">
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                <label className="block text-xs font-medium text-body">
                   Meta Webhook 回调地址（创建后填入 Meta 开发者后台）
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -1530,7 +1530,7 @@ export const ChannelsPanel: React.FC = () => {
                     type="text"
                     readOnly
                     value={webhookCallbackUrl}
-                    className="flex-1 ui-input font-mono text-xs bg-white/80 dark:bg-[#0D121D]"
+                    className="flex-1 ui-input font-mono text-xs bg-background/80"
                   />
                   <button
                     type="button"
@@ -1544,7 +1544,7 @@ export const ChannelsPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     Phone Number ID *
                   </label>
                   <input
@@ -1557,7 +1557,7 @@ export const ChannelsPanel: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     WABA Business ID (选填)
                   </label>
                   <input
@@ -1571,7 +1571,7 @@ export const ChannelsPanel: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-xs font-medium text-body">
                   Permanent Access Token *
                 </label>
                 <input
@@ -1586,7 +1586,7 @@ export const ChannelsPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     Webhook Verify Token
                   </label>
                   <div className="flex items-center gap-1">
@@ -1606,7 +1606,7 @@ export const ChannelsPanel: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     App Secret（Webhook 验签，选填）
                   </label>
                   <input
@@ -1621,7 +1621,7 @@ export const ChannelsPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     显示手机号 (选填)
                   </label>
                   <input
@@ -1633,7 +1633,7 @@ export const ChannelsPanel: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     Graph API Base URL
                   </label>
                   <input
@@ -1649,7 +1649,7 @@ export const ChannelsPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 协同运营模式
               </label>
               <SelectField
@@ -1662,7 +1662,7 @@ export const ChannelsPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 私号归属坐席
               </label>
               <SelectField
@@ -1753,7 +1753,7 @@ export const ChannelsPanel: React.FC = () => {
               );
             })()}
 
-          <div className="aspect-square w-60 mx-auto rounded-2xl border border-[#E2E8F0] dark:border-[#222B3C] bg-white flex items-center justify-center p-4 shadow-inner">
+          <div className="aspect-square w-60 mx-auto rounded-2xl border border-border bg-background flex items-center justify-center p-4 shadow-inner">
             {qrImg ? (
               <img
                 src={qrImg}
@@ -1761,13 +1761,13 @@ export const ChannelsPanel: React.FC = () => {
                 className="w-full h-full object-contain"
               />
             ) : (
-              <div className="text-xs text-[#94A3B8] text-center px-4">
+              <div className="text-xs text-muted-soft text-center px-4">
                 正在与 WhatsApp 节点握手生成配对二维码...
               </div>
             )}
           </div>
 
-          <ol className="text-xs text-[#64748B] dark:text-[#94A3B8] space-y-1.5 list-decimal list-inside bg-[#F8FAFC] dark:bg-[#0D121D] p-3.5 rounded-xl border border-[#E2E8F0] dark:border-[#222B3C]">
+          <ol className="text-xs text-muted-foreground space-y-1.5 list-decimal list-inside bg-secondary p-3.5 rounded-xl border border-border">
             <li>在手机上打开 WhatsApp 应用设置</li>
             <li>进入「已关联的设备」并点击「关联新设备」</li>
             <li>对准上方二维码扫描，成功后窗口将自动关闭</li>

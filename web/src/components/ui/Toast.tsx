@@ -93,19 +93,19 @@ export const ToastViewport: React.FC = () => {
               key={item.id}
               role="status"
               aria-live="polite"
-              className={`pointer-events-auto w-full max-w-[min(560px,calc(100vw-2rem))] rounded-xl bg-amber-50/95 dark:bg-[#231B0E]/95 backdrop-blur-md border border-amber-300/90 dark:border-amber-700/80 shadow-[0_10px_28px_-4px_rgba(217,119,6,0.22),0_2px_6px_-1px_rgba(15,23,42,0.08)] px-3.5 py-2.5 flex items-center gap-3 ${
+              className={`pointer-events-auto w-full max-w-[min(560px,calc(100vw-2rem))] rounded-lg bg-dark text-dark-fg border border-dark-elevated shadow-soft px-3.5 py-2.5 flex items-center gap-3 ${
                 item.leaving ? 'animate-toast-out' : 'animate-toast'
               }`}
             >
-              <div className="w-7 h-7 rounded-lg bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-amber/20 text-amber flex items-center justify-center shrink-0">
                 <Lock className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="text-[13px] font-semibold text-amber-950 dark:text-amber-100 leading-snug truncate">
+                <div className="text-[13px] font-medium text-dark-fg leading-snug truncate">
                   {item.title}
                 </div>
                 {item.subtitle && (
-                  <div className="text-xs text-amber-800/90 dark:text-amber-200/85 truncate">
+                  <div className="text-xs text-dark-fg-soft truncate">
                     {item.subtitle}
                   </div>
                 )}
@@ -118,7 +118,7 @@ export const ToastViewport: React.FC = () => {
                     remove(item.id);
                     cb?.();
                   }}
-                  className="h-7 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 shadow-xs"
+                  className="h-7 px-2.5 rounded-sm bg-primary hover:bg-primary-active text-primary-foreground text-xs font-medium inline-flex items-center gap-1 transition-colors shrink-0"
                 >
                   <span>{item.actionLabel}</span>
                   <ArrowRight className="w-3 h-3" />
@@ -128,7 +128,7 @@ export const ToastViewport: React.FC = () => {
                 type="button"
                 onClick={() => remove(item.id)}
                 title="关闭通知"
-                className="p-1 rounded-md text-amber-700/70 hover:text-amber-950 dark:text-amber-300/70 dark:hover:text-amber-100 hover:bg-amber-200/50 dark:hover:bg-amber-900/40 transition-colors shrink-0"
+                className="p-1 rounded-md text-dark-fg-soft hover:text-dark-fg hover:bg-dark-elevated transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -141,20 +141,20 @@ export const ToastViewport: React.FC = () => {
             key={item.id}
             role="status"
             aria-live="polite"
-            className={`pointer-events-auto w-fit max-w-[min(520px,calc(100vw-2rem))] rounded-xl bg-white/95 dark:bg-[#151C2C]/95 backdrop-blur-md border border-[#E2E8F0] dark:border-[#283347] shadow-[0_8px_24px_-4px_rgba(15,23,42,0.12),0_2px_6px_-1px_rgba(15,23,42,0.05)] px-3.5 py-2 flex items-center gap-2 ${
+            className={`pointer-events-auto w-fit max-w-[min(520px,calc(100vw-2rem))] rounded-lg bg-dark text-dark-fg border border-dark-elevated shadow-soft px-4 py-2.5 flex items-center gap-2 ${
               item.leaving ? 'animate-toast-out' : 'animate-toast'
             }`}
           >
             {item.tone === 'success' && (
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
             )}
             {item.tone === 'error' && (
-              <AlertCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#e07a7a] shrink-0" />
             )}
             {item.tone === 'info' && (
-              <Info className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+              <Info className="w-4 h-4 text-primary shrink-0" />
             )}
-            <span className="text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
+            <span className="text-[13px] font-medium text-dark-fg leading-snug">
               {item.title}
             </span>
           </div>

@@ -36,7 +36,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <strong
           key={`${keyPrefix}-b-${idx++}`}
-          className="font-semibold text-[#0F172A] dark:text-white"
+          className="font-semibold text-foreground"
         >
           {inner}
         </strong>
@@ -46,7 +46,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={`${keyPrefix}-c-${idx++}`}
-          className="px-1.5 py-0.5 mx-0.5 rounded bg-[#F1F5F9] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#243045] font-mono text-[11.5px] text-[#1D4ED8] dark:text-[#93C5FD]"
+          className="px-1.5 py-0.5 mx-0.5 rounded-xs bg-card font-mono text-[11.5px] text-foreground"
         >
           {inner}
         </code>
@@ -76,19 +76,19 @@ const CodeBlockView: React.FC<{ lang: string; code: string }> = ({ lang, code })
   };
 
   return (
-    <div className="my-2 rounded-lg border border-[#E2E8F0] dark:border-[#243045] bg-[#F8FAFC] dark:bg-[#0B0F19] overflow-hidden">
-      <div className="px-2.5 py-1 border-b border-[#E2E8F0] dark:border-[#243045] flex items-center justify-between text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+    <div className="my-2 rounded-lg bg-dark text-dark-fg overflow-hidden">
+      <div className="px-3 py-1.5 bg-dark-elevated flex items-center justify-between text-[10.5px] text-dark-fg-soft">
         <span className="font-mono uppercase">{lang || 'text'}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+          className="inline-flex items-center gap-1 hover:text-dark-fg transition-colors"
         >
-          {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+          {copied ? <Check className="w-3 h-3 text-teal" /> : <Copy className="w-3 h-3" />}
           <span>{copied ? '已复制' : '复制'}</span>
         </button>
       </div>
-      <pre className="p-2.5 text-[11.5px] font-mono leading-relaxed text-[#0F172A] dark:text-[#E2E8F0] overflow-x-auto whitespace-pre-wrap break-words">
+      <pre className="p-3 text-[11.5px] font-mono leading-relaxed text-dark-fg bg-dark-soft overflow-x-auto whitespace-pre-wrap break-words">
         {code}
       </pre>
     </div>
@@ -141,7 +141,7 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <hr
           key={`blk-${blocks.length}`}
-          className="my-2 border-t border-[#E2E8F0] dark:border-[#243045]"
+          className="my-2 border-t border-border"
         />
       );
       i++;
@@ -157,9 +157,9 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
         blocks.push(
           <div
             key={`blk-${blocks.length}`}
-            className="mt-2.5 mb-1.5 pb-1 border-b border-[#E2E8F0]/80 dark:border-[#243045] flex items-center gap-1.5 text-[13px] font-semibold text-[#0F172A] dark:text-white"
+            className="mt-2.5 mb-1.5 pb-1 border-b border-border/80 flex items-center gap-1.5 text-[13px] font-semibold text-foreground"
           >
-            <span className="w-1 h-3.5 rounded-full bg-[#2563EB] shrink-0" />
+            <span className="w-1 h-3.5 rounded-full bg-primary shrink-0" />
             <span>{renderInline(text, `h-${blocks.length}`)}</span>
           </div>
         );
@@ -167,7 +167,7 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
         blocks.push(
           <div
             key={`blk-${blocks.length}`}
-            className="mt-2 mb-1 text-[12.5px] font-semibold text-[#1E293B] dark:text-[#F1F5F9]"
+            className="mt-2 mb-1 text-[12.5px] font-semibold text-foreground"
           >
             {renderInline(text, `h-${blocks.length}`)}
           </div>
@@ -193,28 +193,28 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <div
           key={`blk-${blocks.length}`}
-          className="my-2 overflow-x-auto rounded-lg border border-[#E2E8F0] dark:border-[#243045]"
+          className="my-2 overflow-x-auto rounded-lg border border-border"
         >
           <table className="w-full text-left border-collapse text-[11.5px]">
             <thead>
-              <tr className="bg-[#F8FAFC] dark:bg-[#0D121D] border-b border-[#E2E8F0] dark:border-[#243045]">
+              <tr className="bg-secondary border-b border-border">
                 {headers.map((h, hIdx) => (
                   <th
                     key={hIdx}
-                    className="px-2.5 py-1.5 font-semibold text-[#334155] dark:text-[#CBD5E1] whitespace-nowrap"
+                    className="px-2.5 py-1.5 font-semibold text-body whitespace-nowrap"
                   >
                     {renderInline(h, `th-${blocks.length}-${hIdx}`)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]/70 dark:divide-[#243045]">
+            <tbody className="divide-y divide-border/70">
               {rows.map((r, rIdx) => (
-                <tr key={rIdx} className="bg-white dark:bg-[#161E2E]">
+                <tr key={rIdx} className="bg-background">
                   {headers.map((_, cIdx) => (
                     <td
                       key={cIdx}
-                      className="px-2.5 py-1.5 text-[#334155] dark:text-[#CBD5E1]"
+                      className="px-2.5 py-1.5 text-body"
                     >
                       {renderInline(r[cIdx] || '', `td-${blocks.length}-${rIdx}-${cIdx}`)}
                     </td>
@@ -238,7 +238,7 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <blockquote
           key={`blk-${blocks.length}`}
-          className="my-1.5 pl-2.5 border-l-2 border-[#2563EB]/70 text-[12px] text-[#475569] dark:text-[#94A3B8] space-y-1"
+          className="my-1.5 pl-3 border-l-2 border-primary text-[12px] text-muted-foreground space-y-1"
         >
           {quoteLines.map((ql, qIdx) => (
             <div key={qIdx}>{renderInline(ql, `q-${blocks.length}-${qIdx}`)}</div>
@@ -265,15 +265,15 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
           {items.map((it, liIdx) => (
             <li
               key={liIdx}
-              className={`flex items-start gap-1.5 text-[12.5px] leading-relaxed text-[#334155] dark:text-[#CBD5E1] ${
+              className={`flex items-start gap-1.5 text-[12.5px] leading-relaxed text-body ${
                 it.nested ? 'pl-3.5' : ''
               }`}
             >
               <span
                 className={`mt-[7px] w-1.5 h-1.5 rounded-full shrink-0 ${
                   it.nested
-                    ? 'border border-[#64748B] bg-transparent'
-                    : 'bg-[#2563EB]/75 dark:bg-[#60A5FA]/80'
+                    ? 'border border-muted-foreground bg-transparent'
+                    : 'bg-primary/75'
                 }`}
               />
               <span className="flex-1 min-w-0">
@@ -301,9 +301,9 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
           {items.map((it, liIdx) => (
             <li
               key={liIdx}
-              className="flex items-start gap-1.5 text-[12.5px] leading-relaxed text-[#334155] dark:text-[#CBD5E1]"
+              className="flex items-start gap-1.5 text-[12.5px] leading-relaxed text-body"
             >
-              <span className="font-mono text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] mt-[2px] shrink-0">
+              <span className="font-mono text-[11px] font-semibold text-primary mt-[2px] shrink-0">
                 {it.num}.
               </span>
               <span className="flex-1 min-w-0">
@@ -339,7 +339,7 @@ export const CopilotMarkdown: React.FC<{ content: string }> = ({ content }) => {
     blocks.push(
       <p
         key={`blk-${blocks.length}`}
-        className="text-[12.5px] leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] my-1"
+        className="text-[12.5px] leading-relaxed text-foreground my-1"
       >
         {paraLines.map((pl, pIdx) => (
           <React.Fragment key={pIdx}>

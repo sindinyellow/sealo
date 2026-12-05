@@ -133,14 +133,14 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="ui-card overflow-hidden">
-      <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between flex-wrap gap-4">
+      <div className="px-6 py-4 border-b border-border flex items-start justify-between flex-wrap gap-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <Bot className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+              <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                 AI 客户自动回复托管策略
               </h2>
               <Badge variant={autoReplyEnabled ? 'emerald' : 'neutral'} dot>
@@ -152,7 +152,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
               对开启「AI 托管」的 1v1 客户真实自动应答（支持扫码号与官方 API，强制经过 Sealo Shield 风控校验；对外 AI 与内部查数工具物理隔离）。
             </p>
           </div>
@@ -164,7 +164,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
               type="button"
               disabled={saving}
               onClick={onReset}
-              className="h-[34px] px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="h-[34px] px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>放弃修改</span>
@@ -182,22 +182,22 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
       </div>
 
       <div className="p-6 space-y-5">
-        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-dashed border-[#E2E8F0] dark:border-[#222B3C]">
+        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-dashed border-border">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white">
+              <span className="text-[13.5px] font-semibold text-foreground">
                 启用客户 AI 自动回复托管总开关
               </span>
               <button
                 type="button"
                 onClick={onNavigateAiService}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#93C5FD] border border-[#BFDBFE] dark:border-[#1E40AF] hover:bg-blue-100 dark:hover:bg-[#1E3A8A]/60 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent text-primary border border-primary/40 hover:bg-accent transition-colors"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>前往 AI 智能客服中心管理多语言向量知识库与模拟测试 →</span>
               </button>
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+            <p className="text-xs text-muted-foreground">
               关闭后所有客户会话将不再触发自动应答，仅保留人工收发与 AI 辅助翻译。
             </p>
           </div>
@@ -209,12 +209,12 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-xs font-semibold text-foreground">
                 新进线默认开启托管
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-[11px] text-muted-foreground mt-0.5">
                 新客户首次发消息自动托管
               </div>
             </div>
@@ -225,12 +225,12 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-xs font-semibold text-foreground">
                 人工回复自动暂停
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-[11px] text-muted-foreground mt-0.5">
                 工作台/手机插话即切回人工
               </div>
             </div>
@@ -241,12 +241,12 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-xs font-semibold text-foreground">
                 连发防抖聚合（秒）
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-[11px] text-muted-foreground mt-0.5">
                 合并买家连续多条消息后回复
               </div>
             </div>
@@ -262,12 +262,12 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-xs font-semibold text-foreground">
                 拟人短句与渐进式沟通
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-[11px] text-muted-foreground mt-0.5">
                 口语短句、禁列表并拆气泡
               </div>
             </div>
@@ -278,12 +278,12 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-xs font-semibold text-foreground">
                 单次最多气泡数
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-[11px] text-muted-foreground mt-0.5">
                 拆条上限，防刷屏也防长段落
               </div>
             </div>
@@ -300,12 +300,12 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
             </select>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+          <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-xs font-semibold text-foreground">
                 气泡停顿间隔 (ms)
               </div>
-              <div className="text-[11px] text-[#64748B] mt-0.5">
+              <div className="text-[11px] text-muted-foreground mt-0.5">
                 拆多条气泡之间的打字节奏
               </div>
             </div>
@@ -324,7 +324,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               对外客服人设与语气 (Persona)
             </label>
             <textarea
@@ -336,7 +336,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               自动转人工触发边界规则 (Handoff Rules)
             </label>
             <textarea
@@ -350,7 +350,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+          <label className="block text-xs font-medium text-body">
             企业产品目录与常见问答知识库 (Knowledge Base)
           </label>
           <textarea
@@ -364,7 +364,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
 
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               对外 AI 自动回复系统提示词模板 (System Prompt)
             </label>
             <div className="flex items-center gap-2">
@@ -398,7 +398,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
 
           {!previewPromptMode && (
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+              <span className="text-[11px] text-muted-foreground">
                 点击插入占位符：
               </span>
               {PROMPT_PLACEHOLDERS.map((ph) => (
@@ -406,11 +406,11 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
                   key={ph.token}
                   type="button"
                   onClick={() => handleInsertPlaceholder(ph.token)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[#F1F5F9] dark:bg-[#161F30] hover:bg-blue-50 dark:hover:bg-blue-950/50 text-[#334155] dark:text-[#CBD5E1] hover:text-[#2563EB] dark:hover:text-[#60A5FA] border border-[#E2E8F0] dark:border-[#243045] transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-secondary hover:bg-accent text-body hover:text-primary border border-border transition-colors"
                   title={`插入 ${ph.label}`}
                 >
                   <span>{ph.token}</span>
-                  <span className="font-sans text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+                  <span className="font-sans text-[10.5px] text-muted-foreground">
                     {ph.label}
                   </span>
                 </button>
@@ -419,7 +419,7 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
           )}
 
           {previewPromptMode ? (
-            <pre className="w-full p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F19] border border-[#E2E8F0] dark:border-[#222B3C] font-mono text-[11.5px] leading-relaxed text-[#0F172A] dark:text-[#E2E8F0] whitespace-pre-wrap break-words max-h-[340px] overflow-y-auto">
+            <pre className="w-full p-3 rounded-xl bg-secondary border border-border font-mono text-[11.5px] leading-relaxed text-foreground whitespace-pre-wrap break-words max-h-[340px] overflow-y-auto">
               {renderPromptPreview()}
             </pre>
           ) : (
@@ -433,14 +433,14 @@ export const AiAutoReplySection: React.FC<AiAutoReplySectionProps> = ({
             />
           )}
 
-          <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
             运行时会自动将上方「企业名称、人设、知识库、转人工规则、客户目标语种」注入占位符（预览模式以{' '}
             <code className="font-mono">English</code> 作为示例语种）；若自定义模板中误删了 JSON 返回字段要求，后端会自动补齐格式约束以确保解析不报错。
           </p>
         </div>
       </div>
 
-      <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#0F1522] border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-end gap-2.5">
+      <div className="px-6 py-4 bg-secondary border-t border-border flex items-center justify-end gap-2.5">
         {dirty && (
           <button
             type="button"

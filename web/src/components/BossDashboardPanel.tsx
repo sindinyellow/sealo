@@ -58,11 +58,11 @@ export const BossDashboardPanel: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white truncate">
+          <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground truncate">
             经营与风控全景看板
           </h1>
           <Badge variant="blue" className="hidden sm:inline-flex">
@@ -141,18 +141,18 @@ export const BossDashboardPanel: React.FC = () => {
             <div className="lg:col-span-2 ui-card p-5 flex flex-col justify-between space-y-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-[#2563EB]" />
+                  <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-primary" />
                     <span>近 7 日海外询盘与消息活跃趋势</span>
                   </h2>
-                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     对比每日买家进线量、坐席跟进回复量及新增建档客户数
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-[#2563EB]" />
+                    <span className="w-2.5 h-2.5 rounded-sm bg-primary" />
                     买家进线
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -160,13 +160,13 @@ export const BossDashboardPanel: React.FC = () => {
                     坐席回复
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                    <span className="w-2 h-2 rounded-full bg-primary" />
                     新客建档
                   </span>
                 </div>
               </div>
 
-              <div className="h-[190px] pt-4 pb-1 px-2 border-t border-[#F1F5F9] dark:border-[#1E293B] grid grid-cols-7 gap-3 items-end">
+              <div className="h-[190px] pt-4 pb-1 px-2 border-t border-border-soft grid grid-cols-7 gap-3 items-end">
                 {trend.map((day) => {
                   const inHeight = Math.max(
                     day.inbound_msgs > 0 ? 12 : 4,
@@ -183,20 +183,20 @@ export const BossDashboardPanel: React.FC = () => {
                     >
                       <div className="mb-1.5 min-h-[18px] flex items-center justify-center">
                         {day.new_contacts > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-mono text-[10px] font-semibold">
+                          <span className="px-1.5 py-0.5 rounded-full bg-accent text-primary font-mono text-[10px] font-semibold">
                             +{day.new_contacts}客
                           </span>
                         )}
                       </div>
 
-                      <div className="w-full flex items-end justify-center gap-1.5 h-[132px] px-1 rounded-lg group-hover:bg-[#F8FAFC] dark:group-hover:bg-[#172033] transition-colors">
+                      <div className="w-full flex items-end justify-center gap-1.5 h-[132px] px-1 rounded-lg group-hover:bg-secondary transition-colors">
                         <div
                           title={`${day.date} 买家进线：${day.inbound_msgs} 条`}
                           style={{ height: `${inHeight}px` }}
                           className={`w-3.5 rounded-t-md transition-all duration-300 ${
                             day.inbound_msgs > 0
-                              ? 'bg-[#2563EB] dark:bg-[#3B82F6]'
-                              : 'bg-[#E2E8F0] dark:bg-[#1E293B]'
+                              ? 'bg-primary'
+                              : 'bg-accent'
                           }`}
                         />
                         <div
@@ -205,12 +205,12 @@ export const BossDashboardPanel: React.FC = () => {
                           className={`w-3.5 rounded-t-md transition-all duration-300 ${
                             day.outbound_msgs > 0
                               ? 'bg-emerald-500 dark:bg-emerald-400'
-                              : 'bg-[#E2E8F0] dark:bg-[#1E293B]'
+                              : 'bg-accent'
                           }`}
                         />
                       </div>
 
-                      <div className="mt-2 font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                      <div className="mt-2 font-mono text-[11px] text-muted-foreground">
                         {day.date}
                       </div>
                     </div>
@@ -223,14 +223,14 @@ export const BossDashboardPanel: React.FC = () => {
             <div className="ui-card p-5 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white flex items-center gap-2">
-                    <Globe2 className="w-4 h-4 text-[#2563EB]" />
+                  <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground flex items-center gap-2">
+                    <Globe2 className="w-4 h-4 text-primary" />
                     <span>跟进漏斗与重点客源国</span>
                   </h2>
                   <button
                     type="button"
                     onClick={() => openDictModal('stages')}
-                    className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                    className="text-xs font-medium text-primary hover:underline"
                   >
                     自定义漏斗
                   </button>
@@ -245,12 +245,12 @@ export const BossDashboardPanel: React.FC = () => {
                       : st.stage === 'won'
                       ? 'bg-emerald-500'
                       : st.stage === 'lost'
-                      ? 'bg-slate-400'
-                      : 'bg-[#2563EB]';
+                      ? 'bg-muted-soft'
+                      : 'bg-primary';
                     return (
                       <div key={st.stage} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-[#334155] dark:text-[#CBD5E1] inline-flex items-center gap-1.5">
+                          <span className="font-medium text-body inline-flex items-center gap-1.5">
                             <span
                               className={`w-2 h-2 rounded-full ${
                                 st.color ? getColorMeta(st.color).dotClass : barColor
@@ -258,11 +258,11 @@ export const BossDashboardPanel: React.FC = () => {
                             />
                             <span>{st.label}</span>
                           </span>
-                          <span className="font-mono text-[#64748B]">
+                          <span className="font-mono text-muted-foreground">
                             {st.count} 人 ({pct}%)
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#EEF2F6] dark:bg-[#1E293B] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
                           <div
                             className={`h-full rounded-full ${barColor} transition-all duration-300`}
                             style={{ width: `${Math.max(pct, st.count > 0 ? 6 : 0)}%` }}
@@ -274,8 +274,8 @@ export const BossDashboardPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#F1F5F9] dark:border-[#1E293B] space-y-2.5">
-                <div className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
+              <div className="pt-4 border-t border-border-soft space-y-2.5">
+                <div className="text-xs font-semibold text-muted-foreground">
                   TOP 海外买家国家 / 地区
                 </div>
                 {(data?.top_countries || []).length > 0 ? (
@@ -286,12 +286,12 @@ export const BossDashboardPanel: React.FC = () => {
                       return (
                         <span
                           key={c.country_code}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] dark:bg-[#172033] border border-[#E2E8F0] dark:border-[#26334D] text-xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-secondary border border-border text-xs"
                         >
-                          <span className="font-semibold text-[#0F172A] dark:text-white">
+                          <span className="font-semibold text-foreground">
                             {zhCountry}
                           </span>
-                          <span className="font-mono text-[11px] text-[#64748B]">
+                          <span className="font-mono text-[11px] text-muted-foreground">
                             {c.count} ({share}%)
                           </span>
                         </span>
@@ -299,7 +299,7 @@ export const BossDashboardPanel: React.FC = () => {
                     })}
                   </div>
                 ) : (
-                  <div className="text-xs text-[#94A3B8]">暂无进线国家统计</div>
+                  <div className="text-xs text-muted-soft">暂无进线国家统计</div>
                 )}
               </div>
             </div>
@@ -309,19 +309,19 @@ export const BossDashboardPanel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
             {/* 坐席排行榜 */}
             <div className="lg:col-span-3 ui-card overflow-hidden flex flex-col">
-              <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
-                  <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                  <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                     团队坐席转化与风控合规榜
                   </h2>
-                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     量化每位业务员的客户承接量、锁单转化与敏感收款行为审计
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('seats')}
-                  className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                  className="text-xs font-medium text-primary hover:underline"
                 >
                   管理坐席
                 </button>
@@ -330,7 +330,7 @@ export const BossDashboardPanel: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#F1F5F9] dark:border-[#1E293B] text-[11.5px] font-semibold text-[#64748B] bg-[#F8FAFC]/60 dark:bg-[#0F1522]">
+                    <tr className="border-b border-border-soft text-[11.5px] font-semibold text-muted-foreground bg-secondary/60">
                       <th className="py-2.5 px-4">业务成员</th>
                       <th className="py-2.5 px-3 text-right">负责客户</th>
                       <th className="py-2.5 px-3 text-right">已成交</th>
@@ -339,20 +339,20 @@ export const BossDashboardPanel: React.FC = () => {
                       <th className="py-2.5 px-4 text-right">合规审计</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#1E293B] text-[13px]">
+                  <tbody className="divide-y divide-border-soft text-[13px]">
                     {(data?.seat_leaderboard || []).map((seat) => (
                       <tr
                         key={seat.user_id}
-                        className="hover:bg-[#F8FAFC]/80 dark:hover:bg-[#161F31] transition-colors"
+                        className="hover:bg-secondary/80 transition-colors"
                       >
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
                             <Avatar name={seat.display_name} src={seat.avatar_url} size="sm" />
                             <div className="min-w-0">
-                              <div className="font-semibold text-[#0F172A] dark:text-white truncate">
+                              <div className="font-semibold text-foreground truncate">
                                 {seat.display_name}
                               </div>
-                              <div className="text-[11px] text-[#94A3B8] font-mono">
+                              <div className="text-[11px] text-muted-soft font-mono">
                                 @{seat.username} · {seat.role === 'admin' ? '超管' : '业务'}
                               </div>
                             </div>
@@ -364,14 +364,14 @@ export const BossDashboardPanel: React.FC = () => {
                         <td className="py-3 px-3 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                           {seat.won_contacts}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-[#475569] dark:text-[#CBD5E1]">
+                        <td className="py-3 px-3 text-right font-mono text-body">
                           {seat.outbound_msgs_7d}
                         </td>
                         <td className="py-3 px-3 text-right font-mono">
                           {seat.unread_pending > 0 ? (
                             <Badge variant="amber">{seat.unread_pending}</Badge>
                           ) : (
-                            <span className="text-[#94A3B8]">0</span>
+                            <span className="text-muted-soft">0</span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -401,14 +401,14 @@ export const BossDashboardPanel: React.FC = () => {
               {/* 通道在线健康度 */}
               <div className="ui-card p-5 space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[14px] font-semibold text-[#0F172A] dark:text-white flex items-center gap-2">
-                    <Smartphone className="w-4 h-4 text-[#2563EB]" />
+                  <h3 className="text-[14px] font-semibold text-foreground flex items-center gap-2">
+                    <Smartphone className="w-4 h-4 text-primary" />
                     <span>WhatsApp 通道在线态势</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab('channels')}
-                    className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                    className="text-xs font-medium text-primary hover:underline"
                   >
                     通道管理
                   </button>
@@ -429,13 +429,13 @@ export const BossDashboardPanel: React.FC = () => {
                   {(data?.channels || []).map((ch) => (
                     <div
                       key={ch.id}
-                      className="px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-2 text-xs"
+                      className="px-3 py-2 rounded-lg bg-secondary border border-border flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-medium text-[#0F172A] dark:text-white truncate">
+                        <div className="font-medium text-foreground truncate">
                           {ch.name}
                         </div>
-                        <div className="font-mono text-[11px] text-[#94A3B8] truncate">
+                        <div className="font-mono text-[11px] text-muted-soft truncate">
                           {ch.phone || '待扫码配对'} ·{' '}
                           {ch.share_mode === 'shared_main' ? '公共主号' : '员工私号'}
                         </div>
@@ -460,7 +460,7 @@ export const BossDashboardPanel: React.FC = () => {
                     </div>
                   ))}
                   {(data?.channels || []).length === 0 && (
-                    <div className="text-xs text-[#94A3B8] py-3 text-center">
+                    <div className="text-xs text-muted-soft py-3 text-center">
                       暂未绑定 WhatsApp 业务通道
                     </div>
                   )}
@@ -470,14 +470,14 @@ export const BossDashboardPanel: React.FC = () => {
               {/* 最新风险快讯 */}
               <div className="ui-card p-5 space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[14px] font-semibold text-[#0F172A] dark:text-white flex items-center gap-2">
+                  <h3 className="text-[14px] font-semibold text-foreground flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4 text-rose-600" />
                     <span>最新敏感风控事件</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab('alerts')}
-                    className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                    className="text-xs font-medium text-primary hover:underline"
                   >
                     全部日志
                   </button>
@@ -489,20 +489,20 @@ export const BossDashboardPanel: React.FC = () => {
                       <div
                         key={al.id}
                         onClick={() => setActiveTab('alerts')}
-                        className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] hover:border-[#94A3B8] cursor-pointer transition-colors space-y-1"
+                        className="p-2.5 rounded-lg bg-secondary border border-border hover:border-muted-soft cursor-pointer transition-colors space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <Badge variant={al.is_resolved ? 'neutral' : 'rose'} dot={!al.is_resolved}>
                             {al.is_resolved ? '已核查' : '待核查'}
                           </Badge>
-                          <span className="font-mono text-[10.5px] text-[#94A3B8]">
+                          <span className="font-mono text-[10.5px] text-muted-soft">
                             {new Date(al.created_at).toLocaleTimeString('zh-CN', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
                           </span>
                         </div>
-                        <p className="text-xs text-[#334155] dark:text-[#CBD5E1] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-body line-clamp-2 leading-relaxed">
                           {al.summary}
                         </p>
                       </div>
@@ -511,7 +511,7 @@ export const BossDashboardPanel: React.FC = () => {
                 ) : (
                   <div className="py-6 text-center space-y-1.5">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 mx-auto" />
-                    <p className="text-xs text-[#64748B]">全团队运行平稳，暂无违规告警</p>
+                    <p className="text-xs text-muted-foreground">全团队运行平稳，暂无违规告警</p>
                   </div>
                 )}
               </div>

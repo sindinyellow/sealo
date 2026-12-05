@@ -13,13 +13,7 @@ export const SealoMark: React.FC<SealoMarkProps> = ({ className = 'w-8 h-8' }) =
       className={className}
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="sealo-brand-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="100%" stopColor="#1D4ED8" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="8" fill="url(#sealo-brand-grad)" />
+      <rect width="32" height="32" rx="8" fill="#cc785c" />
       <rect
         x="0.75"
         y="0.75"
@@ -27,7 +21,7 @@ export const SealoMark: React.FC<SealoMarkProps> = ({ className = 'w-8 h-8' }) =
         height="30.5"
         rx="7.25"
         stroke="white"
-        strokeOpacity="0.24"
+        strokeOpacity="0.18"
         strokeWidth="1.5"
       />
       <path

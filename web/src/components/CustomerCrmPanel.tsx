@@ -699,7 +699,7 @@ export const CustomerCrmPanel: React.FC = () => {
         {c.has_shared_main && (
           <span
             title="已通过团队公共主号联系"
-            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/70 text-[11px] font-bold"
+            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-primary-active border border-primary/40 text-[11px] font-bold"
           >
             主
           </span>
@@ -707,7 +707,7 @@ export const CustomerCrmPanel: React.FC = () => {
         {c.has_private_channel ? (
           <span
             title="已绑定销售个人私号"
-            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] dark:bg-[#1E3A8A]/50 dark:text-[#93C5FD] dark:border-[#1E40AF] text-[11px] font-bold"
+            className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-primary-active border border-primary/40 text-[11px] font-bold"
           >
             私
           </span>
@@ -715,7 +715,7 @@ export const CustomerCrmPanel: React.FC = () => {
           isMainNoPrivateAlert(c) && (
             <span
               title="仅公共主号进线，尚未引流添加个人私号"
-              className="px-1.5 py-0.5 rounded border border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800/70 dark:bg-violet-950/50 dark:text-violet-300 text-[11px] font-medium whitespace-nowrap"
+              className="px-1.5 py-0.5 rounded border border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-300 text-[11px] font-medium whitespace-nowrap"
             >
               未引私
             </span>
@@ -732,7 +732,7 @@ export const CustomerCrmPanel: React.FC = () => {
         {!c.has_shared_main &&
           !c.has_private_channel &&
           !c.has_waba_api && (
-          <span className="px-1.5 py-0.5 rounded border border-[#E2E8F0] dark:border-[#2A3548] text-[#64748B] dark:text-[#94A3B8] text-[11px]">
+          <span className="px-1.5 py-0.5 rounded border border-border text-muted-foreground text-[11px]">
             预建档
           </span>
         )}
@@ -790,16 +790,16 @@ export const CustomerCrmPanel: React.FC = () => {
     filteredContacts.length > 0 && filteredContacts.every((c) => selectedIds.includes(c.id));
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-6 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-6 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
             <FolderKanban className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white truncate">
+              <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground truncate">
                 客户资产 CRM
               </h1>
               <Badge variant="blue" className="hidden sm:inline-flex">
@@ -858,8 +858,8 @@ export const CustomerCrmPanel: React.FC = () => {
             title: '全部客户资产',
             value: kpiStats.total,
             sub: '跨主私通道全量合流',
-            accent: 'text-[#0F172A] dark:text-white',
-            ring: 'border-[#2563EB] ring-2 ring-[#2563EB]/20',
+            accent: 'text-foreground',
+            ring: 'border-primary ring-2 ring-primary/20',
           },
           {
             key: 'valid' as KpiFilterKey,
@@ -882,8 +882,8 @@ export const CustomerCrmPanel: React.FC = () => {
             title: '主号未加私号预警',
             value: kpiStats.noPrivCount,
             sub: '防主号波动失联巡检',
-            accent: 'text-violet-600 dark:text-violet-400',
-            ring: 'border-violet-500 ring-2 ring-violet-500/20',
+            accent: 'text-teal-600 dark:text-teal-400',
+            ring: 'border-teal-500 ring-2 ring-teal-500/20',
           },
           {
             key: 'sla' as KpiFilterKey,
@@ -900,16 +900,16 @@ export const CustomerCrmPanel: React.FC = () => {
               key={card.key}
               type="button"
               onClick={() => handleKpiClick(card.key)}
-              className={`ui-card p-3.5 text-left transition-all hover:border-[#94A3B8] dark:hover:border-[#3B4963] ${
+              className={`ui-card p-3.5 text-left transition-all hover:border-muted-soft ${
                 active ? card.ring : ''
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                <span className="text-xs font-medium text-muted-foreground">
                   {card.title}
                 </span>
                 {active && (
-                  <span className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                  <span className="text-[11px] font-semibold text-primary">
                     筛选中
                   </span>
                 )}
@@ -917,7 +917,7 @@ export const CustomerCrmPanel: React.FC = () => {
               <div className={`text-2xl font-bold font-mono mt-1 leading-none ${card.accent}`}>
                 {card.value}
               </div>
-              <div className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] mt-1.5 truncate">
+              <div className="text-[11.5px] text-muted-foreground mt-1.5 truncate">
                 {card.sub}
               </div>
             </button>
@@ -926,7 +926,7 @@ export const CustomerCrmPanel: React.FC = () => {
       </div>
 
       {/* 三视图切换 + 多维组合筛选栏 */}
-      <div className="px-6 py-2.5 border-y border-[#E2E8F0] dark:border-[#222B3C] bg-white/80 dark:bg-[#121826]/80 space-y-2.5 shrink-0">
+      <div className="px-6 py-2.5 border-y border-border bg-background/80 space-y-2.5 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SegmentedTabs<CrmViewMode>
             value={viewMode}
@@ -941,14 +941,14 @@ export const CustomerCrmPanel: React.FC = () => {
               },
             ]}
           />
-          <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-            命中 <span className="font-semibold text-[#0F172A] dark:text-white">{filteredContacts.length}</span> / 共 {contacts.length} 位客户资产
+          <div className="text-xs text-muted-foreground">
+            命中 <span className="font-semibold text-foreground">{filteredContacts.length}</span> / 共 {contacts.length} 位客户资产
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted-soft absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={keyword}
@@ -1035,7 +1035,7 @@ export const CustomerCrmPanel: React.FC = () => {
           <button
             type="button"
             onClick={clearAllFilters}
-            className="h-8 px-2.5 rounded-lg text-xs text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+            className="h-8 px-2.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
           >
             清空筛选
           </button>
@@ -1049,11 +1049,11 @@ export const CustomerCrmPanel: React.FC = () => {
           <div className="ui-card overflow-hidden">
             {filteredContacts.length === 0 ? (
               <div className="py-16 px-6 text-center space-y-3">
-                <Users className="w-9 h-9 text-[#94A3B8] mx-auto" />
-                <div className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                <Users className="w-9 h-9 text-muted-soft mx-auto" />
+                <div className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                   {contacts.length === 0 ? '暂无正式建档客户资产' : '暂无符合筛选条件的客户档案'}
                 </div>
-                <p className="text-xs text-[#64748B] dark:text-[#94A3B8] max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
                   {contacts.length === 0
                     ? 'WhatsApp 新进线默认仅展示在「统一收件箱」中，不会自动建档污染客户库。您可在收件箱点击「+ 建档入库」，或点击右上角手动预建档。'
                     : '可点击「清空筛选」查看全库，或点击右上角「新建客户档案」手动预建档'}
@@ -1086,7 +1086,7 @@ export const CustomerCrmPanel: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#0D121D] text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                    <tr className="border-b border-border bg-secondary text-xs font-semibold text-muted-foreground">
                       <th className="p-3 w-10">
                         <input
                           type="checkbox"
@@ -1096,7 +1096,7 @@ export const CustomerCrmPanel: React.FC = () => {
                               e.target.checked ? filteredContacts.map((c) => c.id) : []
                             )
                           }
-                          className="rounded border-[#CBD5E1] cursor-pointer"
+                          className="rounded border-input cursor-pointer"
                         />
                       </th>
                       <th className="p-3 min-w-[210px]">客户档案 / 联系方式</th>
@@ -1109,7 +1109,7 @@ export const CustomerCrmPanel: React.FC = () => {
                       <th className="p-3 text-right min-w-[155px]">操作</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]/80 dark:divide-[#222B3C] text-xs">
+                  <tbody className="divide-y divide-border/80 text-xs">
                     {filteredContacts.map((c) => {
                       const checked = selectedIds.includes(c.id);
                       const isActive = drawerContactId === c.id;
@@ -1125,16 +1125,16 @@ export const CustomerCrmPanel: React.FC = () => {
                           onClick={() => openContactDrawer(c.id)}
                           className={`cursor-pointer transition-colors ${
                             isActive
-                              ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/30'
+                              ? 'bg-accent'
                               : checked
-                              ? 'bg-[#EFF6FF]/50 dark:bg-[#1E3A8A]/15 hover:bg-[#EFF6FF]/75 dark:hover:bg-[#1E3A8A]/25'
-                              : 'hover:bg-[#F8FAFC] dark:hover:bg-[#161F30]'
+                              ? 'bg-accent/50 hover:bg-accent/75'
+                              : 'hover:bg-secondary'
                           }`}
                         >
                           <td
                             onClick={(e) => e.stopPropagation()}
                             className={`p-3 align-top ${
-                              isActive ? 'shadow-[inset_3px_0_0_#2563EB]' : ''
+                              isActive ? 'shadow-[inset_3px_0_0_hsl(var(--primary))]' : ''
                             }`}
                           >
                             <input
@@ -1149,7 +1149,7 @@ export const CustomerCrmPanel: React.FC = () => {
                                   setSelectedIds((prev) => prev.filter((id) => id !== c.id));
                                 }
                               }}
-                              className="rounded border-[#CBD5E1] cursor-pointer mt-1.5"
+                              className="rounded border-input cursor-pointer mt-1.5"
                             />
                           </td>
 
@@ -1157,15 +1157,15 @@ export const CustomerCrmPanel: React.FC = () => {
                             <div className="flex items-start gap-2.5">
                               <Avatar name={c.display_name} src={buildMediaURL(c.avatar_url)} size="sm" />
                               <div className="min-w-0">
-                                <div className="text-[13px] font-semibold text-[#0F172A] dark:text-white hover:text-[#2563EB] truncate max-w-[170px]">
+                                <div className="text-[13px] font-semibold text-foreground hover:text-primary truncate max-w-[170px]">
                                   {c.display_name}
                                 </div>
-                                <div className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 font-mono truncate">
+                                <div className="text-xs text-muted-foreground mt-0.5 font-mono truncate">
                                   {c.primary_phone || '未登记号码'}
                                   {c.country_code ? ` · ${formatCountryNameZh(c.country_code)}` : ''}
                                 </div>
                                 {c.email && (
-                                  <div className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] truncate max-w-[180px]">
+                                  <div className="text-[11.5px] text-muted-foreground truncate max-w-[180px]">
                                     {c.email}
                                   </div>
                                 )}
@@ -1230,26 +1230,26 @@ export const CustomerCrmPanel: React.FC = () => {
                                   </span>
                                 ))}
                                 {(c.tags || []).length > 3 && (
-                                  <span className="text-[11px] text-[#64748B]">
+                                  <span className="text-[11px] text-muted-foreground">
                                     +{(c.tags || []).length - 3}
                                   </span>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-xs text-[#94A3B8]">--</span>
+                              <span className="text-xs text-muted-soft">--</span>
                             )}
                           </td>
 
                           <td className="p-3 align-top">
                             <div className="flex items-center gap-1.5 mb-1">
-                              <span className="text-[11.5px] text-[#64748B] font-mono">
+                              <span className="text-[11.5px] text-muted-foreground font-mono">
                                 {c.last_msg_at || '暂无会话'}
                               </span>
                               {timeout && (
                                 <Badge variant="rose">超时 {c.unreplied_minutes}m</Badge>
                               )}
                             </div>
-                            <div className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 max-w-[205px]">
+                            <div className="text-xs text-muted-foreground line-clamp-2 max-w-[205px]">
                               {c.last_msg_preview || c.notes || '点击查看完整档案与会话快照'}
                             </div>
                           </td>
@@ -1264,7 +1264,7 @@ export const CustomerCrmPanel: React.FC = () => {
                                 onClick={() => openContactDrawer(c.id)}
                                 className={`!h-7 !px-2.5 !text-xs ${
                                   isActive
-                                    ? 'ui-btn-secondary !border-[#2563EB] !text-[#2563EB] dark:!text-[#60A5FA]'
+                                    ? 'ui-btn-secondary !border-primary !text-primary dark:!text-primary'
                                     : 'ui-btn-secondary'
                                 }`}
                               >
@@ -1311,13 +1311,13 @@ export const CustomerCrmPanel: React.FC = () => {
                     handleKanbanDrop(st.key);
                   }}
                   className={`w-[292px] shrink-0 ui-card flex flex-col max-h-full transition-all ${
-                    isDropTarget ? 'ring-2 ring-[#2563EB] bg-[#EFF6FF]/40 dark:bg-[#1E3A8A]/20' : ''
+                    isDropTarget ? 'ring-2 ring-primary bg-accent/40' : ''
                   }`}
                 >
-                  <div className="px-3.5 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between shrink-0">
+                  <div className="px-3.5 py-3 border-b border-border flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${colorMeta.dotClass}`} />
-                      <span className="text-[13px] font-semibold text-[#0F172A] dark:text-white truncate">
+                      <span className="text-[13px] font-semibold text-foreground truncate">
                         {st.label}
                       </span>
                     </div>
@@ -1326,7 +1326,7 @@ export const CustomerCrmPanel: React.FC = () => {
 
                   <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1">
                     {colItems.length === 0 ? (
-                      <div className="py-10 px-4 text-center text-xs text-[#94A3B8] border border-dashed border-[#CBD5E1] dark:border-[#2A3548] rounded-xl">
+                      <div className="py-10 px-4 text-center text-xs text-muted-soft border border-dashed border-input rounded-xl">
                         拖拽客户卡片至此阶段
                       </div>
                     ) : (
@@ -1344,10 +1344,10 @@ export const CustomerCrmPanel: React.FC = () => {
                               setDraggingId(null);
                               setDragOverStage(null);
                             }}
-                            className={`p-3 rounded-xl border bg-[#F8FAFC] dark:bg-[#0D121D] hover:border-[#2563EB]/60 cursor-grab active:cursor-grabbing space-y-2 transition-colors ${
+                            className={`p-3 rounded-xl border bg-secondary hover:border-primary/60 cursor-grab active:cursor-grabbing space-y-2 transition-colors ${
                               isActive
-                                ? 'border-[#2563EB] ring-2 ring-[#2563EB]/25 bg-[#EFF6FF]/40 dark:bg-[#1E3A8A]/20'
-                                : 'border-[#E2E8F0] dark:border-[#222B3C]'
+                                ? 'border-primary ring-2 ring-primary/25 bg-accent/40'
+                                : 'border-border'
                             } ${draggingId === c.id ? 'opacity-50 scale-[0.98]' : ''}`}
                           >
                             <div className="flex items-start justify-between gap-2">
@@ -1361,10 +1361,10 @@ export const CustomerCrmPanel: React.FC = () => {
                                   size="sm"
                                 />
                                 <div className="min-w-0">
-                                  <div className="text-[13px] font-semibold text-[#0F172A] dark:text-white hover:text-[#2563EB] truncate">
+                                  <div className="text-[13px] font-semibold text-foreground hover:text-primary truncate">
                                     {c.display_name}
                                   </div>
-                                  <div className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] font-mono truncate">
+                                  <div className="text-[11.5px] text-muted-foreground font-mono truncate">
                                     {c.country_code ? `${formatCountryNameZh(c.country_code)} · ` : ''}
                                     {c.primary_phone || '未登记'}
                                   </div>
@@ -1398,7 +1398,7 @@ export const CustomerCrmPanel: React.FC = () => {
                                   </span>
                                 ))}
                                 {(c.tags || []).length > 3 && (
-                                  <span className="text-[11px] text-[#64748B]">
+                                  <span className="text-[11px] text-muted-foreground">
                                     +{(c.tags || []).length - 3}
                                   </span>
                                 )}
@@ -1406,16 +1406,16 @@ export const CustomerCrmPanel: React.FC = () => {
                             )}
 
                             {c.notes?.trim() && (
-                              <div className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] text-[11.5px] text-[#64748B] dark:text-[#94A3B8] line-clamp-2">
+                              <div className="p-2 rounded-lg bg-background border border-border text-[11.5px] text-muted-foreground line-clamp-2">
                                 {c.notes}
                               </div>
                             )}
 
-                            <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-2 text-xs">
+                            <div className="pt-2 border-t border-border flex items-center justify-between gap-2 text-xs">
                               <span
                                 className={
                                   c.owner_user_id
-                                    ? 'text-[#64748B] dark:text-[#94A3B8] truncate'
+                                    ? 'text-muted-foreground truncate'
                                     : 'text-amber-600 dark:text-amber-400 font-semibold truncate'
                                 }
                               >
@@ -1427,7 +1427,7 @@ export const CustomerCrmPanel: React.FC = () => {
                                     type="button"
                                     title="移至上一阶段"
                                     onClick={() => handleStepStage(c, -1)}
-                                    className="p-1 rounded border border-[#CBD5E1] dark:border-[#2A3548] hover:bg-white dark:hover:bg-[#1E293B]"
+                                    className="p-1 rounded border border-input hover:bg-background"
                                   >
                                     <ArrowLeft className="w-3 h-3" />
                                   </button>
@@ -1437,7 +1437,7 @@ export const CustomerCrmPanel: React.FC = () => {
                                     type="button"
                                     title="推进至下一阶段"
                                     onClick={() => handleStepStage(c, 1)}
-                                    className="p-1 rounded border border-[#CBD5E1] dark:border-[#2A3548] hover:bg-white dark:hover:bg-[#1E293B]"
+                                    className="p-1 rounded border border-input hover:bg-background"
                                   >
                                     <ArrowRight className="w-3 h-3" />
                                   </button>
@@ -1445,7 +1445,7 @@ export const CustomerCrmPanel: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => openContactDrawer(c.id)}
-                                  className="px-2 py-0.5 rounded bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#93C5FD] text-xs font-medium"
+                                  className="px-2 py-0.5 rounded bg-accent text-primary text-xs font-medium"
                                 >
                                   详情
                                 </button>
@@ -1488,7 +1488,7 @@ export const CustomerCrmPanel: React.FC = () => {
                   },
                 ]}
               />
-              <div className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+              <div className="text-xs text-muted-foreground">
                 {poolSubTab === 'unassigned' &&
                   '集中处理无负责人新线索，可直接选定业务坐席一键派单'}
                 {poolSubTab === 'sla' &&
@@ -1501,10 +1501,10 @@ export const CustomerCrmPanel: React.FC = () => {
             {activePoolItems.length === 0 ? (
               <div className="ui-card py-16 text-center space-y-2">
                 <UserCheck className="w-9 h-9 text-emerald-500 mx-auto" />
-                <div className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                <div className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                   当前巡检项已清零
                 </div>
-                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <p className="text-xs text-muted-foreground">
                   该巡检分类下暂无待处理客户资产
                 </p>
               </div>
@@ -1527,7 +1527,7 @@ export const CustomerCrmPanel: React.FC = () => {
                     <div
                       key={c.id}
                       className={`ui-card p-4 flex flex-col justify-between gap-3.5 ${
-                        isActive ? '!border-[#2563EB] ring-2 ring-[#2563EB]/25' : ''
+                        isActive ? '!border-primary ring-2 ring-primary/25' : ''
                       }`}
                     >
                       <div className="space-y-2.5">
@@ -1542,10 +1542,10 @@ export const CustomerCrmPanel: React.FC = () => {
                               size="sm"
                             />
                             <div className="min-w-0">
-                              <div className="text-[14px] font-semibold text-[#0F172A] dark:text-white hover:text-[#2563EB] truncate">
+                              <div className="text-[14px] font-semibold text-foreground hover:text-primary truncate">
                                 {c.display_name}
                               </div>
-                              <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-mono mt-0.5">
+                              <div className="text-xs text-muted-foreground font-mono mt-0.5">
                                 {c.primary_phone || '未登记'}
                                 {c.country_code ? ` · ${formatCountryNameZh(c.country_code)}` : ''}
                               </div>
@@ -1572,18 +1572,18 @@ export const CustomerCrmPanel: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] text-xs space-y-1">
-                          <div className="flex items-center justify-between text-[11.5px] text-[#64748B]">
+                        <div className="p-2.5 rounded-lg bg-secondary border border-border text-xs space-y-1">
+                          <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
                             <span>最新动态</span>
                             <span className="font-mono">{c.last_msg_at || '暂无消息'}</span>
                           </div>
-                          <div className="text-[#334155] dark:text-[#CBD5E1] line-clamp-2">
+                          <div className="text-body line-clamp-2">
                             {c.last_msg_preview || c.notes || '暂无对话摘要'}
                           </div>
                         </div>
                       </div>
 
-                      <div className="pt-2.5 border-t border-[#E2E8F0] dark:border-[#222B3C] space-y-2.5">
+                      <div className="pt-2.5 border-t border-border space-y-2.5">
                         <div className="flex items-center gap-2">
                           <div className="flex-1">
                             <SelectField
@@ -1621,14 +1621,14 @@ export const CustomerCrmPanel: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openContactDrawer(c.id)}
-                            className="text-[#64748B] hover:text-[#0F172A] dark:hover:text-white font-medium"
+                            className="text-muted-foreground hover:text-foreground font-medium"
                           >
                             查看 360° 档案 →
                           </button>
                           <button
                             type="button"
                             onClick={() => openContactInInbox(c.id)}
-                            className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA] font-semibold hover:underline"
+                            className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
                             <span>去收件箱回复</span>
@@ -1646,10 +1646,10 @@ export const CustomerCrmPanel: React.FC = () => {
 
       {/* 底部悬浮批量治理工具栏 */}
       {selectedIds.length > 0 && viewMode === 'table' && (
-        <div className="shrink-0 px-6 py-3 border-t border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 px-6 py-3 border-t border-border bg-background shadow-[0_-4px_16px_rgba(20,20,19,0.06)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs">
             <Badge variant="blue">已选 {selectedIds.length} 位客户</Badge>
-            <span className="text-[#64748B] dark:text-[#94A3B8]">
+            <span className="text-muted-foreground">
               所有批量变更将同步写入系统跟进审计日志
             </span>
           </div>
@@ -1838,7 +1838,7 @@ export const CustomerCrmPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="h-8 px-2 text-xs text-[#64748B] hover:text-[#0F172A] dark:hover:text-white"
+              className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
             >
               取消
             </button>
@@ -1886,22 +1886,22 @@ export const CustomerCrmPanel: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             onClick={() => setCreateOpen(false)}
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-dark/50 backdrop-blur-[1px]"
           />
           <div className="relative z-10 w-full max-w-xl ui-float overflow-hidden flex flex-col max-h-[90vh] animate-modal">
-            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
               <div>
-                <h2 className="text-[15px] font-bold text-[#0F172A] dark:text-white">
+                <h2 className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                   新建客户档案（预建档防撞单）
                 </h2>
-                <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   同步注册 PN JID 身份标识，客户后续 WhatsApp 进线时自动合流归属
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]"
+                className="p-1.5 rounded-lg text-muted-foreground hover:bg-secondary"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1933,7 +1933,7 @@ export const CustomerCrmPanel: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     客户名称 / 称呼
                   </label>
                   <input
@@ -1945,11 +1945,11 @@ export const CustomerCrmPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     WhatsApp 手机号 (带区号) <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Phone className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       required
                       type="text"
@@ -1964,11 +1964,11 @@ export const CustomerCrmPanel: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     电子邮箱
                   </label>
                   <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="email"
                       value={createEmail}
@@ -1979,7 +1979,7 @@ export const CustomerCrmPanel: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     国家 ISO 代码（选填，留空自动识别）
                   </label>
                   <input
@@ -1994,7 +1994,7 @@ export const CustomerCrmPanel: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     预指派负责人
                   </label>
                   <SelectField
@@ -2011,7 +2011,7 @@ export const CustomerCrmPanel: React.FC = () => {
                   </SelectField>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     初始阶段
                   </label>
                   <SelectField
@@ -2027,7 +2027,7 @@ export const CustomerCrmPanel: React.FC = () => {
                   </SelectField>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                  <label className="block font-semibold text-foreground mb-1">
                     线索定性
                   </label>
                   <SelectField
@@ -2047,7 +2047,7 @@ export const CustomerCrmPanel: React.FC = () => {
               {/* 业务标签勾选 */}
               {tagDict.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-[#0F172A] dark:text-white">
+                  <label className="block font-semibold text-foreground">
                     初始业务标签
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -2067,7 +2067,7 @@ export const CustomerCrmPanel: React.FC = () => {
                           className={`px-2.5 py-1 rounded-full border text-xs font-medium transition-all ${
                             active
                               ? `${getColorMeta(tg.color).pillClass} ring-1 ring-current`
-                              : 'border-[#E2E8F0] dark:border-[#2A3548] text-[#64748B]'
+                              : 'border-border text-muted-foreground'
                           }`}
                         >
                           {active ? '✓ ' : '+ '}
@@ -2080,7 +2080,7 @@ export const CustomerCrmPanel: React.FC = () => {
               )}
 
               <div>
-                <label className="block font-semibold text-[#0F172A] dark:text-white mb-1">
+                <label className="block font-semibold text-foreground mb-1">
                   固定备注
                 </label>
                 <textarea
@@ -2088,11 +2088,11 @@ export const CustomerCrmPanel: React.FC = () => {
                   value={createNotes}
                   onChange={(e) => setCreateNotes(e.target.value)}
                   placeholder="记录客户公司名称、采购品类、MOQ、目的港或展会来源等..."
-                  className="w-full p-2.5 rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#0D121D] text-xs"
+                  className="w-full p-2.5 rounded-lg border border-input/90 bg-background text-xs"
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
@@ -2117,7 +2117,7 @@ export const CustomerCrmPanel: React.FC = () => {
       {lightboxUrl && (
         <div
           onClick={() => setLightboxUrl(null)}
-          className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-6"
+          className="fixed inset-0 z-[120] bg-dark/80 backdrop-blur-sm flex items-center justify-center p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -2126,7 +2126,7 @@ export const CustomerCrmPanel: React.FC = () => {
             <img
               src={lightboxUrl}
               alt="高清预览"
-              className="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain bg-black/40"
+              className="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-background/15 object-contain bg-black/40"
             />
             <div className="flex items-center gap-2.5">
               <a
@@ -2134,7 +2134,7 @@ export const CustomerCrmPanel: React.FC = () => {
                 download
                 target="_blank"
                 rel="noreferrer"
-                className="h-8 px-3.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
+                className="h-8 px-3.5 rounded-lg bg-background/15 hover:bg-background/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>下载原图</span>
@@ -2142,7 +2142,7 @@ export const CustomerCrmPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLightboxUrl(null)}
-                className="h-8 px-3.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
+                className="h-8 px-3.5 rounded-lg bg-background/15 hover:bg-background/25 text-white text-xs font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>关闭预览 (Esc)</span>

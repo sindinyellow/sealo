@@ -618,7 +618,7 @@ export const SystemSettingsPanel: React.FC = () => {
             keywords: '翻译 模型 openai deepseek api key base url 出站 预览',
             icon: <Sparkles className="w-4 h-4" />,
             iconBgClass:
-              'bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA]',
+              'bg-accent text-primary',
           },
           {
             key: 'ai_autoreply',
@@ -644,7 +644,7 @@ export const SystemSettingsPanel: React.FC = () => {
             dirty: ossDirty,
             keywords: 'oss 阿里云 存储 媒体 附件 bucket endpoint cdn accesskey',
             icon: <HardDrive className="w-4 h-4" />,
-            iconBgClass: 'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400',
+            iconBgClass: 'bg-accent text-primary',
           },
         ],
       },
@@ -671,7 +671,7 @@ export const SystemSettingsPanel: React.FC = () => {
             keywords: '审计 日志 轨迹 copilot prompt tool 运行记录 logs',
             icon: <ScrollText className="w-4 h-4" />,
             iconBgClass:
-              'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-600 dark:text-indigo-400',
+              'bg-accent text-primary',
           },
         ],
       },
@@ -709,11 +709,11 @@ export const SystemSettingsPanel: React.FC = () => {
   }, [navSearch, settingsGroups]);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white truncate">
+          <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground truncate">
             安全与系统设置
           </h1>
           <Badge variant="emerald" dot className="hidden sm:inline-flex">
@@ -734,23 +734,23 @@ export const SystemSettingsPanel: React.FC = () => {
       {/* 主体：左侧二级系统设置目录 + 右侧单模块聚焦工作区 */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* 左侧二级分类导航栏 */}
-        <aside className="w-full md:w-[256px] max-h-[42vh] md:max-h-none shrink-0 border-b md:border-b-0 md:border-r border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex flex-col overflow-hidden">
-          <div className="p-3 border-b border-[#F1F5F9] dark:border-[#1E293B]">
+        <aside className="w-full md:w-[256px] max-h-[42vh] md:max-h-none shrink-0 border-b md:border-b-0 md:border-r border-border bg-background flex flex-col overflow-hidden">
+          <div className="p-3 border-b border-border-soft">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
                 placeholder="搜索设置项或功能..."
-                className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#243047] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-secondary border border-border text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary"
               />
               {navSearch && (
                 <button
                   type="button"
                   onClick={() => setNavSearch('')}
                   title="清空搜索"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-soft hover:text-foreground"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -761,7 +761,7 @@ export const SystemSettingsPanel: React.FC = () => {
           <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
             {filteredGroups.map((group) => (
               <div key={group.groupTitle} className="space-y-1.5">
-                <div className="px-2 text-[11px] font-semibold tracking-wide text-[#94A3B8] dark:text-[#64748B]">
+                <div className="px-2 text-[11px] font-semibold tracking-wide text-muted-soft">
                   {group.groupTitle}
                 </div>
                 <div className="space-y-1">
@@ -774,8 +774,8 @@ export const SystemSettingsPanel: React.FC = () => {
                         onClick={() => handleSelectSection(item.key)}
                         className={`w-full text-left px-2.5 py-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
                           isActive
-                            ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 border-[#BFDBFE] dark:border-[#2563EB]/50 shadow-[0_1px_2px_rgba(37,99,235,0.06)]'
-                            : 'bg-transparent border-transparent hover:bg-[#F8FAFC] dark:hover:bg-[#161F30]'
+                            ? 'bg-accent border-primary/40 shadow-[0_1px_2px_rgba(204,120,92,0.06)]'
+                            : 'bg-transparent border-transparent hover:bg-secondary'
                         }`}
                       >
                         <div
@@ -788,8 +788,8 @@ export const SystemSettingsPanel: React.FC = () => {
                             <span
                               className={`text-[13px] truncate ${
                                 isActive
-                                  ? 'font-semibold text-[#1D4ED8] dark:text-[#93C5FD]'
-                                  : 'font-medium text-[#0F172A] dark:text-[#E2E8F0]'
+                                  ? 'font-semibold text-primary-active'
+                                  : 'font-medium text-foreground'
                               }`}
                             >
                               {item.title}
@@ -804,15 +804,15 @@ export const SystemSettingsPanel: React.FC = () => {
                               <span
                                 className={`px-1.5 py-px rounded-md text-[10.5px] font-mono ${
                                   isActive
-                                    ? 'bg-white/90 dark:bg-[#0D121D] text-[#1D4ED8] dark:text-[#93C5FD] font-semibold'
-                                    : 'bg-[#F1F5F9] dark:bg-[#1E293B] text-[#64748B] dark:text-[#94A3B8]'
+                                    ? 'bg-background/90 text-primary-active font-semibold'
+                                    : 'bg-secondary text-muted-foreground'
                                 }`}
                               >
                                 {item.statusLabel}
                               </span>
                             </div>
                           </div>
-                          <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate mt-0.5">
+                          <div className="text-[11px] text-muted-foreground truncate mt-0.5">
                             {item.subtitle}
                           </div>
                         </div>
@@ -825,13 +825,13 @@ export const SystemSettingsPanel: React.FC = () => {
 
             {filteredGroups.length === 0 && (
               <div className="py-8 px-3 text-center space-y-2">
-                <div className="text-xs text-[#94A3B8]">
+                <div className="text-xs text-muted-soft">
                   未找到匹配「{navSearch.trim()}」的设置项
                 </div>
                 <button
                   type="button"
                   onClick={() => setNavSearch('')}
-                  className="text-xs font-medium text-[#2563EB] hover:underline"
+                  className="text-xs font-medium text-primary hover:underline"
                 >
                   清空搜索词
                 </button>
@@ -839,14 +839,14 @@ export const SystemSettingsPanel: React.FC = () => {
             )}
           </nav>
 
-          <div className="px-4 py-2.5 border-t border-[#F1F5F9] dark:border-[#1E293B] text-[11px] shrink-0">
+          <div className="px-4 py-2.5 border-t border-border-soft text-[11px] shrink-0">
             {dirtyCount > 0 ? (
               <span className="text-amber-600 dark:text-amber-400 font-medium inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                 <span>当前有 {dirtyCount} 个模块存在未保存修改</span>
               </span>
             ) : (
-              <span className="text-[#94A3B8]">共 6 项系统设置 · 支持横向扩展</span>
+              <span className="text-muted-soft">共 6 项系统设置 · 支持横向扩展</span>
             )}
           </div>
         </aside>

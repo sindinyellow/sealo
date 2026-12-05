@@ -42,14 +42,14 @@ export const SandboxSimSection: React.FC<SandboxSimSectionProps> = ({
   return (
     <div className="space-y-5">
       <form onSubmit={handleSubmit} className="ui-card overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between flex-wrap gap-4">
+        <div className="px-6 py-4 border-b border-border flex items-start justify-between flex-wrap gap-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <FlaskConical className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                   演练沙盘与模拟通道（体验 / 测试模式）
                 </h2>
                 <Badge variant={enableSandboxSim ? 'blue' : 'neutral'} dot>
@@ -61,7 +61,7 @@ export const SandboxSimSection: React.FC<SandboxSimSectionProps> = ({
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                 控制演示环境中的演练沙盘入口及模拟通道可见性，不影响真实扫码与官方 API 消息通道。
               </p>
             </div>
@@ -73,7 +73,7 @@ export const SandboxSimSection: React.FC<SandboxSimSectionProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={onReset}
-                className="h-[34px] px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                className="h-[34px] px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>放弃修改</span>
@@ -92,10 +92,10 @@ export const SandboxSimSection: React.FC<SandboxSimSectionProps> = ({
 
         <div className="p-6 flex items-center justify-between gap-6">
           <div className="space-y-1">
-            <div className="text-[14px] font-semibold text-[#0F172A] dark:text-white">
+            <div className="text-[14px] font-semibold text-foreground">
               启用演练沙盘与模拟通道（体验 / 测试模式）
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               默认关闭。开启并保存后才显示「演练沙盘」入口及「模拟·官网总机主号 / 模拟·业务员绑定私号」测试号；关闭时这些模拟通道将从发信下拉框与通道列表中全面屏蔽隐藏。
             </p>
           </div>
@@ -110,7 +110,7 @@ export const SandboxSimSection: React.FC<SandboxSimSectionProps> = ({
       <div className="ui-card overflow-hidden">
         <div className="p-6 flex items-center justify-between flex-wrap gap-4">
           <div className="space-y-1 max-w-2xl">
-            <div className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white flex items-center gap-2 flex-wrap">
+            <div className="text-[13.5px] font-semibold text-foreground flex items-center gap-2 flex-wrap">
               <span>历史模拟通道与测试会话清理</span>
               {simChannelCount > 0 ? (
                 <Badge variant="amber">
@@ -120,7 +120,7 @@ export const SandboxSimSection: React.FC<SandboxSimSectionProps> = ({
                 <Badge variant="emerald">当前无模拟残留</Badge>
               )}
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               若此前曾测试过演练沙盘并生成「模拟·官网总机主号 / 模拟·业务员绑定私号」及模拟买家测试会话，可一键彻底从数据库删除，真实扫码/API 通道与真实客户不受任何影响。
             </p>
           </div>

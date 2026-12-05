@@ -2,14 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import { buildMediaURL } from '../../lib/api';
 
-/* 1. Deterministic Jewel-Tinted Avatar (Attio / Feishu Desktop style) */
+/* 1. Deterministic warm-tone Avatar */
 const AVATAR_PALETTES = [
-  'bg-gradient-to-br from-blue-500 to-indigo-600 text-white',
-  'bg-gradient-to-br from-violet-500 to-purple-600 text-white',
-  'bg-gradient-to-br from-cyan-500 to-blue-600 text-white',
-  'bg-gradient-to-br from-emerald-500 to-teal-600 text-white',
-  'bg-gradient-to-br from-amber-500 to-orange-600 text-white',
-  'bg-gradient-to-br from-rose-500 to-pink-600 text-white',
+  // Warm, flat, low-saturation tones that sit on the cream canvas (no gradients)
+  'bg-[#cc785c] text-white',
+  'bg-[#3d3d3a] text-[#faf9f5]',
+  'bg-[#5db8a6] text-white',
+  'bg-[#e8a55a] text-[#141413]',
+  'bg-[#8e8b82] text-white',
+  'bg-[#a9583e] text-white',
 ];
 
 function hashName(str: string): number {
@@ -66,24 +67,24 @@ export const Avatar: React.FC<{
           src={resolvedSrc}
           alt={clean}
           onError={() => setImgFailed(true)}
-          className={`${sizeCls} object-cover bg-[#E2E8F0] dark:bg-[#1E293B] shadow-sm ring-1 ring-black/[0.08] dark:ring-white/15 select-none`}
+          className={`${sizeCls} object-cover bg-accent ring-1 ring-border select-none`}
         />
       ) : (
         <div
-          className={`${sizeCls} ${palette} font-semibold flex items-center justify-center shadow-sm ring-1 ring-inset ring-white/25 select-none`}
+          className={`${sizeCls} ${palette} font-semibold flex items-center justify-center select-none`}
         >
           {initials}
         </div>
       )}
       {badge && (
-        <span className="absolute -bottom-1 -right-1 px-1 py-px rounded bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#334155] text-[9.5px] font-mono font-bold text-[#334155] dark:text-[#E2E8F0] leading-none shadow-sm">
+        <span className="absolute -bottom-1 -right-1 px-1 py-px rounded bg-background border border-input text-[9.5px] font-mono font-bold text-body leading-none">
           {badge}
         </span>
       )}
       {online !== undefined && !badge && (
         <span
-          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#121826] ${
-            online ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-background ${
+            online ? 'bg-success' : 'bg-muted-soft'
           }`}
         />
       )}
@@ -106,12 +107,12 @@ export const Switch: React.FC<{
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-[22px] w-[40px] shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 disabled:opacity-50 disabled:cursor-not-allowed ${
-        checked ? 'bg-[#2563EB]' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+      className={`relative inline-flex h-[22px] w-[40px] shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed ${
+        checked ? 'bg-primary' : 'bg-input'
       }`}
     >
       <span
-        className={`pointer-events-none inline-block h-[18px] w-[18px] transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+        className={`pointer-events-none inline-block h-[18px] w-[18px] transform rounded-full bg-background shadow-soft ring-0 transition duration-200 ease-in-out ${
           checked ? 'translate-x-[18px]' : 'translate-x-0'
         }`}
       />
@@ -128,13 +129,13 @@ export const SelectField: React.FC<
       <select
         {...rest}
         className={`appearance-none w-full ${
-          compact ? 'h-8 pl-2.5 pr-7 text-xs rounded-lg' : 'h-10 pl-3.5 pr-9 text-[13.5px] rounded-lg'
-        } border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#0D121D] text-[#0F172A] dark:text-[#F1F5F9] font-medium hover:border-[#94A3B8] dark:hover:border-[#3B4963] focus:outline-none focus:border-[#2563EB] focus:ring-[3px] focus:ring-[#2563EB]/15 transition-all cursor-pointer disabled:opacity-50 ${className}`}
+          compact ? 'h-8 pl-2.5 pr-7 text-xs rounded-sm' : 'h-10 pl-3.5 pr-9 text-[13.5px] rounded-md'
+        } border border-input bg-background text-foreground font-medium hover:border-muted-soft focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/15 transition-all cursor-pointer disabled:opacity-50 ${className}`}
       >
         {children}
       </select>
       <ChevronDown
-        className={`pointer-events-none text-[#64748B] absolute ${
+        className={`pointer-events-none text-muted-foreground absolute ${
           compact ? 'right-2 w-3.5 h-3.5' : 'right-3 w-4 h-4'
         }`}
       />
@@ -151,31 +152,30 @@ export const Badge: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ variant = 'neutral', dot, children, className = '' }) => {
+  // Neutral surfaces + hairline; colour lives in the dot/text only (status semantics).
   const styles: Record<BadgeVariant, string> = {
-    blue: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] dark:bg-[#1E3A8A]/35 dark:text-[#93C5FD] dark:border-[#1E40AF]',
+    blue: 'bg-accent/70 text-foreground border-border',
     emerald:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
+      'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/70',
     amber:
-      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70',
-    rose: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70',
-    violet:
-      'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/70',
-    neutral:
-      'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0] dark:bg-[#1E293B] dark:text-[#94A3B8] dark:border-[#334155]',
+      'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/70',
+    rose: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/70',
+    violet: 'bg-card text-body border-border',
+    neutral: 'bg-secondary text-body border-border',
   };
 
   const dotColors: Record<BadgeVariant, string> = {
-    blue: 'bg-[#2563EB] dark:bg-[#60A5FA]',
-    emerald: 'bg-emerald-500',
-    amber: 'bg-amber-500',
-    rose: 'bg-rose-500',
-    violet: 'bg-violet-500',
-    neutral: 'bg-slate-400',
+    blue: 'bg-primary',
+    emerald: 'bg-success',
+    amber: 'bg-amber',
+    rose: 'bg-destructive',
+    violet: 'bg-teal',
+    neutral: 'bg-muted-soft',
   };
 
   return (
     <span
-      className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-xs font-medium ${styles[variant]} ${className}`}
+      className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs font-medium ${styles[variant]} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColors[variant]}`} />}
       {children}
@@ -197,7 +197,7 @@ export function SegmentedTabs<T extends string>({
 }) {
   return (
     <div
-      className={`inline-flex items-center p-1 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0]/80 dark:border-[#222B3C] ${
+      className={`inline-flex items-center p-1 rounded-md bg-secondary border border-border ${
         size === 'sm' ? 'gap-0.5' : 'gap-1'
       }`}
     >
@@ -208,12 +208,12 @@ export function SegmentedTabs<T extends string>({
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`whitespace-nowrap rounded-md font-medium transition-all flex items-center gap-1.5 ${
+            className={`whitespace-nowrap rounded-sm font-medium transition-colors flex items-center gap-1.5 ${
               size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3.5 text-[13px]'
             } ${
               active
-                ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm ring-1 ring-black/[0.04]'
-                : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                ? 'bg-background text-foreground ring-1 ring-border'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <span>{opt.label}</span>
@@ -221,8 +221,8 @@ export function SegmentedTabs<T extends string>({
               <span
                 className={`font-mono text-[11px] px-1.5 py-px rounded ${
                   active
-                    ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/25 dark:text-[#93C5FD]'
-                    : 'bg-black/[0.05] dark:bg-white/[0.06] text-[#64748B]'
+                    ? 'bg-accent text-foreground'
+                    : 'bg-foreground/[0.05] text-muted-foreground'
                 }`}
               >
                 {opt.count}
@@ -258,23 +258,23 @@ export const Modal: React.FC<{
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[100] bg-slate-900/45 backdrop-blur-[3px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-[#141413]/40 flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={`w-full ${maxWidth} ui-float animate-modal overflow-hidden`}
       >
-        <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between gap-4">
+        <div className="px-6 pt-5 pb-4 border-b border-border flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">{title}</h3>
+            <h3 className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">{title}</h3>
             {subtitle && (
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">{subtitle}</p>
+              <p className="text-[13px] text-muted-foreground mt-1">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+            className="p-1.5 rounded-lg text-muted-soft hover:text-foreground hover:bg-secondary transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -294,24 +294,30 @@ export const StatCard: React.FC<{
   tone?: 'blue' | 'emerald' | 'rose' | 'amber';
 }> = ({ label, value, hint, icon, tone = 'blue' }) => {
   const iconStyle = {
-    blue: 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#1E3A8A]/40 dark:text-[#60A5FA]',
-    emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
-    rose: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
-    amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
-  }[tone];
+    blue: 'bg-accent text-primary',
+    emerald: 'bg-accent text-emerald-700 dark:text-emerald-400',
+    rose: 'bg-accent text-rose-600 dark:text-rose-400',
+    amber: 'bg-accent text-amber-700 dark:text-amber-400',
+}[tone];
 
   return (
-    <div className="ui-card p-4 flex items-start justify-between gap-3">
+    <div className="rounded-lg bg-card p-5 flex items-start justify-between gap-3">
       <div className="space-y-1 min-w-0">
-        <div className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">{label}</div>
-        <div className="text-2xl font-semibold tracking-tight font-mono text-[#0F172A] dark:text-white">
+        <div className="text-xs font-medium text-muted-foreground">{label}</div>
+        <div
+          className={`font-serif font-normal text-foreground lining-nums tabular-nums leading-none pt-1 ${
+            typeof value === 'string' && value.length > 6
+              ? 'text-[20px] tracking-[-0.01em] leading-tight'
+              : 'text-[32px] tracking-[-0.02em]'
+          }`}
+        >
           {value}
         </div>
         {hint && (
-          <div className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate">{hint}</div>
+          <div className="text-xs text-muted-foreground truncate">{hint}</div>
         )}
       </div>
-      <div className={`w-9 h-9 rounded-xl ${iconStyle} flex items-center justify-center shrink-0`}>
+      <div className={`w-9 h-9 rounded-full ${iconStyle} flex items-center justify-center shrink-0`}>
         {icon}
       </div>
     </div>

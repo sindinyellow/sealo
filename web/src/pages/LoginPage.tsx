@@ -37,23 +37,16 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-[#F3F6FB] dark:bg-[#0B0F19] text-[#0F172A] dark:text-[#F1F5F9] relative overflow-hidden">
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.09), transparent 55%)',
-        }}
-      />
+    <div className="min-h-screen w-full flex flex-col justify-between bg-background text-foreground relative overflow-hidden">
 
       <header className="relative z-10 h-16 px-6 sm:px-10 max-w-6xl w-full mx-auto flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <SealoMark className="w-8 h-8" />
-          <span className="text-[16px] font-semibold tracking-tight">Sealo</span>
+          <span className="font-serif text-[22px] tracking-[-0.01em] leading-none">Sealo</span>
           {companyName && (
             <>
-              <span className="h-3.5 w-px bg-[#CBD5E1] dark:bg-[#2A3548]" />
-              <span className="text-[13.5px] text-[#64748B] dark:text-[#94A3B8] font-medium">
+              <span className="h-3.5 w-px bg-border" />
+              <span className="text-[13.5px] text-muted-foreground font-medium">
                 {companyName}
               </span>
             </>
@@ -76,22 +69,22 @@ export const LoginPage: React.FC = () => {
 
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-[410px] space-y-5">
-          <div className="ui-float p-8 space-y-6">
+          <div className="rounded-xl bg-card p-8 sm:p-10 space-y-7">
             <div className="space-y-1.5 text-center">
               <div className="flex justify-center mb-3">
-                <SealoMark className="w-11 h-11 shadow-md rounded-xl" />
+                <SealoMark className="w-11 h-11" />
               </div>
-              <h1 className="text-xl font-semibold tracking-tight text-[#0F172A] dark:text-white">
+              <h1 className="font-serif text-[30px] leading-[1.15] tracking-[-0.02em] font-normal text-foreground">
                 登录至 {companyName || 'Sealo 工作台'}
               </h1>
-              <p className="text-[13px] text-[#64748B] dark:text-[#94A3B8]">
+              <p className="text-sm text-muted-foreground pt-1">
                 请输入管理员或团队坐席凭证继续访问
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   登录账号
                 </label>
                 <input
@@ -105,7 +98,7 @@ export const LoginPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   登录密码
                 </label>
                 <input
@@ -130,21 +123,21 @@ export const LoginPage: React.FC = () => {
             </form>
           </div>
 
-          <div className="flex items-center justify-center gap-5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+          <div className="flex items-center justify-center gap-5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-[#2563EB]" /> 本地私有加密
+              <Lock className="w-3.5 h-3.5 text-muted-soft" /> 本地私有加密
             </span>
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> DataScope 视野隔离
+              <ShieldCheck className="w-3.5 h-3.5 text-muted-soft" /> DataScope 视野隔离
             </span>
             <span className="flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5 text-[#2563EB]" /> 多语种实时互译
+              <Globe className="w-3.5 h-3.5 text-muted-soft" /> 多语种实时互译
             </span>
           </div>
         </div>
       </main>
 
-      <footer className="relative z-10 h-12 flex items-center justify-center text-xs text-[#94A3B8]">
+      <footer className="relative z-10 h-12 flex items-center justify-center text-xs text-muted-soft">
         Sealo AI-SCRM Workspace
       </footer>
     </div>

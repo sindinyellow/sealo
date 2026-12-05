@@ -365,7 +365,7 @@ export const DictionarySettingsPanel: React.FC = () => {
             keywords: '阶段 漏斗 转化 跟进 stage',
             icon: <Layers className="w-4 h-4" />,
             iconBgClass:
-              'bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA]',
+              'bg-accent text-primary',
           },
           {
             key: 'tags',
@@ -392,7 +392,7 @@ export const DictionarySettingsPanel: React.FC = () => {
             keywords: '语言 翻译 语种 外语 原文 language',
             icon: <Languages className="w-4 h-4" />,
             iconBgClass:
-              'bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400',
+              'bg-accent text-primary',
           },
         ],
       },
@@ -418,11 +418,11 @@ export const DictionarySettingsPanel: React.FC = () => {
   }, [dictGroups, navSearch]);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white truncate">
+          <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground truncate">
             业务字典配置
           </h1>
           <Badge variant="blue" className="hidden sm:inline-flex">
@@ -443,23 +443,23 @@ export const DictionarySettingsPanel: React.FC = () => {
       {/* 主体：左侧二级字典目录 + 右侧单字典聚焦工作区 */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* 左侧二级分类导航栏 */}
-        <aside className="w-full md:w-[256px] shrink-0 border-b md:border-b-0 md:border-r border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex flex-col overflow-hidden">
-          <div className="p-3 border-b border-[#F1F5F9] dark:border-[#1E293B]">
+        <aside className="w-full md:w-[256px] shrink-0 border-b md:border-b-0 md:border-r border-border bg-background flex flex-col overflow-hidden">
+          <div className="p-3 border-b border-border-soft">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
                 placeholder="搜索字典名称或用途..."
-                className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#243047] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-secondary border border-border text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary"
               />
               {navSearch && (
                 <button
                   type="button"
                   onClick={() => setNavSearch('')}
                   title="清空搜索"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-soft hover:text-foreground"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -470,7 +470,7 @@ export const DictionarySettingsPanel: React.FC = () => {
           <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
             {filteredDictGroups.map((group) => (
               <div key={group.groupTitle} className="space-y-1.5">
-                <div className="px-2 text-[11px] font-semibold tracking-wide text-[#94A3B8] dark:text-[#64748B]">
+                <div className="px-2 text-[11px] font-semibold tracking-wide text-muted-soft">
                   {group.groupTitle}
                 </div>
                 <div className="space-y-1">
@@ -483,8 +483,8 @@ export const DictionarySettingsPanel: React.FC = () => {
                         onClick={() => setActiveDict(item.key)}
                         className={`w-full text-left px-2.5 py-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
                           isActive
-                            ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 border-[#BFDBFE] dark:border-[#2563EB]/50 shadow-[0_1px_2px_rgba(37,99,235,0.06)]'
-                            : 'bg-transparent border-transparent hover:bg-[#F8FAFC] dark:hover:bg-[#161F30]'
+                            ? 'bg-accent border-primary/40 shadow-[0_1px_2px_rgba(204,120,92,0.06)]'
+                            : 'bg-transparent border-transparent hover:bg-secondary'
                         }`}
                       >
                         <div
@@ -497,8 +497,8 @@ export const DictionarySettingsPanel: React.FC = () => {
                             <span
                               className={`text-[13px] truncate ${
                                 isActive
-                                  ? 'font-semibold text-[#1D4ED8] dark:text-[#93C5FD]'
-                                  : 'font-medium text-[#0F172A] dark:text-[#E2E8F0]'
+                                  ? 'font-semibold text-primary-active'
+                                  : 'font-medium text-foreground'
                               }`}
                             >
                               {item.title}
@@ -513,15 +513,15 @@ export const DictionarySettingsPanel: React.FC = () => {
                               <span
                                 className={`px-1.5 py-0.2 rounded-md text-[10.5px] font-mono ${
                                   isActive
-                                    ? 'bg-white/90 dark:bg-[#0D121D] text-[#1D4ED8] dark:text-[#93C5FD] font-semibold'
-                                    : 'bg-[#F1F5F9] dark:bg-[#1E293B] text-[#64748B] dark:text-[#94A3B8]'
+                                    ? 'bg-background/90 text-primary-active font-semibold'
+                                    : 'bg-secondary text-muted-foreground'
                                 }`}
                               >
                                 {item.count}
                               </span>
                             </div>
                           </div>
-                          <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate mt-0.5">
+                          <div className="text-[11px] text-muted-foreground truncate mt-0.5">
                             {item.subtitle}
                           </div>
                         </div>
@@ -534,13 +534,13 @@ export const DictionarySettingsPanel: React.FC = () => {
 
             {filteredDictGroups.length === 0 && (
               <div className="py-8 px-3 text-center space-y-2">
-                <div className="text-xs text-[#94A3B8]">
+                <div className="text-xs text-muted-soft">
                   未找到匹配「{navSearch.trim()}」的字典
                 </div>
                 <button
                   type="button"
                   onClick={() => setNavSearch('')}
-                  className="text-xs font-medium text-[#2563EB] hover:underline"
+                  className="text-xs font-medium text-primary hover:underline"
                 >
                   清空搜索词
                 </button>
@@ -548,14 +548,14 @@ export const DictionarySettingsPanel: React.FC = () => {
             )}
           </nav>
 
-          <div className="px-4 py-2.5 border-t border-[#F1F5F9] dark:border-[#1E293B] text-[11px] shrink-0">
+          <div className="px-4 py-2.5 border-t border-border-soft text-[11px] shrink-0">
             {dirtyCount > 0 ? (
               <span className="text-amber-600 dark:text-amber-400 font-medium inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                 <span>当前有 {dirtyCount} 个字典存在未保存修改</span>
               </span>
             ) : (
-              <span className="text-[#94A3B8]">共 3 类业务字典 · 支持横向扩展</span>
+              <span className="text-muted-soft">共 3 类业务字典 · 支持横向扩展</span>
             )}
           </div>
         </aside>
@@ -565,14 +565,14 @@ export const DictionarySettingsPanel: React.FC = () => {
           <div className="max-w-4xl mx-auto">
             {activeDict === 'stages' && (
               <div className="ui-card overflow-hidden">
-                <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between flex-wrap gap-4">
+                <div className="px-6 py-4 border-b border-border flex items-start justify-between flex-wrap gap-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0">
                       <Layers className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                        <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                           客户跟进阶段漏斗字典
                         </h2>
                         <Badge variant="neutral">{stagesDraft.length} 个阶段</Badge>
@@ -582,7 +582,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                           </Badge>
                         )}
                       </div>
-                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                     自定义收件箱顶栏与左栏筛选器的跟进阶段。绑定「看板漏斗归类」后，经营看板转化率与坐席业绩榜自动精准统计；删除阶段时存量客户将平滑归入默认阶段。
                   </p>
                 </div>
@@ -594,7 +594,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                   onClick={() =>
                     setStagesDraft(DEFAULT_STAGE_DICTIONARY.map((s) => ({ ...s })))
                   }
-                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>恢复标准模板</span>
@@ -620,7 +620,7 @@ export const DictionarySettingsPanel: React.FC = () => {
             </div>
 
             <div className="p-6 space-y-2.5">
-              <div className="hidden md:grid grid-cols-12 gap-3 px-2.5 pb-1 text-[11px] font-semibold text-[#64748B]">
+              <div className="hidden md:grid grid-cols-12 gap-3 px-2.5 pb-1 text-[11px] font-semibold text-muted-foreground">
                 <div className="col-span-1">排序</div>
                 <div className="col-span-3">阶段名称</div>
                 <div className="col-span-3">语义配色</div>
@@ -634,14 +634,14 @@ export const DictionarySettingsPanel: React.FC = () => {
                 return (
                   <div
                     key={st.key || `stage-${idx}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-[#F8FAFC]/80 dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#222B3C]"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-secondary/80 border border-border"
                   >
                     <div className="md:col-span-1 flex items-center gap-1">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveStage(idx, -1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="上移"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -650,7 +650,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                         type="button"
                         disabled={idx === stagesDraft.length - 1}
                         onClick={() => moveStage(idx, 1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="下移"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -664,7 +664,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                         value={st.label}
                         onChange={(e) => updateStageField(idx, 'label', e.target.value)}
                         placeholder="输入阶段名称（如：寄样测试中）"
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#2563EB]"
+                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-input bg-background text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -679,7 +679,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                             onClick={() => updateStageField(idx, 'color', opt.value)}
                             className={`w-5 h-5 rounded-full ${opt.swatchClass} flex items-center justify-center transition-transform ${
                               selected
-                                ? 'ring-2 ring-offset-2 ring-[#0F172A] dark:ring-white dark:ring-offset-[#0E1422] scale-110'
+                                ? 'ring-2 ring-offset-2 ring-foreground dark:ring-offset-border scale-110'
                                 : 'opacity-70 hover:opacity-100'
                             }`}
                           >
@@ -718,8 +718,8 @@ export const DictionarySettingsPanel: React.FC = () => {
                         onClick={() => updateStageField(idx, 'is_default', true)}
                         className={`h-7 px-2.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 transition-all ${
                           st.is_default
-                            ? 'border-[#93C5FD] bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1E3A8A]/45 dark:border-[#2563EB] dark:text-[#93C5FD]'
-                            : 'border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:border-[#93C5FD] hover:text-[#2563EB]'
+                            ? 'border-primary/50 bg-accent text-primary-active'
+                            : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary'
                         }`}
                       >
                         {st.is_default && <Check className="w-3 h-3" />}
@@ -730,7 +730,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                         type="button"
                         disabled={stagesDraft.length <= 1}
                         onClick={() => removeStageRow(idx)}
-                        className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-30 transition-colors"
+                        className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-30 transition-colors"
                         title="删除阶段"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -745,14 +745,14 @@ export const DictionarySettingsPanel: React.FC = () => {
 
             {activeDict === 'tags' && (
               <div className="ui-card overflow-hidden">
-                <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between flex-wrap gap-4">
+                <div className="px-6 py-4 border-b border-border flex items-start justify-between flex-wrap gap-4">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                       <Tag className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                        <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                           客户业务标签字典
                         </h2>
                         <Badge variant="neutral">{tagsDraft.length} 个标签</Badge>
@@ -762,7 +762,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                           </Badge>
                         )}
                       </div>
-                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                     统一规范企业客户价值与画像标签库（纯字典模式）。全团队坐席可在聊天顶栏「贴标」下拉框与右侧档案栏一键勾选，杜绝命名混乱。
                   </p>
                 </div>
@@ -772,7 +772,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTagsDraft(DEFAULT_TAG_DICTIONARY.map((t) => ({ ...t })))}
-                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="h-8.5 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>恢复通用模板</span>
@@ -798,7 +798,7 @@ export const DictionarySettingsPanel: React.FC = () => {
             </div>
 
             <div className="p-6 space-y-2.5">
-              <div className="hidden md:grid grid-cols-12 gap-3 px-2.5 pb-1 text-[11px] font-semibold text-[#64748B]">
+              <div className="hidden md:grid grid-cols-12 gap-3 px-2.5 pb-1 text-[11px] font-semibold text-muted-foreground">
                 <div className="col-span-1">排序</div>
                 <div className="col-span-4">业务标签名称</div>
                 <div className="col-span-4">语义配色</div>
@@ -811,14 +811,14 @@ export const DictionarySettingsPanel: React.FC = () => {
                 return (
                   <div
                     key={`tag-row-${idx}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-[#F8FAFC]/80 dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#222B3C]"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-2.5 rounded-xl bg-secondary/80 border border-border"
                   >
                     <div className="md:col-span-1 flex items-center gap-1">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveTag(idx, -1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="上移"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -827,7 +827,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                         type="button"
                         disabled={idx === tagsDraft.length - 1}
                         onClick={() => moveTag(idx, 1)}
-                        className="p-1 rounded border border-[#E2E8F0] dark:border-[#28354C] bg-white dark:bg-[#151E30] text-[#64748B] hover:text-[#2563EB] disabled:opacity-35 transition-colors"
+                        className="p-1 rounded border border-border bg-background text-muted-foreground hover:text-primary disabled:opacity-35 transition-colors"
                         title="下移"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -841,7 +841,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                         value={tg.label}
                         onChange={(e) => updateTagField(idx, 'label', e.target.value)}
                         placeholder="输入业务标签名称（如：重点客户）"
-                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#0F172A] dark:text-white focus:outline-none focus:border-[#2563EB]"
+                        className="w-full h-8 px-2.5 text-xs font-medium rounded-lg border border-input bg-background text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -856,7 +856,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                             onClick={() => updateTagField(idx, 'color', opt.value)}
                             className={`w-5 h-5 rounded-full ${opt.swatchClass} flex items-center justify-center transition-transform ${
                               selected
-                                ? 'ring-2 ring-offset-2 ring-[#0F172A] dark:ring-white dark:ring-offset-[#0E1422] scale-110'
+                                ? 'ring-2 ring-offset-2 ring-foreground dark:ring-offset-border scale-110'
                                 : 'opacity-70 hover:opacity-100'
                             }`}
                           >
@@ -879,7 +879,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeTagRow(idx)}
-                        className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                        className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                         title="删除标签"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -890,7 +890,7 @@ export const DictionarySettingsPanel: React.FC = () => {
               })}
 
               {tagsDraft.length === 0 && (
-                <div className="py-8 text-center text-xs text-[#94A3B8]">
+                <div className="py-8 text-center text-xs text-muted-soft">
                   当前暂无业务标签，点击右上角「新增标签」或「恢复通用模板」添加
                 </div>
               )}
@@ -900,14 +900,14 @@ export const DictionarySettingsPanel: React.FC = () => {
 
             {activeDict === 'languages' && (
               <div className="ui-card overflow-hidden">
-                <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between flex-wrap gap-4">
+                <div className="px-6 py-4 border-b border-border flex items-start justify-between flex-wrap gap-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0">
                       <Languages className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                        <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                           常用翻译语言字典
                         </h2>
                         <Badge variant="neutral">{langsDraft.length} 种语言</Badge>
@@ -917,7 +917,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                         配置收件箱发送栏的常用目标翻译语种（如 波兰语 / Polish）；中国区号客户将自动置为「原文发送」，境外无法识别国家时默认使用下方兜底语言。
                       </p>
                     </div>
@@ -927,7 +927,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setLangsDraft(DEFAULT_LANG_DICTIONARY.map((l) => ({ ...l })))}
-                      className="h-8.5 px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                      className="h-8.5 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>恢复默认模板</span>
@@ -953,7 +953,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                 </div>
 
             <div className="p-5 space-y-2.5">
-              <div className="hidden md:grid md:grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+              <div className="hidden md:grid md:grid-cols-12 gap-3 px-3 text-[11px] font-semibold text-muted-foreground">
                 <div className="md:col-span-1">排序</div>
                 <div className="md:col-span-4">中文简称（展示名）</div>
                 <div className="md:col-span-4">目标语言指令名 / 英文名</div>
@@ -964,14 +964,14 @@ export const DictionarySettingsPanel: React.FC = () => {
               {langsDraft.map((lang, idx) => (
                 <div
                   key={`${idx}-${lang.sort_order}`}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-[#1E293B]"
+                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3 rounded-xl bg-secondary border border-border"
                 >
                   <div className="md:col-span-1 flex items-center gap-1">
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveLang(idx, -1)}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-[#1E293B] text-[#64748B] disabled:opacity-30"
+                      className="p-1 rounded hover:bg-background text-muted-foreground disabled:opacity-30"
                       title="上移"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -980,7 +980,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                       type="button"
                       disabled={idx === langsDraft.length - 1}
                       onClick={() => moveLang(idx, 1)}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-[#1E293B] text-[#64748B] disabled:opacity-30"
+                      className="p-1 rounded hover:bg-background text-muted-foreground disabled:opacity-30"
                       title="下移"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -1010,13 +1010,13 @@ export const DictionarySettingsPanel: React.FC = () => {
                   </div>
 
                   <div className="md:col-span-2 flex justify-center">
-                    <label className="inline-flex items-center gap-1.5 text-xs text-[#475569] dark:text-[#CBD5E1] cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-1.5 text-xs text-body cursor-pointer select-none">
                       <input
                         type="radio"
                         name="panel_default_lang"
                         checked={lang.is_default}
                         onChange={() => updateLangField(idx, 'is_default', true)}
-                        className="accent-[#2563EB]"
+                        className="accent-primary"
                       />
                       <span>默认</span>
                     </label>
@@ -1026,7 +1026,7 @@ export const DictionarySettingsPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => removeLangRow(idx)}
-                      className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                       title="删除语言"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

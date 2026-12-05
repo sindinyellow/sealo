@@ -86,14 +86,14 @@ export const CRM_QUAL_META: Record<
   unprocessed: {
     label: '未定级',
     badgeClass:
-      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700',
-    activeBtnClass: 'bg-slate-700 text-white border-slate-700 shadow-sm',
+      'bg-secondary text-body border-border',
+    activeBtnClass: 'bg-dark-elevated text-white border-border shadow-sm',
   },
   invalid: {
     label: '无效',
     badgeClass:
-      'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700',
-    activeBtnClass: 'bg-slate-600 text-white border-slate-600 shadow-sm',
+      'bg-secondary text-muted-foreground border-border',
+    activeBtnClass: 'bg-muted-foreground text-white border-muted-foreground shadow-sm',
   },
 };
 
@@ -569,7 +569,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
       {
         key: 'pool_invalid' as const,
         label: '无效线索池',
-        dot: 'bg-slate-400',
+        dot: 'bg-muted-soft',
         active: qual === 'invalid',
       },
       {
@@ -585,14 +585,14 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
         {/* 窄屏退化：轻量点击关闭遮罩（无 backdrop-blur，保证滚动帧率） */}
         <div
           onClick={onClose}
-          className="xl:hidden fixed inset-0 z-40 bg-slate-900/25"
+          className="xl:hidden fixed inset-0 z-40 bg-dark/25"
           aria-hidden="true"
         />
 
         {/* 桌面端内联挤压分栏 (480px)，窄屏右滑浮层 */}
-        <aside className="fixed inset-y-0 right-0 z-50 w-full max-w-[480px] shadow-xl xl:static xl:inset-auto xl:z-auto xl:w-[480px] xl:shrink-0 xl:shadow-none h-full bg-white dark:bg-[#121826] border-l border-[#E2E8F0] dark:border-[#222B3C] flex flex-col overflow-hidden">
+        <aside className="fixed inset-y-0 right-0 z-50 w-full max-w-[480px] shadow-xl xl:static xl:inset-auto xl:z-auto xl:w-[480px] xl:shrink-0 xl:shadow-none h-full bg-background border-l border-border flex flex-col overflow-hidden">
           {/* 顶栏：身份编辑 + 上下切人 + 主按钮 + 更多菜单 */}
-          <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#0D121D] space-y-2 shrink-0">
+          <div className="px-4 py-3 border-b border-border bg-secondary space-y-2 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Avatar
@@ -635,12 +635,12 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                           setEditingName(true);
                         }}
                         title="点击修改客户名称"
-                        className="group/name inline-flex items-center gap-1 min-w-0 max-w-full text-left rounded px-1 -ml-1 py-0.5 hover:bg-[#E2E8F0]/60 dark:hover:bg-[#1E293B] transition-colors"
+                        className="group/name inline-flex items-center gap-1 min-w-0 max-w-full text-left rounded px-1 -ml-1 py-0.5 hover:bg-accent/60 transition-colors"
                       >
-                        <span className="text-[14.5px] font-bold text-[#0F172A] dark:text-white truncate">
+                        <span className="text-[14.5px] font-bold text-foreground truncate">
                           {contact.display_name}
                         </span>
-                        <Pencil className="w-3 h-3 text-[#94A3B8] opacity-0 group-hover/name:opacity-100 shrink-0 transition-opacity" />
+                        <Pencil className="w-3 h-3 text-muted-soft opacity-0 group-hover/name:opacity-100 shrink-0 transition-opacity" />
                       </button>
                     )}
                     <span
@@ -654,18 +654,18 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
               <div className="flex items-center gap-1 shrink-0">
                 {/* 上一位 / 下一位巡检导航 */}
-                <div className="inline-flex items-center rounded-lg border border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] p-0.5 mr-0.5">
+                <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 mr-0.5">
                   <button
                     type="button"
                     disabled={!hasPrevContact}
                     onClick={onNavigatePrev}
                     title="上一位客户 (键盘 ↑)"
-                    className="p-1 rounded text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                    className="p-1 rounded text-body hover:bg-secondary disabled:opacity-35 disabled:pointer-events-none transition-colors"
                   >
                     <ChevronUp className="w-3.5 h-3.5" />
                   </button>
                   {totalCount > 0 && currentIndex >= 0 && (
-                    <span className="px-1 text-[10.5px] font-mono text-[#64748B] dark:text-[#94A3B8] select-none">
+                    <span className="px-1 text-[10.5px] font-mono text-muted-foreground select-none">
                       {currentIndex + 1}/{totalCount}
                     </span>
                   )}
@@ -674,7 +674,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     disabled={!hasNextContact}
                     onClick={onNavigateNext}
                     title="下一位客户 (键盘 ↓)"
-                    className="p-1 rounded text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                    className="p-1 rounded text-body hover:bg-secondary disabled:opacity-35 disabled:pointer-events-none transition-colors"
                   >
                     <ChevronDown className="w-3.5 h-3.5" />
                   </button>
@@ -696,12 +696,12 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     type="button"
                     onClick={() => setMoreMenuOpen((v) => !v)}
                     title="更多档案操作"
-                    className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#E2E8F0]/60 dark:hover:bg-[#1E293B] transition-colors"
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors"
                   >
                     <MoreHorizontal className="w-4 h-4" />
                   </button>
                   {moreMenuOpen && (
-                    <div className="absolute right-0 mt-1 w-44 rounded-xl border border-[#E2E8F0] dark:border-[#283347] bg-white dark:bg-[#151C2C] shadow-lg py-1 z-30 text-xs">
+                    <div className="absolute right-0 mt-1 w-44 rounded-xl border border-border bg-background shadow-lg py-1 z-30 text-xs">
                       {contact.primary_phone && (
                         <button
                           type="button"
@@ -709,9 +709,9 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                             setMoreMenuOpen(false);
                             copyText(contact.primary_phone, '客户手机号');
                           }}
-                          className="w-full px-3 py-1.5 text-left text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B] flex items-center gap-2 transition-colors"
+                          className="w-full px-3 py-1.5 text-left text-body hover:bg-secondary flex items-center gap-2 transition-colors"
                         >
-                          <Copy className="w-3.5 h-3.5 text-[#64748B]" />
+                          <Copy className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>复制客户手机号</span>
                         </button>
                       )}
@@ -722,13 +722,13 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                             setMoreMenuOpen(false);
                             copyText(contact.email, '客户邮箱');
                           }}
-                          className="w-full px-3 py-1.5 text-left text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B] flex items-center gap-2 transition-colors"
+                          className="w-full px-3 py-1.5 text-left text-body hover:bg-secondary flex items-center gap-2 transition-colors"
                         >
-                          <Copy className="w-3.5 h-3.5 text-[#64748B]" />
+                          <Copy className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>复制电子邮箱</span>
                         </button>
                       )}
-                      <div className="my-1 border-t border-[#E2E8F0] dark:border-[#222B3C]" />
+                      <div className="my-1 border-t border-border" />
                       <button
                         type="button"
                         onClick={() => {
@@ -749,7 +749,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                   type="button"
                   onClick={onClose}
                   title="关闭档案栏 (Esc)"
-                  className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#E2E8F0]/60 dark:hover:bg-[#1E293B] transition-colors"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -757,13 +757,13 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
             </div>
 
             {/* 第二行元信息条：手机号一键复制 + 国家 + 当地时间（不截断） */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-[#64748B] dark:text-[#94A3B8]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-muted-foreground">
               {contact.primary_phone ? (
                 <button
                   type="button"
                   onClick={() => copyText(contact.primary_phone, '客户手机号')}
                   title="点击复制手机号"
-                  className="inline-flex items-center gap-1 font-mono text-[#334155] dark:text-[#CBD5E1] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="inline-flex items-center gap-1 font-mono text-body hover:text-primary transition-colors"
                 >
                   <span>{contact.primary_phone}</span>
                   <Copy className="w-3 h-3 opacity-70" />
@@ -774,17 +774,17 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
               {countryZh && (
                 <>
-                  <span className="text-[#CBD5E1] dark:text-[#334155]">·</span>
+                  <span className="text-muted-soft">·</span>
                   <span>{countryZh}</span>
                 </>
               )}
 
               {localTime && (
                 <>
-                  <span className="text-[#CBD5E1] dark:text-[#334155]">·</span>
+                  <span className="text-muted-soft">·</span>
                   <span
                     title={`时区：${localTime.timezone}`}
-                    className="inline-flex items-center gap-1 text-[#334155] dark:text-[#CBD5E1]"
+                    className="inline-flex items-center gap-1 text-body"
                   >
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -799,7 +799,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
               )}
 
               {loading && (
-                <span className="ml-auto text-[11px] text-[#2563EB] dark:text-[#60A5FA]">
+                <span className="ml-auto text-[11px] text-primary">
                   同步中...
                 </span>
               )}
@@ -807,8 +807,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
           </div>
 
           {/* 三分 Tab 导航栏 */}
-          <div className="px-4 py-2 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] shrink-0">
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0]/80 dark:border-[#222B3C]">
+          <div className="px-4 py-2 border-b border-border bg-background shrink-0">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-secondary border border-border/80">
               {(
                 [
                   { key: 'overview' as const, label: '档案概览' },
@@ -824,8 +824,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     onClick={() => switchTab(tab.key)}
                     className={`h-7 rounded-md text-xs inline-flex items-center justify-center gap-1.5 transition-colors px-2 ${
                       active
-                        ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm font-semibold'
-                        : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white font-medium'
+                        ? 'bg-background text-foreground shadow-sm font-semibold'
+                        : 'text-muted-foreground hover:text-foreground font-medium'
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -833,8 +833,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       <span
                         className={`px-1.5 rounded-full text-[10.5px] font-mono leading-4 ${
                           active
-                            ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/60 text-[#2563EB] dark:text-[#60A5FA]'
-                            : 'bg-white/80 dark:bg-[#1E293B] text-[#64748B] dark:text-[#94A3B8]'
+                            ? 'bg-accent text-primary'
+                            : 'bg-background/80 text-muted-foreground'
                         }`}
                       >
                         {tab.count}
@@ -850,10 +850,10 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
           {activeTab === 'overview' && (
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [transform:translateZ(0)] p-4 space-y-3.5 text-xs">
               {/* 区块 1：跟进定性与阶段调度（紧凑卡片） */}
-              <div className="p-3 rounded-xl border border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC]/80 dark:bg-[#0D121D]/70 space-y-2.5">
+              <div className="p-3 rounded-xl border border-border bg-secondary/80 space-y-2.5">
                 {/* 客户价值分层 */}
                 <div className="space-y-1">
-                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="text-[11px] font-semibold text-muted-foreground">
                     客户价值分层
                   </div>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -874,7 +874,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                           className={`h-7 rounded-lg border text-xs font-semibold transition-colors ${
                             active
                               ? meta.activeBtnClass
-                              : 'border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#64748B] dark:text-[#94A3B8] hover:border-[#94A3B8]'
+                              : 'border-border bg-background text-muted-foreground hover:border-muted-soft'
                           }`}
                         >
                           {meta.label}
@@ -886,7 +886,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
                 {/* 漏斗阶段：单行下拉 + 前后步进 */}
                 <div className="space-y-1">
-                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="text-[11px] font-semibold text-muted-foreground">
                     漏斗阶段（对齐业务字典）
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -904,7 +904,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                           );
                         }
                       }}
-                      className="h-8 w-8 shrink-0 rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors"
+                      className="h-8 w-8 shrink-0 rounded-lg border border-input/90 bg-background text-body hover:bg-secondary disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                     </button>
@@ -944,7 +944,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                           );
                         }
                       }}
-                      className="h-8 w-8 shrink-0 rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors"
+                      className="h-8 w-8 shrink-0 rounded-lg border border-input/90 bg-background text-body hover:bg-secondary disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors"
                     >
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
@@ -953,7 +953,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
                 {/* 归属坐席与公海快捷流转 */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="text-[11px] font-semibold text-muted-foreground">
                     归属坐席与流转池调度
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -996,8 +996,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                         onClick={() => void onMovePool(contact.id, p.key)}
                         className={`h-7 px-2.5 rounded-lg border text-[11px] font-medium inline-flex items-center justify-center gap-1 transition-colors ${
                           p.active
-                            ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 border-[#93C5FD] dark:border-[#1E40AF] text-[#2563EB] dark:text-[#93C5FD]'
-                            : 'border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[#475569] dark:text-[#94A3B8] hover:border-[#94A3B8]'
+                            ? 'bg-accent border-primary/50 text-primary'
+                            : 'border-border bg-background text-body hover:border-muted-soft'
                         }`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${p.dot}`} />
@@ -1011,7 +1011,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
               {/* 区块 2：联系信息与语言偏好（原地编辑，零保存按钮） */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="text-[11px] font-semibold text-muted-foreground">
                     电子邮箱
                   </div>
                   {editingEmail ? (
@@ -1035,7 +1035,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       className="ui-input !h-8 !px-2.5 !text-xs w-full"
                     />
                   ) : (
-                    <div className="h-8 px-2.5 rounded-lg border border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#0D121D] flex items-center justify-between gap-1.5">
+                    <div className="h-8 px-2.5 rounded-lg border border-border bg-background flex items-center justify-between gap-1.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -1044,12 +1044,12 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                           setEditingEmail(true);
                         }}
                         title="点击编辑客户邮箱"
-                        className="flex-1 min-w-0 text-left truncate hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                        className="flex-1 min-w-0 text-left truncate hover:text-primary transition-colors"
                       >
                         {contact.email ? (
-                          <span className="text-[#0F172A] dark:text-[#F1F5F9]">{contact.email}</span>
+                          <span className="text-foreground">{contact.email}</span>
                         ) : (
-                          <span className="text-[#94A3B8]">点击补充邮箱...</span>
+                          <span className="text-muted-soft">点击补充邮箱...</span>
                         )}
                       </button>
                       {contact.email && (
@@ -1060,7 +1060,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                             copyText(contact.email, '客户邮箱');
                           }}
                           title="复制邮箱"
-                          className="p-0.5 text-[#94A3B8] hover:text-[#2563EB] shrink-0 transition-colors"
+                          className="p-0.5 text-muted-soft hover:text-primary shrink-0 transition-colors"
                         >
                           <Copy className="w-3 h-3" />
                         </button>
@@ -1070,8 +1070,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                 </div>
 
                 <div className="space-y-1">
-                  <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] flex items-center gap-1">
-                    <Languages className="w-3 h-3 text-[#2563EB]" />
+                  <div className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
+                    <Languages className="w-3 h-3 text-primary" />
                     <span>外发翻译语言</span>
                   </div>
                   <SelectField
@@ -1097,10 +1097,10 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
               </div>
 
               {/* 区块 3：多通道沉淀态（底层通道标识默认折叠） */}
-              <div className="p-3 rounded-xl border border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC]/80 dark:bg-[#0D121D]/70 space-y-2">
+              <div className="p-3 rounded-xl border border-border bg-secondary/80 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#0F172A] dark:text-white flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5 text-primary" />
                     <span>多通道沉淀态</span>
                   </span>
                   {hasSharedMain && !hasPrivateChannel ? (
@@ -1111,20 +1111,20 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                 </div>
 
                 <div className="grid grid-cols-3 gap-1.5">
-                  <div className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-1">
-                    <span className="text-[#475569] dark:text-[#94A3B8]">主号</span>
+                  <div className="px-2 py-1.5 rounded-lg bg-background border border-border flex items-center justify-between gap-1">
+                    <span className="text-body">主号</span>
                     <Badge variant={hasSharedMain ? 'blue' : 'neutral'} className="!px-1.5 !py-0 !text-[11px]">
                       {hasSharedMain ? '已关联' : '未进线'}
                     </Badge>
                   </div>
-                  <div className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-1">
-                    <span className="text-[#475569] dark:text-[#94A3B8]">私号</span>
+                  <div className="px-2 py-1.5 rounded-lg bg-background border border-border flex items-center justify-between gap-1">
+                    <span className="text-body">私号</span>
                     <Badge variant={hasPrivateChannel ? 'emerald' : 'amber'} className="!px-1.5 !py-0 !text-[11px]">
                       {hasPrivateChannel ? '已沉淀' : '未关联'}
                     </Badge>
                   </div>
-                  <div className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-1">
-                    <span className="text-[#475569] dark:text-[#94A3B8]">Cloud API</span>
+                  <div className="px-2 py-1.5 rounded-lg bg-background border border-border flex items-center justify-between gap-1">
+                    <span className="text-body">Cloud API</span>
                     <Badge variant={hasWabaApi ? 'emerald' : 'neutral'} className="!px-1.5 !py-0 !text-[11px]">
                       {hasWabaApi ? '有记录' : '无'}
                     </Badge>
@@ -1136,7 +1136,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     <button
                       type="button"
                       onClick={() => setIdentitiesOpen((v) => !v)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white transition-colors"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {identitiesOpen ? (
                         <ChevronDown className="w-3 h-3" />
@@ -1146,12 +1146,12 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       <span>底层通道标识 ({identities.length})</span>
                     </button>
                     {identitiesOpen && (
-                      <div className="mt-1.5 space-y-1 pl-2 border-l-2 border-[#E2E8F0] dark:border-[#222B3C]">
+                      <div className="mt-1.5 space-y-1 pl-2 border-l-2 border-border">
                         {identities.map((idn) =>
                           idn.id_value.includes('*') ? (
                             <div
                               key={idn.id}
-                              className="w-full text-left font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate block"
+                              className="w-full text-left font-mono text-[11px] text-muted-foreground truncate block"
                             >
                               [{idn.id_type}] {idn.id_value}
                               {idn.extra ? ` (${idn.extra})` : ''}
@@ -1162,7 +1162,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                               type="button"
                               onClick={() => copyText(idn.id_value, '通道标识')}
                               title="点击复制通道标识"
-                              className="w-full text-left font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] hover:text-[#2563EB] truncate block transition-colors"
+                              className="w-full text-left font-mono text-[11px] text-muted-foreground hover:text-primary truncate block transition-colors"
                             >
                               [{idn.id_type}] {idn.id_value}
                               {idn.extra ? ` (${idn.extra})` : ''}
@@ -1178,8 +1178,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
               {/* 区块 4：业务标签（仅展示已贴标签 + 搜索选择浮层） */}
               <div ref={tagPickerRef} className="relative space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#0F172A] dark:text-white flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-primary" />
                     <span>业务标签 ({(contact.tags || []).length}/12)</span>
                   </span>
                   <div className="flex items-center gap-2.5">
@@ -1189,7 +1189,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                         setTagPickerOpen((v) => !v);
                         setTagSearch('');
                       }}
-                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#0D121D] hover:border-[#2563EB] text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] transition-colors"
+                      className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border border-input bg-background hover:border-primary text-[11px] font-medium text-primary transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       <span>添加标签</span>
@@ -1197,7 +1197,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     <button
                       type="button"
                       onClick={() => onOpenDictModal('tags')}
-                      className="text-[11px] font-medium text-[#64748B] hover:text-[#2563EB] inline-flex items-center gap-0.5 transition-colors"
+                      className="text-[11px] font-medium text-muted-foreground hover:text-primary inline-flex items-center gap-0.5 transition-colors"
                     >
                       <span>管理字典</span>
                       <ExternalLink className="w-3 h-3" />
@@ -1229,7 +1229,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       );
                     })
                   ) : (
-                    <span className="text-[11.5px] text-[#94A3B8] py-0.5">
+                    <span className="text-[11.5px] text-muted-soft py-0.5">
                       暂未贴标，点击右上角「+ 添加标签」快速挂载
                     </span>
                   )}
@@ -1237,9 +1237,9 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
                 {/* 搜索选择标签浮层 */}
                 {tagPickerOpen && (
-                  <div className="p-2.5 rounded-xl border border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#151C2C] shadow-lg space-y-2">
+                  <div className="p-2.5 rounded-xl border border-input bg-background shadow-lg space-y-2">
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-3.5 h-3.5 text-muted-soft absolute left-2.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         autoFocus
@@ -1251,7 +1251,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     </div>
                     <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto overscroll-contain">
                       {filteredTagDict.length === 0 ? (
-                        <div className="w-full py-2 text-center text-[11.5px] text-[#94A3B8]">
+                        <div className="w-full py-2 text-center text-[11.5px] text-muted-soft">
                           未匹配到标签
                         </div>
                       ) : (
@@ -1265,7 +1265,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                               className={`px-2 py-0.5 rounded-full border text-[11.5px] font-medium transition-colors inline-flex items-center gap-1 ${
                                 active
                                   ? `${getColorMeta(tg.color).pillClass} ring-1 ring-current`
-                                  : 'border-[#E2E8F0] dark:border-[#2A3548] bg-[#F8FAFC] dark:bg-[#0D121D] text-[#64748B] dark:text-[#94A3B8] hover:border-[#94A3B8]'
+                                  : 'border-border bg-secondary text-muted-foreground hover:border-muted-soft'
                               }`}
                             >
                               {active ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
@@ -1282,17 +1282,17 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
               {/* 区块 5：固定备注（700ms 防抖自动保存 + 失焦/切人兜底） */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#0F172A] dark:text-white flex items-center gap-1.5">
-                    <StickyNote className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <StickyNote className="w-3.5 h-3.5 text-primary" />
                     <span>固定备注</span>
                   </span>
                   <span
                     className={`text-[11px] ${
                       notesSaveState === 'saving'
-                        ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                        ? 'text-primary'
                         : notesSaveState === 'saved'
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-[#94A3B8]'
+                        : 'text-muted-soft'
                     }`}
                   >
                     {notesSaveState === 'saving'
@@ -1308,7 +1308,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                   onChange={(e) => handleNotesChange(e.target.value)}
                   onBlur={() => void flushNotes()}
                   placeholder="长期置顶备注：公司名称、采购品类、MOQ、目的港、付款条款等..."
-                  className="w-full p-2.5 rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-white dark:bg-[#0D121D] text-xs leading-relaxed text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#2563EB] transition-colors resize-y"
+                  className="w-full p-2.5 rounded-lg border border-input/90 bg-background text-xs leading-relaxed text-foreground placeholder:text-muted-soft focus:outline-none focus:border-primary transition-colors resize-y"
                 />
               </div>
             </div>
@@ -1317,17 +1317,17 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
           {/* Tab 2: 跟进与批注（顶部输入固定 + 下方全高单层滚动） */}
           {activeTab === 'followups' && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden text-xs">
-              <div className="p-3.5 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC]/60 dark:bg-[#0D121D]/60 space-y-2.5 shrink-0">
+              <div className="p-3.5 border-b border-border bg-secondary/60 space-y-2.5 shrink-0">
                 <form onSubmit={handleFollowUpSubmit} className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex items-center p-0.5 rounded-lg bg-[#EEF2F6] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C]">
+                    <div className="inline-flex items-center p-0.5 rounded-lg bg-secondary border border-border">
                       <button
                         type="button"
                         onClick={() => setFollowUpType('manual')}
                         className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors ${
                           followUpType === 'manual'
-                            ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white shadow-sm'
-                            : 'text-[#64748B] dark:text-[#94A3B8]'
+                            ? 'bg-background text-foreground shadow-sm'
+                            : 'text-muted-foreground'
                         }`}
                       >
                         跟进小记
@@ -1338,13 +1338,13 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                         className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors ${
                           followUpType === 'whisper'
                             ? 'bg-amber-500 text-white shadow-sm'
-                            : 'text-[#64748B] dark:text-[#94A3B8]'
+                            : 'text-muted-foreground'
                         }`}
                       >
                         内部批注 (Whisper)
                       </button>
                     </div>
-                    <span className="text-[11px] text-[#94A3B8]">
+                    <span className="text-[11px] text-muted-soft">
                       {followUpType === 'whisper' ? '实时提醒负责坐席' : '仅内部团队可见'}
                     </span>
                   </div>
@@ -1392,8 +1392,8 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       onClick={() => setFollowUpFilter(item.key)}
                       className={`px-2 py-0.5 rounded-full border text-[11px] font-medium transition-colors ${
                         followUpFilter === item.key
-                          ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                          : 'bg-white dark:bg-[#121826] border-[#E2E8F0] dark:border-[#2A3548] text-[#64748B] dark:text-[#94A3B8] hover:border-[#94A3B8]'
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-background border-border text-muted-foreground hover:border-muted-soft'
                       }`}
                     >
                       {item.label} ({item.count})
@@ -1404,7 +1404,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [transform:translateZ(0)] p-3.5 space-y-2.5">
                 {visibleFollowUps.length === 0 ? (
-                  <div className="py-12 text-center text-[#94A3B8] space-y-2.5">
+                  <div className="py-12 text-center text-muted-soft space-y-2.5">
                     <Clock className="w-6 h-6 mx-auto opacity-60" />
                     <div>
                       {followUps.length === 0
@@ -1417,7 +1417,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       <button
                         type="button"
                         onClick={() => setFollowUpFilter('all')}
-                        className="px-3 py-1 rounded-lg border border-[#E2E8F0] dark:border-[#2A3548] bg-white dark:bg-[#192234] text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:border-[#2563EB]/60 transition-colors"
+                        className="px-3 py-1 rounded-lg border border-border bg-background text-xs font-medium text-primary hover:border-primary/60 transition-colors"
                       >
                         查看全部记录 ({followUpCounts.all})
                       </button>
@@ -1429,13 +1429,13 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                       return (
                         <div
                           key={fu.id}
-                          className="relative pl-4 py-1 before:content-[''] before:absolute before:left-[5px] before:top-0 before:bottom-0 before:w-px before:bg-[#E2E8F0] dark:before:bg-[#222B3C]"
+                          className="relative pl-4 py-1 before:content-[''] before:absolute before:left-[5px] before:top-0 before:bottom-0 before:w-px before:bg-accent"
                         >
-                          <span className="absolute left-[2px] top-[8px] w-[7px] h-[7px] rounded-full bg-[#CBD5E1] dark:bg-[#475569] ring-2 ring-white dark:ring-[#121826]" />
-                          <p className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed whitespace-pre-wrap break-words">
+                          <span className="absolute left-[2px] top-[8px] w-[7px] h-[7px] rounded-full bg-accent ring-2 ring-background" />
+                          <p className="text-[11.5px] text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">
                             {fu.content}
                           </p>
-                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10.5px] text-[#94A3B8] dark:text-[#64748B]">
+                          <div className="mt-0.5 flex items-center justify-between gap-2 text-[10.5px] text-muted-soft">
                             <span className="truncate">
                               {fu.author_name ? `系统流转 · ${fu.author_name}` : '系统流转'}
                             </span>
@@ -1454,19 +1454,19 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                         className={`p-3 rounded-xl border space-y-2 ${
                           isWhisper
                             ? 'border-amber-200/90 bg-amber-50/65 dark:border-amber-800/65 dark:bg-amber-950/30'
-                            : 'border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC]/90 dark:bg-[#0D121D]/90'
+                            : 'border-border bg-secondary/90'
                         }`}
                       >
-                        <div className="text-[13px] font-medium text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed whitespace-pre-wrap break-words">
+                        <div className="text-[13px] font-medium text-foreground leading-relaxed whitespace-pre-wrap break-words">
                           {fu.content}
                         </div>
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#94A3B8] dark:text-[#64748B]">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-soft">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
                               className={`inline-flex items-center gap-1 shrink-0 ${
                                 isWhisper
                                   ? 'text-amber-700/85 dark:text-amber-400/85 font-medium'
-                                  : 'text-[#64748B] dark:text-[#94A3B8]'
+                                  : 'text-muted-foreground'
                               }`}
                             >
                               {isWhisper ? (
@@ -1496,15 +1496,15 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
           {/* Tab 3: 会话快照（只读跨通道沟通预览，不清除未读数） */}
           {activeTab === 'messages' && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden text-xs">
-              <div className="px-3.5 py-2 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-[#F8FAFC] dark:bg-[#0D121D] flex items-center justify-between gap-2 shrink-0">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[#64748B] dark:text-[#94A3B8]">
-                  <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
+              <div className="px-3.5 py-2 border-b border-border bg-secondary flex items-center justify-between gap-2 shrink-0">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                  <Eye className="w-3.5 h-3.5 text-primary" />
                   <span>只读会话巡检（不清除坐席未读提醒）</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => onOpenInInbox(contact.id)}
-                  className="text-[11.5px] font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline shrink-0"
+                  className="text-[11.5px] font-semibold text-primary hover:underline shrink-0"
                 >
                   去收件箱回复 →
                 </button>
@@ -1512,10 +1512,10 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
 
               <div
                 ref={msgScrollRef}
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain [transform:translateZ(0)] p-3.5 space-y-3 bg-[#F8FAFC]/45 dark:bg-[#0B0F19]/45"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain [transform:translateZ(0)] p-3.5 space-y-3 bg-secondary/45"
               >
                 {messages.length === 0 ? (
-                  <div className="py-12 text-center text-[#94A3B8] space-y-1.5">
+                  <div className="py-12 text-center text-muted-soft space-y-1.5">
                     <MessageSquare className="w-6 h-6 mx-auto opacity-60" />
                     <div>暂无历史 WhatsApp 会话消息</div>
                   </div>
@@ -1524,7 +1524,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                     if (m.msg_type === 'gap_marker') {
                       return (
                         <div key={m.id} className="py-1 flex justify-center">
-                          <span className="px-2.5 py-0.5 rounded-full border border-dashed border-[#CBD5E1] dark:border-[#2A3548] bg-white dark:bg-[#121826] text-[11px] text-[#64748B]">
+                          <span className="px-2.5 py-0.5 rounded-full border border-dashed border-input bg-background text-[11px] text-muted-foreground">
                             {m.content}
                           </span>
                         </div>
@@ -1546,7 +1546,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                               {formatDateTimeShort(m.sent_at)}
                             </span>
                           </div>
-                          <div className="text-xs text-[#0F172A] dark:text-[#F1F5F9] break-words">
+                          <div className="text-xs text-foreground break-words">
                             {m.content}
                           </div>
                         </div>
@@ -1566,7 +1566,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                             </span>
                             <span className="font-mono">{formatDateTimeShort(m.sent_at)}</span>
                           </div>
-                          <div className="text-xs text-[#334155] dark:text-[#CBD5E1] line-through break-words">
+                          <div className="text-xs text-body line-through break-words">
                             {m.content}
                           </div>
                         </div>
@@ -1594,14 +1594,14 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                         key={m.id}
                         className={`flex flex-col ${isOut ? 'items-end' : 'items-start'} space-y-1`}
                       >
-                        <div className="flex items-center gap-1.5 text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+                        <div className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
                           <span
                             className={`px-1 py-0 rounded border font-bold leading-4 ${
                               trackTag === '私'
-                                ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] dark:bg-[#1E3A8A]/50 dark:text-[#93C5FD] dark:border-[#1E40AF]'
+                                ? 'bg-accent text-primary-active border-primary/40'
                                 : trackTag === 'W'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800'
+                                : 'bg-accent text-primary-active border-primary/40'
                             }`}
                           >
                             {trackTag}
@@ -1610,7 +1610,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                             {m.channel_name || `通道 #${m.channel_id}`}
                           </span>
                           <span>·</span>
-                          <span className="font-medium text-[#334155] dark:text-[#CBD5E1] truncate max-w-[110px]">
+                          <span className="font-medium text-body truncate max-w-[110px]">
                             {senderLabel}
                           </span>
                           <span className="font-mono">{formatDateTimeShort(m.sent_at)}</span>
@@ -1619,12 +1619,12 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                         <div
                           className={`max-w-[88%] rounded-xl border overflow-hidden ${
                             isOut
-                              ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 border-[#BFDBFE] dark:border-[#1E40AF]/80 text-[#0F172A] dark:text-[#F1F5F9]'
-                              : 'bg-white dark:bg-[#151E30] border-[#E2E8F0] dark:border-[#26334D] text-[#0F172A] dark:text-[#F1F5F9]'
+                              ? 'bg-accent border-primary/40 text-foreground'
+                              : 'bg-background border-border text-foreground'
                           }`}
                         >
                           {m.quote_preview && (
-                            <div className="mx-3 mt-2 px-2 py-1 rounded bg-black/[0.04] dark:bg-white/[0.06] border-l-2 border-[#2563EB] text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
+                            <div className="mx-3 mt-2 px-2 py-1 rounded bg-foreground/[0.04] border-l-2 border-primary text-[11px] text-muted-foreground truncate">
                               引用：{m.quote_preview}
                             </div>
                           )}
@@ -1637,7 +1637,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                   alt="会话图片"
                                   loading="lazy"
                                   onClick={() => onPreviewImage(mediaUrl)}
-                                  className="max-h-44 w-auto rounded-lg cursor-zoom-in border border-black/[0.06] dark:border-white/[0.08] object-contain"
+                                  className="max-h-44 w-auto rounded-lg cursor-zoom-in border border-border object-contain"
                                 />
                                 {m.content &&
                                   m.content !== '[图片]' &&
@@ -1669,7 +1669,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                   : firstLine;
                                 return (
                                   <div className="space-y-1.5">
-                                    <div className="rounded-lg overflow-hidden border border-black/[0.08] dark:border-white/[0.1] bg-slate-950">
+                                    <div className="rounded-lg overflow-hidden border border-border bg-dark">
                                       <video
                                         src={mediaUrl}
                                         controls
@@ -1680,9 +1680,9 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                         }
                                         className="max-h-52 w-full block"
                                       />
-                                      <div className="px-2 py-1 bg-white/95 dark:bg-[#0D121D] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                                      <div className="px-2 py-1 bg-background/95 border-t border-border flex items-center justify-between gap-2 text-[11px] text-body">
                                         <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                                          <Film className="w-3 h-3 text-[#2563EB] shrink-0" />
+                                          <Film className="w-3 h-3 text-primary shrink-0" />
                                           <span className="truncate">{fileTitle}</span>
                                         </span>
                                         <a
@@ -1690,7 +1690,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                           download={fileTitle}
                                           target="_blank"
                                           rel="noreferrer"
-                                          className="inline-flex items-center gap-0.5 text-[#2563EB] hover:underline shrink-0"
+                                          className="inline-flex items-center gap-0.5 text-primary hover:underline shrink-0"
                                         >
                                           <Download className="w-3 h-3" />
                                           <span>下载</span>
@@ -1717,10 +1717,10 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                 const extraCaption = lines.slice(1).join('\n').trim();
                                 return (
                                   <div className="space-y-1.5">
-                                    <div className="p-2 rounded-lg bg-white/80 dark:bg-[#0D121D] border border-[#CBD5E1]/80 dark:border-[#2A3548] space-y-1.5">
+                                    <div className="p-2 rounded-lg bg-background/80 border border-input/80 space-y-1.5">
                                       <div className="flex items-center justify-between gap-2 text-xs">
                                         <span className="inline-flex items-center gap-1.5 min-w-0 font-medium truncate">
-                                          <Music className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                                          <Music className="w-3.5 h-3.5 text-primary shrink-0" />
                                           <span className="truncate">{fileTitle}</span>
                                         </span>
                                         <a
@@ -1728,7 +1728,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                           download={fileTitle}
                                           target="_blank"
                                           rel="noreferrer"
-                                          className="text-[#64748B] hover:text-[#2563EB] shrink-0"
+                                          className="text-muted-foreground hover:text-primary shrink-0"
                                           title="下载音频文件"
                                         >
                                           <Download className="w-3.5 h-3.5" />
@@ -1760,13 +1760,13 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                                 href={mediaUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex items-center gap-2 p-2 rounded-lg bg-white/80 dark:bg-[#0D121D] border border-[#CBD5E1]/80 dark:border-[#2A3548] hover:border-[#2563EB] transition-colors"
+                                className="flex items-center gap-2 p-2 rounded-lg bg-background/80 border border-input/80 hover:border-primary transition-colors"
                               >
-                                <FileText className="w-4 h-4 text-[#2563EB] shrink-0" />
+                                <FileText className="w-4 h-4 text-primary shrink-0" />
                                 <span className="truncate font-medium">
                                   {(m.content || '附件文件').split('\n')[0]}
                                 </span>
-                                <Download className="w-3.5 h-3.5 text-[#64748B] ml-auto shrink-0" />
+                                <Download className="w-3.5 h-3.5 text-muted-foreground ml-auto shrink-0" />
                               </a>
                             ) : (
                               <div className="text-xs leading-relaxed whitespace-pre-wrap break-words">
@@ -1776,7 +1776,7 @@ export const CrmContactInspector: React.FC<CrmContactInspectorProps> = React.mem
                           </div>
 
                           {m.translated_text && (
-                            <div className="px-3 py-1.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/60 dark:bg-black/15 text-[11.5px] text-[#1D4ED8] dark:text-[#93C5FD] whitespace-pre-wrap break-words">
+                            <div className="px-3 py-1.5 border-t border-border bg-background/60 text-[11.5px] text-primary-active whitespace-pre-wrap break-words">
                               {m.translated_text}
                             </div>
                           )}

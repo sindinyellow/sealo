@@ -219,7 +219,7 @@ export const WorkspaceLayout: React.FC = () => {
   ];
 
   return (
-    <div className="h-screen w-screen flex bg-[#F3F5F9] dark:bg-[#0B0F19] text-[#0F172A] dark:text-[#F1F5F9] overflow-hidden">
+    <div className="h-screen w-screen flex bg-frame text-foreground overflow-hidden">
       {/* 左侧支持折叠成窄图标轨 (Rail Mode) 的应用导航栏 */}
       <aside
         className={`${
@@ -234,7 +234,7 @@ export const WorkspaceLayout: React.FC = () => {
                 type="button"
                 onClick={toggleSidebar}
                 title={`${companyName || 'Sealo'} · 点击展开侧边栏`}
-                className="w-11 h-11 rounded-xl bg-white/90 dark:bg-[#121826] border border-[#E2E8F0]/90 dark:border-[#222B3C] shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-center justify-center hover:border-[#2563EB] transition-colors"
+                className="w-11 h-11 rounded-xl bg-background/90 border border-border/90 flex items-center justify-center hover:border-primary transition-colors"
               >
                 <SealoMark className="w-7 h-7 shrink-0" />
               </button>
@@ -242,16 +242,16 @@ export const WorkspaceLayout: React.FC = () => {
                 type="button"
                 onClick={toggleSidebar}
                 title="展开导航栏"
-                className="w-9 h-7 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-white/70 dark:hover:bg-[#161F30] flex items-center justify-center transition-colors"
+                className="w-9 h-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-background/70 flex items-center justify-center transition-colors"
               >
                 <PanelLeftOpen className="w-4 h-4" />
               </button>
             </div>
           ) : (
-            <div className="px-3 py-2.5 rounded-xl bg-white/90 dark:bg-[#121826] border border-[#E2E8F0]/90 dark:border-[#222B3C] shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex items-center gap-2.5">
+            <div className="px-3 py-2.5 rounded-xl bg-background/90 border border-border/90 flex items-center gap-2.5">
               <SealoMark className="w-8 h-8 shrink-0" />
               <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white truncate leading-tight">
+                <div className="text-[13.5px] font-semibold text-foreground truncate leading-tight">
                   {companyName || 'Sealo Workspace'}
                 </div>
                 <div className="mt-1 flex items-center gap-1.5">
@@ -264,7 +264,7 @@ export const WorkspaceLayout: React.FC = () => {
                 type="button"
                 onClick={toggleSidebar}
                 title="收起为窄图标栏"
-                className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors shrink-0"
+                className="p-1.5 rounded-lg text-muted-soft hover:text-foreground hover:bg-secondary transition-colors shrink-0"
               >
                 <PanelLeftClose className="w-4 h-4" />
               </button>
@@ -275,7 +275,7 @@ export const WorkspaceLayout: React.FC = () => {
           <nav className={sidebarCollapsed ? 'space-y-2 flex flex-col items-center' : 'space-y-4'}>
             <div className={sidebarCollapsed ? 'space-y-1.5 w-full flex flex-col items-center' : 'space-y-1'}>
               {!sidebarCollapsed && (
-                <div className="px-2.5 text-[11.5px] font-medium text-[#94A3B8] dark:text-[#64748B]">
+                <div className="px-2.5 text-[11.5px] font-medium text-muted-soft">
                   日常沟通
                 </div>
               )}
@@ -288,10 +288,10 @@ export const WorkspaceLayout: React.FC = () => {
                       type="button"
                       title={item.label}
                       onClick={() => setActiveTab(item.id)}
-                      className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                      className={`relative w-10 h-10 rounded-md flex items-center justify-center transition-colors ${
                         active
-                          ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-[0_1px_2px_rgba(15,23,42,0.08),0_0_0_1px_rgba(37,99,235,0.2)] dark:border dark:border-[#28354C]'
-                          : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-white/60 dark:hover:bg-[#141B29]'
+                          ? 'bg-accent text-foreground'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-background/70'
                       }`}
                     >
                       {item.icon}
@@ -303,10 +303,10 @@ export const WorkspaceLayout: React.FC = () => {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`w-full h-9 px-3 rounded-lg text-[13.5px] flex items-center justify-between transition-all ${
+                    className={`w-full h-9 px-3 rounded-md text-[13.5px] flex items-center justify-between transition-colors ${
                       active
-                        ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05)] dark:shadow-none dark:border dark:border-[#28354C]'
-                        : 'text-[#475569] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-white hover:bg-white/60 dark:hover:bg-[#141B29]'
+                        ? 'bg-accent text-foreground font-medium shadow-[inset_2px_0_0_hsl(var(--primary))]'
+                        : 'text-muted-foreground font-medium hover:text-foreground hover:bg-background/70'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -317,8 +317,8 @@ export const WorkspaceLayout: React.FC = () => {
                       <span
                         className={`font-mono text-[11px] px-1.5 py-0.2 rounded-md ${
                           active
-                            ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/25 dark:text-[#93C5FD]'
-                            : 'bg-[#E2E8F0]/70 dark:bg-[#1E293B] text-[#64748B]'
+                            ? 'bg-background text-foreground'
+                            : 'bg-accent/70 text-muted-foreground'
                         }`}
                       >
                         {item.count}
@@ -333,12 +333,12 @@ export const WorkspaceLayout: React.FC = () => {
               <div
                 className={
                   sidebarCollapsed
-                    ? 'pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] space-y-1.5 w-full flex flex-col items-center'
+                    ? 'pt-2 border-t border-border space-y-1.5 w-full flex flex-col items-center'
                     : 'space-y-1'
                 }
               >
                 {!sidebarCollapsed && (
-                  <div className="px-2.5 text-[11.5px] font-medium text-[#94A3B8] dark:text-[#64748B]">
+                  <div className="px-2.5 text-[11.5px] font-medium text-muted-soft">
                     经营与风控
                   </div>
                 )}
@@ -353,8 +353,8 @@ export const WorkspaceLayout: React.FC = () => {
                         onClick={() => setActiveTab(item.id)}
                         className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                           active
-                            ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] shadow-[0_1px_2px_rgba(15,23,42,0.08),0_0_0_1px_rgba(37,99,235,0.2)] dark:border dark:border-[#28354C]'
-                            : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-white/60 dark:hover:bg-[#141B29]'
+                            ? 'bg-accent text-foreground'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-background/70'
                         }`}
                       >
                         {item.icon}
@@ -371,10 +371,10 @@ export const WorkspaceLayout: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id)}
-                      className={`w-full h-9 px-3 rounded-lg text-[13.5px] flex items-center justify-between transition-all ${
+                      className={`w-full h-9 px-3 rounded-md text-[13.5px] flex items-center justify-between transition-colors ${
                         active
-                          ? 'bg-white dark:bg-[#192234] text-[#2563EB] dark:text-[#60A5FA] font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.05)] dark:shadow-none dark:border dark:border-[#28354C]'
-                          : 'text-[#475569] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-white hover:bg-white/60 dark:hover:bg-[#141B29]'
+                          ? 'bg-accent text-foreground font-medium shadow-[inset_2px_0_0_hsl(var(--primary))]'
+                          : 'text-muted-foreground font-medium hover:text-foreground hover:bg-background/70'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 truncate">
@@ -396,7 +396,7 @@ export const WorkspaceLayout: React.FC = () => {
             <div
               className={
                 sidebarCollapsed
-                  ? 'pt-2 border-t border-[#E2E8F0] dark:border-[#1E293B] w-full flex flex-col items-center'
+                  ? 'pt-2 border-t border-border w-full flex flex-col items-center'
                   : 'pt-1'
               }
             >
@@ -407,8 +407,8 @@ export const WorkspaceLayout: React.FC = () => {
                   onClick={toggleCopilot}
                   className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                     copilotOpen
-                      ? 'bg-[#2563EB] text-white shadow-md shadow-blue-500/25'
-                      : 'bg-blue-50/90 dark:bg-[#17233B] text-[#2563EB] dark:text-[#60A5FA] border border-blue-200/80 dark:border-[#28354C] hover:bg-[#2563EB] hover:text-white'
+                      ? 'bg-dark text-dark-fg dark:bg-accent dark:text-foreground'
+                      : 'bg-background text-primary border border-border hover:border-input'
                   }`}
                 >
                   <Bot className="w-[18px] h-[18px]" />
@@ -417,19 +417,19 @@ export const WorkspaceLayout: React.FC = () => {
                 <button
                   type="button"
                   onClick={toggleCopilot}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] font-semibold flex items-center justify-between transition-all ${
+                  className={`w-full h-9 px-3 rounded-md text-[13px] font-medium flex items-center justify-between transition-colors ${
                     copilotOpen
-                      ? 'bg-[#2563EB] text-white shadow-sm'
-                      : 'bg-gradient-to-r from-[#EFF6FF] to-indigo-50/80 dark:from-[#16223A] dark:to-[#1A2440] text-[#2563EB] dark:text-[#93C5FD] border border-[#BFDBFE] dark:border-[#28354C] hover:border-[#2563EB]'
+                      ? 'bg-dark text-dark-fg dark:bg-accent dark:text-foreground'
+                      : 'bg-background text-foreground border border-border hover:border-input'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <Bot className="w-4 h-4 shrink-0" />
+                    <Bot className={`w-4 h-4 shrink-0 ${copilotOpen ? '' : 'text-primary'}`} />
                     <span className="truncate">AI 业务助理</span>
                   </span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                      copilotOpen ? 'bg-white/20 text-white' : 'bg-[#2563EB]/10 text-[#2563EB] dark:text-[#93C5FD]'
+                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium uppercase tracking-[0.08em] ${
+                      copilotOpen ? 'bg-white/10 text-dark-fg-soft' : 'bg-secondary text-muted-foreground'
                     }`}
                   >
                     Copilot
@@ -446,7 +446,7 @@ export const WorkspaceLayout: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-9 h-9 rounded-xl text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-white/80 dark:hover:bg-[#1E293B] flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-background/80 flex items-center justify-center transition-colors"
               title="切换深浅色主题"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -454,7 +454,7 @@ export const WorkspaceLayout: React.FC = () => {
             <button
               type="button"
               onClick={openProfileModal}
-              className="w-9 h-9 rounded-xl text-[#64748B] hover:text-[#2563EB] dark:hover:text-[#60A5FA] hover:bg-white/80 dark:hover:bg-[#1E293B] flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-xl text-muted-foreground hover:text-primary hover:bg-background/80 flex items-center justify-center transition-colors"
               title="个人资料与修改密码"
             >
               <UserCog className="w-4 h-4" />
@@ -473,7 +473,7 @@ export const WorkspaceLayout: React.FC = () => {
                 online={wsConnected}
               />
               <span
-                className={`absolute inset-0 rounded-lg bg-slate-900/55 text-white flex items-center justify-center transition-opacity pointer-events-none ${
+                className={`absolute inset-0 rounded-lg bg-dark/55 text-white flex items-center justify-center transition-opacity pointer-events-none ${
                   uploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover/av:opacity-100'
                 }`}
               >
@@ -487,7 +487,7 @@ export const WorkspaceLayout: React.FC = () => {
             <button
               type="button"
               onClick={logout}
-              className="w-9 h-9 rounded-xl text-[#64748B] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-xl text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition-colors"
               title="退出登录"
             >
               <LogOut className="w-4 h-4" />
@@ -495,9 +495,9 @@ export const WorkspaceLayout: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-2.5">
-            <div className="p-3 rounded-xl bg-white/80 dark:bg-[#121826]/90 border border-[#E2E8F0]/80 dark:border-[#222B3C] space-y-2.5">
+            <div className="p-3 rounded-xl bg-background/80 border border-border/80 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <span className="flex items-center gap-1.5 font-medium text-body">
                   <span
                     className={`w-2 h-2 rounded-full ${
                       wsConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
@@ -507,23 +507,23 @@ export const WorkspaceLayout: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#F1F5F9] dark:border-[#1E293B] text-[11.5px]">
-                <div className="flex items-center justify-between text-[#64748B]">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border-soft text-[11.5px]">
+                <div className="flex items-center justify-between text-muted-foreground">
                   <span>消息通道</span>
-                  <span className="font-mono font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
+                  <span className="font-mono font-semibold text-foreground">
                     {stats.total_channels}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[#64748B]">
+                <div className="flex items-center justify-between text-muted-foreground">
                   <span>在岗坐席</span>
-                  <span className="font-mono font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
+                  <span className="font-mono font-semibold text-foreground">
                     {stats.active_seats}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="px-2.5 py-2 rounded-xl bg-white/90 dark:bg-[#121826] border border-[#E2E8F0]/90 dark:border-[#222B3C] flex items-center justify-between gap-2">
+            <div className="px-2.5 py-2 rounded-xl bg-background/90 border border-border/90 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
@@ -539,7 +539,7 @@ export const WorkspaceLayout: React.FC = () => {
                     online={wsConnected}
                   />
                   <span
-                    className={`absolute inset-0 rounded-lg bg-slate-900/55 text-white flex items-center justify-center transition-opacity pointer-events-none ${
+                    className={`absolute inset-0 rounded-lg bg-dark/55 text-white flex items-center justify-center transition-opacity pointer-events-none ${
                       uploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover/av:opacity-100'
                     }`}
                   >
@@ -554,15 +554,15 @@ export const WorkspaceLayout: React.FC = () => {
                   type="button"
                   onClick={openProfileModal}
                   title="点击修改个人姓名与登录密码"
-                  className="group/prof min-w-0 text-left rounded-lg px-1 -mx-1 py-0.5 hover:bg-[#F8FAFC] dark:hover:bg-[#1A2233] transition-colors focus:outline-none"
+                  className="group/prof min-w-0 text-left rounded-lg px-1 -mx-1 py-0.5 hover:bg-secondary transition-colors focus:outline-none"
                 >
                   <div className="flex items-center gap-1 min-w-0">
-                    <span className="text-[13px] font-semibold text-[#0F172A] dark:text-white truncate leading-tight">
+                    <span className="text-[13px] font-semibold text-foreground truncate leading-tight">
                       {user?.display_name}
                     </span>
-                    <Pencil className="w-3 h-3 text-[#94A3B8] group-hover/prof:text-[#2563EB] shrink-0 transition-colors" />
+                    <Pencil className="w-3 h-3 text-muted-soft group-hover/prof:text-primary shrink-0 transition-colors" />
                   </div>
-                  <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-tight mt-0.5 truncate">
+                  <div className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
                     {user?.role === 'admin' ? '超级管理员' : '业务坐席'}
                   </div>
                 </button>
@@ -572,7 +572,7 @@ export const WorkspaceLayout: React.FC = () => {
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition-colors"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                   title="切换深浅色主题"
                 >
                   {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -580,7 +580,7 @@ export const WorkspaceLayout: React.FC = () => {
                 <button
                   type="button"
                   onClick={logout}
-                  className="p-1.5 rounded-lg text-[#64748B] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                   title="退出登录"
                 >
                   <LogOut className="w-4 h-4" />
@@ -592,7 +592,7 @@ export const WorkspaceLayout: React.FC = () => {
       </aside>
 
       {/* 右侧圆角内嵌工作台主画布 */}
-      <main className="flex-1 my-2 mr-2 rounded-2xl bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col min-w-0">
+      <main className="flex-1 my-2 mr-2 rounded-2xl bg-background border border-border overflow-hidden flex flex-col min-w-0">
         {liveBannerAlert && user?.role === 'admin' && (
           <div className="px-5 py-2.5 bg-rose-600 text-white text-[13px] flex items-center justify-between gap-4 shrink-0">
             <div
@@ -602,7 +602,7 @@ export const WorkspaceLayout: React.FC = () => {
               }}
               className="flex items-center gap-2.5 cursor-pointer min-w-0"
             >
-              <span className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-semibold whitespace-nowrap">
+              <span className="px-2 py-0.5 rounded bg-background/20 text-[11px] font-semibold whitespace-nowrap">
                 实时高危警报
               </span>
               <span className="font-medium truncate">{liveBannerAlert.summary}</span>
@@ -613,7 +613,7 @@ export const WorkspaceLayout: React.FC = () => {
             <button
               type="button"
               onClick={dismissBannerAlert}
-              className="p-1 hover:bg-white/20 rounded-md transition-colors shrink-0"
+              className="p-1 hover:bg-background/20 rounded-md transition-colors shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -643,7 +643,7 @@ export const WorkspaceLayout: React.FC = () => {
         subtitle="修改您的工作台显示姓名、个人头像或登录密码"
       >
         <form onSubmit={handleSaveMyProfile} className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3 flex-wrap">
+          <div className="p-3.5 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3 min-w-0">
               <Avatar
                 name={selfDisplayName || user?.display_name || user?.username || 'S'}
@@ -653,14 +653,14 @@ export const WorkspaceLayout: React.FC = () => {
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-[#0F172A] dark:text-white truncate">
+                  <span className="text-sm font-semibold text-foreground truncate">
                     {selfDisplayName || user?.display_name}
                   </span>
                   <Badge variant={user?.role === 'admin' ? 'amber' : 'blue'}>
                     {user?.role === 'admin' ? '超级管理员' : '业务坐席'}
                   </Badge>
                 </div>
-                <div className="text-xs font-mono text-[#64748B] truncate mt-0.5">
+                <div className="text-xs font-mono text-muted-foreground truncate mt-0.5">
                   @{user?.username}
                   {user?.group_name ? ` · ${user.group_name}` : ''}
                 </div>
@@ -695,7 +695,7 @@ export const WorkspaceLayout: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               个人显示姓名
             </label>
             <input
@@ -708,18 +708,18 @@ export const WorkspaceLayout: React.FC = () => {
             />
           </div>
 
-          <div className="pt-2 border-t border-[#E2E8F0] dark:border-[#222B3C] space-y-3.5">
+          <div className="pt-2 border-t border-border space-y-3.5">
             <div>
-              <div className="text-[13px] font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-[13px] font-semibold text-foreground">
                 修改登录密码
               </div>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 不修改密码请将以下密码项留空
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 当前原密码
               </label>
               <input
@@ -734,8 +734,8 @@ export const WorkspaceLayout: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                  设置新密码 <span className="text-xs font-normal text-[#94A3B8]">(≥6 位)</span>
+                <label className="block text-[13px] font-medium text-body">
+                  设置新密码 <span className="text-xs font-normal text-muted-soft">(≥6 位)</span>
                 </label>
                 <input
                   type="password"
@@ -747,7 +747,7 @@ export const WorkspaceLayout: React.FC = () => {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   确认新密码
                 </label>
                 <input

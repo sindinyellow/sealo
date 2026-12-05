@@ -42,14 +42,14 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="ui-card overflow-hidden">
-      <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-start justify-between flex-wrap gap-4">
+      <div className="px-6 py-4 border-b border-border flex items-start justify-between flex-wrap gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+              <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                 出站翻译交互与大模型接口
               </h2>
               <Badge variant={aiEnabled ? 'blue' : 'neutral'} dot>
@@ -61,7 +61,7 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
               配置统一收件箱的默认出站翻译交互模式，以及兼容 OpenAI / DeepSeek 协议的底层大模型服务接口。
             </p>
           </div>
@@ -73,7 +73,7 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
               type="button"
               disabled={saving}
               onClick={onReset}
-              className="h-[34px] px-3 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#0F172A] dark:hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="h-[34px] px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>放弃修改</span>
@@ -90,13 +90,13 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
         </div>
       </div>
 
-      <div className="divide-y divide-[#E2E8F0] dark:divide-[#222B3C]">
+      <div className="divide-y divide-border">
         <div className="p-6 flex items-center justify-between flex-wrap gap-4">
           <div className="space-y-1">
-            <div className="text-[14px] font-semibold text-[#0F172A] dark:text-white">
+            <div className="text-[14px] font-semibold text-foreground">
               收件箱默认出站翻译交互模式
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+            <p className="text-xs text-muted-foreground">
               大额报价与合同沟通建议选择「发前预览译文」，确保数字与交期零误译。
             </p>
           </div>
@@ -114,10 +114,10 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <div className="text-[14px] font-semibold text-[#0F172A] dark:text-white">
+              <div className="text-[14px] font-semibold text-foreground">
                 AI 双向实时翻译接口（兼容 OpenAI / DeepSeek 协议）
               </div>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+              <p className="text-xs text-muted-foreground">
                 未填写 API Key 时默认使用内置外贸演示引擎；填入真实密钥后自动切换大模型实时互译，并同时供 AI 自动回复与业务助理调用。
               </p>
             </div>
@@ -126,7 +126,7 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 接口地址 (Base URL)
               </label>
               <input
@@ -138,7 +138,7 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 模型名称 (Model)
               </label>
               <input
@@ -150,7 +150,7 @@ export const TranslationLlmSection: React.FC<TranslationLlmSectionProps> = ({
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 API Key（选填）
               </label>
               <input

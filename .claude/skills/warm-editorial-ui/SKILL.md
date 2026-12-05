@@ -17,6 +17,20 @@ description: Restyle or polish Sealo's web UI (web/src, React + Tailwind 3 + sha
 4. **检查清单**（见末尾）逐条过一遍；能跑的话 `cd web && pnpm build` 确认无类型/构建错误，并用 Playwright 截图亮/暗两种模式自查。
 5. 不改业务逻辑、不改文案含义、不改组件 props；只动样式和必要的结构包裹。
 
+## 已落地状态（2026-12 首次全量应用后）
+
+Token 层、`tailwind.config.js`、`index.css` 组件类（`.ui-card` / `.ui-float` / `.ui-input` / `.ui-btn-*` / `.ui-display` / `.ui-title`）已经是 Warm Editorial。**以 `web/src/index.css` 与 `web/tailwind.config.js` 中的实际值为准**，下文 Token 映射仅作参考。后续优化重点是组件层细节。
+
+应用场景下与原规范的几处取舍（保持一致）：
+- 多了一个 `--frame` token（`bg-frame`）：应用外框/侧栏底色（亮 `#f5f0e8`，暗比 background 更深）。主内容面板用 `bg-background`（canvas），原先的「白色面板」一律对应 `bg-background`，而不是 `bg-card`。
+- `bg-card`（#efe9de）留给真正的内容卡块：StatCard、登录卡、引导页右栏、己方聊天气泡、AI 回复块。
+- 颜色 token 都以 `hsl(var(--x) / <alpha-value>)` 定义，所以 `bg-primary/10`、`border-border/80` 这类透明度写法可用。
+- `.font-serif` 已全局设 `lining-nums`（Cormorant 默认旧式数字会把 0/1 显示成 O/I）。衬线数字若带 `tabular-nums`，需同时写 `lining-nums`。
+- **数据配色不是 UI 外观**：用户可选的分类色（`src/lib/dictionary.ts` 的 `DICT_COLOR_OPTIONS`）、状态色（emerald/amber/rose）保留原色相，不要并成珊瑚色，否则分类无法区分。
+- 头像用扁平暖色板（见 `Primitives.tsx` 的 `AVATAR_PALETTES`），不用渐变。
+- violet/purple 已统一成 teal（设计里的第二强调色）。
+- 深色"产品面"已用于：引导页产品预览、Copilot 代码块、Toast、Copilot 打开态按钮（暗色模式下改用 `dark:bg-accent`，否则与外框融为一体）。
+
 ## 核心原则
 
 - **奶油色画布，不用纯白、不用冷灰**。页面底 `canvas #faf9f5`，卡片/分区用更深一级的奶油色，而非白卡 + 阴影。
@@ -238,3 +252,11 @@ Cormorant Garamond 作为衬线替代时用 **500** 字重 + `-0.02em` 字距（
 - [ ] 卡片靠色块区分，阴影仅出现在浮层
 - [ ] `grep` 硬编码颜色无新增残留
 - [ ] `pnpm build` 通过；亮/暗模式截图自查
+- [ ] 分类/状态等数据配色仍可区分
+
+## 本地预览与截图
+
+1. `pnpm --dir web build` 后 `CGO_ENABLED=0 go build -o bin/sealo ./cmd/sealo`（dist 会被 embed，需先 build web；`web/dist/.keep` 要保留）。
+2. 在临时目录用 `SEALO_HTTP_ADDR=127.0.0.1:8080 SEALO_DATA_DIR=./data SEALO_DB_DSN=./data/sealo.db SEALO_WA_STORE_DSN=./data/wa_store.db SEALO_NO_BROWSER=1` 启动后端。
+3. `pnpm --dir web dev --host 127.0.0.1`（5173，已代理 `/api`）。
+4. 首次需 `POST /api/v1/bootstrap/init` 建管理员；登录后把 token 写入 `localStorage.sealo_auth_token`，主题写 `localStorage.sealo_theme = light|dark`，用侧栏 `nav button` 的文字切换面板逐一截图。

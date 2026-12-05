@@ -216,10 +216,10 @@ export const TeamSeatsPanel: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
-          <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+          <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground">
             团队成员坐席与权限隔离
           </h1>
           <Badge variant="neutral">在岗活跃 {activeCount} 人 · 不限坐席</Badge>
@@ -262,27 +262,27 @@ export const TeamSeatsPanel: React.FC = () => {
           </div>
 
           <div className="ui-card overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-4">
-              <span className="text-[14px] font-semibold text-[#0F172A] dark:text-white">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-4">
+              <span className="text-[14px] font-semibold text-foreground">
                 组织成员名录
               </span>
               <div className="relative w-60">
-                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-muted-soft absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="搜索姓名、账号或小组..."
-                  className="w-full h-8 pl-8 pr-3 text-xs rounded-lg border border-[#CBD5E1]/90 dark:border-[#2A3548] bg-[#F8FAFC] dark:bg-[#0D121D] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full h-8 pl-8 pr-3 text-xs rounded-lg border border-input/90 bg-secondary focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
 
-            <div className="divide-y divide-[#E2E8F0] dark:divide-[#222B3C]">
+            <div className="divide-y divide-border">
               {filtered.map((u) => (
                 <div
                   key={u.id}
-                  className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#F8FAFC]/70 dark:hover:bg-[#161F30] transition-colors"
+                  className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-secondary/70 transition-colors"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <button
@@ -299,7 +299,7 @@ export const TeamSeatsPanel: React.FC = () => {
                         online={u.is_active}
                       />
                       <span
-                        className={`absolute inset-0 rounded-xl bg-slate-900/55 text-white flex items-center justify-center transition-opacity pointer-events-none ${
+                        className={`absolute inset-0 rounded-xl bg-dark/55 text-white flex items-center justify-center transition-opacity pointer-events-none ${
                           uploadingUserId === u.id ? 'opacity-100' : 'opacity-0 group-hover/av:opacity-100'
                         }`}
                       >
@@ -312,10 +312,10 @@ export const TeamSeatsPanel: React.FC = () => {
                     </button>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-semibold text-[#0F172A] dark:text-white truncate">
+                        <span className="text-[14px] font-semibold text-foreground truncate">
                           {u.display_name}
                         </span>
-                        <span className="font-mono text-xs text-[#64748B]">@{u.username}</span>
+                        <span className="font-mono text-xs text-muted-foreground">@{u.username}</span>
                         {u.group_name && (
                           <Badge variant="neutral" className="!px-1.5 !py-0 !text-[11px]">
                             {u.group_name}
@@ -331,14 +331,14 @@ export const TeamSeatsPanel: React.FC = () => {
                             type="button"
                             onClick={() => handleResetAvatar(u)}
                             title="移除自定义上传头像，回退为绑定私号或字母头像"
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] text-[#64748B] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/35 transition-colors"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/35 transition-colors"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>恢复默认</span>
                           </button>
                         )}
                       </div>
-                      <div className="text-xs text-[#64748B] mt-0.5">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         {u.role === 'admin'
                           ? '可查阅全公司所有通道会话、客户真实号码与风控日志'
                           : '仅可访问本人名下客户会话，受全局脱敏策略管控'}
@@ -353,7 +353,7 @@ export const TeamSeatsPanel: React.FC = () => {
 
                     {u.id !== currentUser?.id ? (
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-[#64748B] w-10 text-right">
+                        <span className="text-xs text-muted-foreground w-10 text-right">
                           {u.is_active ? '在岗' : '已停用'}
                         </span>
                         <Switch
@@ -393,7 +393,7 @@ export const TeamSeatsPanel: React.FC = () => {
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 登录用户名
               </label>
               <input
@@ -408,7 +408,7 @@ export const TeamSeatsPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 成员真实姓名
               </label>
               <input
@@ -424,8 +424,8 @@ export const TeamSeatsPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                初始登录密码 <span className="text-xs font-normal text-[#94A3B8]">(≥6位)</span>
+              <label className="block text-[13px] font-medium text-body">
+                初始登录密码 <span className="text-xs font-normal text-muted-soft">(≥6位)</span>
               </label>
               <input
                 type="password"
@@ -438,7 +438,7 @@ export const TeamSeatsPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 角色与数据视野
               </label>
               <SelectField value={role} onChange={(e) => setRole(e.target.value as any)}>
@@ -450,8 +450,8 @@ export const TeamSeatsPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                所属销售小组 <span className="text-xs font-normal text-[#94A3B8]">（选填，用于归属树分组）</span>
+              <label className="block text-[13px] font-medium text-body">
+                所属销售小组 <span className="text-xs font-normal text-muted-soft">（选填，用于归属树分组）</span>
               </label>
               <input
                 type="text"
@@ -463,8 +463,8 @@ export const TeamSeatsPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                企业微信成员账号 <span className="text-xs font-normal text-[#94A3B8]">（WeCom UserID，选填）</span>
+              <label className="block text-[13px] font-medium text-body">
+                企业微信成员账号 <span className="text-xs font-normal text-muted-soft">（WeCom UserID，选填）</span>
               </label>
               <input
                 type="text"
@@ -504,7 +504,7 @@ export const TeamSeatsPanel: React.FC = () => {
       >
         {editingUser && (
           <form onSubmit={handleEditSubmit} className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3 flex-wrap">
+            <div className="p-3.5 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar
                   name={editDisplayName || editingUser.display_name || editingUser.username}
@@ -513,10 +513,10 @@ export const TeamSeatsPanel: React.FC = () => {
                   online={editingUser.id === currentUser?.id ? true : editIsActive}
                 />
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#0F172A] dark:text-white truncate">
+                  <div className="text-sm font-semibold text-foreground truncate">
                     {editDisplayName || editingUser.display_name}
                   </div>
-                  <div className="text-xs font-mono text-[#64748B] truncate">
+                  <div className="text-xs font-mono text-muted-foreground truncate">
                     @{editingUser.username} · ID #{editingUser.id}
                   </div>
                 </div>
@@ -551,8 +551,8 @@ export const TeamSeatsPanel: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                  登录用户名 <span className="text-xs font-normal text-[#94A3B8]">(不可含空格)</span>
+                <label className="block text-[13px] font-medium text-body">
+                  登录用户名 <span className="text-xs font-normal text-muted-soft">(不可含空格)</span>
                 </label>
                 <input
                   type="text"
@@ -565,7 +565,7 @@ export const TeamSeatsPanel: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   成员真实姓名
                 </label>
                 <input
@@ -581,7 +581,7 @@ export const TeamSeatsPanel: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   角色与数据视野
                 </label>
                 <SelectField
@@ -593,15 +593,15 @@ export const TeamSeatsPanel: React.FC = () => {
                   <option value="admin">超级管理员（全公司视野）</option>
                 </SelectField>
                 {editingUser.id === currentUser?.id && (
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-muted-foreground">
                     当前登录超管不可降级自身角色
                   </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                  所属销售小组 <span className="text-xs font-normal text-[#94A3B8]">（清空可移出分组）</span>
+                <label className="block text-[13px] font-medium text-body">
+                  所属销售小组 <span className="text-xs font-normal text-muted-soft">（清空可移出分组）</span>
                 </label>
                 <input
                   type="text"
@@ -615,8 +615,8 @@ export const TeamSeatsPanel: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                  重置登录密码 <span className="text-xs font-normal text-[#94A3B8]">(选填，留空不变)</span>
+                <label className="block text-[13px] font-medium text-body">
+                  重置登录密码 <span className="text-xs font-normal text-muted-soft">(选填，留空不变)</span>
                 </label>
                 <input
                   type="password"
@@ -629,8 +629,8 @@ export const TeamSeatsPanel: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
-                  企业微信成员账号 <span className="text-xs font-normal text-[#94A3B8]">(WeCom UserID)</span>
+                <label className="block text-[13px] font-medium text-body">
+                  企业微信成员账号 <span className="text-xs font-normal text-muted-soft">(WeCom UserID)</span>
                 </label>
                 <input
                   type="text"
@@ -642,12 +642,12 @@ export const TeamSeatsPanel: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-4">
+            <div className="px-3.5 py-2.5 rounded-xl bg-secondary border border-border flex items-center justify-between gap-4">
               <div>
-                <div className="text-[13px] font-medium text-[#0F172A] dark:text-white">
+                <div className="text-[13px] font-medium text-foreground">
                   账号在岗状态
                 </div>
-                <div className="text-[11.5px] text-[#64748B]">
+                <div className="text-[11.5px] text-muted-foreground">
                   {editingUser.id === currentUser?.id
                     ? '当前登录超管账号处于激活状态，不可停用自身'
                     : editIsActive

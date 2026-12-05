@@ -302,16 +302,16 @@ export const AlertsSimPanel: React.FC = () => {
       action: 'inbound_main_pn',
       title: '公共主号海外买家进线',
       desc: '模拟巴西采购商向公司官网主号发信，自动锁定归属源头并按轮询规则派单给坐席。',
-      icon: <MessageSquarePlus className="w-4 h-4 text-[#2563EB]" />,
-      tint: 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/40',
+      icon: <MessageSquarePlus className="w-4 h-4 text-primary" />,
+      tint: 'bg-accent',
     },
     {
       seq: '02',
       action: 'cross_channel_lid_merge',
       title: '隐私 LID 跨号无损合流',
       desc: '模拟同一买家继续添加业务员私号（携带匿名 @lid 标识），系统自动归并至同一时间轴。',
-      icon: <GitMerge className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
-      tint: 'bg-indigo-50 dark:bg-indigo-950/50',
+      icon: <GitMerge className="w-4 h-4 text-primary" />,
+      tint: 'bg-accent',
     },
     {
       seq: '03',
@@ -342,16 +342,16 @@ export const AlertsSimPanel: React.FC = () => {
       action: 'proxy_circuit_trip',
       title: '住宅代理异常触发硬熔断',
       desc: '模拟专属 Socks5 住宅代理断连，通道立即锁死挂起，严禁回退暴露宿主机原生 IP。',
-      icon: <ShieldBan className="w-4 h-4 text-violet-600 dark:text-violet-400" />,
-      tint: 'bg-violet-50 dark:bg-violet-950/50',
+      icon: <ShieldBan className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
+      tint: 'bg-teal-50 dark:bg-teal-950/50',
     },
     {
       seq: '07',
       action: 'wa_group_sync_and_shield',
       title: 'WhatsApp 客户项目群同步与群内防飞单',
       desc: '模拟巴西采购群多名海外成员进线、主私双号同群自动去重，以及员工手机在群内私发 USDT 触发秒级告警。',
-      icon: <MessageSquarePlus className="w-4 h-4 text-violet-600 dark:text-violet-400" />,
-      tint: 'bg-violet-50 dark:bg-violet-950/50',
+      icon: <MessageSquarePlus className="w-4 h-4 text-teal-600 dark:text-teal-400" />,
+      tint: 'bg-teal-50 dark:bg-teal-950/50',
     },
   ];
 
@@ -360,11 +360,11 @@ export const AlertsSimPanel: React.FC = () => {
   const activeNotifiers = notifiers.filter((n) => n.enabled).length;
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div>
-          <h1 className="text-[16px] font-semibold text-[#0F172A] dark:text-white">
+          <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground">
             Sealo Shield 防飞单风控盾与收款白名单
           </h1>
         </div>
@@ -376,7 +376,7 @@ export const AlertsSimPanel: React.FC = () => {
               onClick={() => setSandboxModalOpen(true)}
               className="ui-btn-secondary h-8.5 px-3.5 text-xs"
             >
-              <FlaskConical className="w-3.5 h-3.5 text-[#2563EB]" />
+              <FlaskConical className="w-3.5 h-3.5 text-primary" />
               <span>演练沙盘</span>
             </button>
           )}
@@ -469,11 +469,11 @@ export const AlertsSimPanel: React.FC = () => {
                       <Badge variant={al.severity === 'critical' ? 'rose' : 'amber'} dot>
                         {al.severity === 'critical' ? '最高危飞单 / 脱管警报' : '合规拦截记录'}
                       </Badge>
-                      <span className="font-mono text-xs text-[#94A3B8]">
+                      <span className="font-mono text-xs text-muted-soft">
                         {new Date(al.created_at).toLocaleString('zh-CN')}
                       </span>
                     </div>
-                    <p className="text-[13.5px] font-medium text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                    <p className="text-[13.5px] font-medium text-foreground leading-relaxed">
                       {al.summary}
                     </p>
                   </div>
@@ -498,10 +498,10 @@ export const AlertsSimPanel: React.FC = () => {
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                    <p className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                       当前无违规风控记录
                     </p>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-muted-foreground">
                       {enableSandboxSim
                         ? '全司外发话术与附件均符合收款白名单合规要求；如需测试拦截效果，可点击右上角「演练沙盘」'
                         : '全司外发话术与附件均符合收款白名单合规要求'}
@@ -515,8 +515,8 @@ export const AlertsSimPanel: React.FC = () => {
           {/* 子视图 2：官方收款白名单库 */}
           {subTab === 'whitelist' && (
             <div className="space-y-4">
-              <div className="ui-card p-4 bg-[#EFF6FF]/50 dark:bg-[#1E3A8A]/15 border-[#BFDBFE] dark:border-[#1E40AF] flex items-center justify-between flex-wrap gap-3">
-                <div className="text-xs text-[#1E3A8A] dark:text-[#93C5FD] leading-relaxed">
+              <div className="ui-card p-4 bg-accent/50 border-primary/40 flex items-center justify-between flex-wrap gap-3">
+                <div className="text-xs text-primary-active leading-relaxed">
                   <strong>白名单放行机制：</strong>凡列入下方白名单的对公银行尾号、官方 PayPal 邮箱、独立站域名与加密钱包均可正常发送；任何未登记的个人收款账号将在工作台被当场阻断，或在手机端发出 1 秒内触发高危报警。
                 </div>
                 <button
@@ -540,12 +540,12 @@ export const AlertsSimPanel: React.FC = () => {
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[14px] font-semibold text-[#0F172A] dark:text-white">
+                          <span className="text-[14px] font-semibold text-foreground">
                             {wl.label}
                           </span>
                           <Badge variant="neutral">{categoryLabels[wl.category]}</Badge>
                         </div>
-                        <div className="font-mono text-xs text-[#2563EB] dark:text-[#60A5FA] truncate">
+                        <div className="font-mono text-xs text-primary truncate">
                           {wl.pattern}
                         </div>
                       </div>
@@ -559,7 +559,7 @@ export const AlertsSimPanel: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleDeleteWhitelist(wl.id)}
-                          className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                          className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                           title="删除该账户"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -570,7 +570,7 @@ export const AlertsSimPanel: React.FC = () => {
                 </div>
               ) : (
                 <div className="ui-card p-12 text-center space-y-3">
-                  <p className="text-sm font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <p className="text-sm font-medium text-body">
                     暂未录入公司官方收款白名单
                   </p>
                   <button
@@ -589,8 +589,8 @@ export const AlertsSimPanel: React.FC = () => {
           {/* 子视图 3：外部实时告警推送 */}
           {subTab === 'notifiers' && (
             <div className="space-y-4">
-              <div className="ui-card p-4 bg-[#EFF6FF]/50 dark:bg-[#1E3A8A]/15 border-[#BFDBFE] dark:border-[#1E40AF] flex items-center justify-between flex-wrap gap-3">
-                <div className="text-xs text-[#1E3A8A] dark:text-[#93C5FD] leading-relaxed">
+              <div className="ui-card p-4 bg-accent/50 border-primary/40 flex items-center justify-between flex-wrap gap-3">
+                <div className="text-xs text-primary-active leading-relaxed">
                   <strong>7×24 小时离屏风控告警：</strong>当业务员在手机端退出关联设备、私发未报备收款方式或工作台触发防飞单拦截时，系统将在数秒内异步并发推送至管理员的<strong>企业微信 / 飞书 / 钉钉 / 自定义 Webhook</strong>，无需一直守在网页后台。
                 </div>
                 <button
@@ -619,7 +619,7 @@ export const AlertsSimPanel: React.FC = () => {
                           <div className="flex items-start justify-between gap-3">
                             <div className="space-y-1.5 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white truncate">
+                                <span className="text-[14.5px] font-semibold text-foreground truncate">
                                   {item.name}
                                 </span>
                                 <Badge variant={meta.badgeVariant}>{meta.label}</Badge>
@@ -628,8 +628,8 @@ export const AlertsSimPanel: React.FC = () => {
                                 </Badge>
                               </div>
 
-                              <div className="space-y-1 text-xs text-[#475569] dark:text-[#94A3B8]">
-                                <div className="font-mono text-xs text-[#2563EB] dark:text-[#60A5FA] truncate">
+                              <div className="space-y-1 text-xs text-body">
+                                <div className="font-mono text-xs text-primary truncate">
                                   {item.webhook_url_preview || '已配置 Webhook 地址'}
                                 </div>
                               </div>
@@ -684,18 +684,18 @@ export const AlertsSimPanel: React.FC = () => {
                               </div>
                             </div>
                           ) : (
-                            <div className="px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] text-xs text-[#64748B] dark:text-[#94A3B8]">
+                            <div className="px-3 py-2 rounded-lg bg-secondary border border-border text-xs text-muted-foreground">
                               尚未触发过真实推送，建议点击下方「发送测试」校验连通性
                             </div>
                           )}
                         </div>
 
-                        <div className="pt-3 border-t border-[#F1F5F9] dark:border-[#1E293B] flex items-center justify-between gap-2">
+                        <div className="pt-3 border-t border-border-soft flex items-center justify-between gap-2">
                           <button
                             type="button"
                             disabled={testing}
                             onClick={() => handleTestNotifier(item)}
-                            className="ui-btn-secondary h-8 px-3 text-xs hover:border-[#2563EB] hover:text-[#2563EB]"
+                            className="ui-btn-secondary h-8 px-3 text-xs hover:border-primary hover:text-primary"
                           >
                             {testing ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -718,7 +718,7 @@ export const AlertsSimPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteNotifier(item)}
-                              className="p-1.5 rounded-lg text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                              className="p-1.5 rounded-lg text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                               title="删除该推送通道"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -731,14 +731,14 @@ export const AlertsSimPanel: React.FC = () => {
                 </div>
               ) : (
                 <div className="ui-card p-14 text-center space-y-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
+                  <div className="w-11 h-11 rounded-2xl bg-accent text-primary flex items-center justify-center mx-auto">
                     <BellRing className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                    <p className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                       尚未接入外部实时告警机器人
                     </p>
-                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8] max-w-md mx-auto">
+                    <p className="text-xs text-muted-foreground max-w-md mx-auto">
                       支持一键接入企业微信、飞书、钉钉群机器人与自定义 Webhook，确保老板随时在手机端秒收飞单与脱管警报。
                     </p>
                   </div>
@@ -800,27 +800,27 @@ export const AlertsSimPanel: React.FC = () => {
                       >
                         {sc.icon}
                       </div>
-                      <span className="font-mono text-[11px] font-semibold text-[#94A3B8]">
+                      <span className="font-mono text-[11px] font-semibold text-muted-soft">
                         STEP {sc.seq}
                       </span>
                     </div>
                     <div className="space-y-1">
-                      <h4 className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white">
+                      <h4 className="text-[13.5px] font-semibold text-foreground">
                         {sc.title}
                       </h4>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
                         {sc.desc}
                       </p>
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-[#F1F5F9] dark:border-[#1E293B] flex items-center justify-between">
-                    <span className="text-[11px] text-[#94A3B8]">零封号风险</span>
+                  <div className="pt-2.5 border-t border-border-soft flex items-center justify-between">
+                    <span className="text-[11px] text-muted-soft">零封号风险</span>
                     <button
                       type="button"
                       disabled={runningAction !== ''}
                       onClick={() => runSim(sc.action)}
-                      className="ui-btn-secondary h-7.5 px-2.5 text-xs hover:border-[#2563EB] hover:text-[#2563EB]"
+                      className="ui-btn-secondary h-7.5 px-2.5 text-xs hover:border-primary hover:text-primary"
                     >
                       <Play className="w-3 h-3" />
                       <span>{busy ? '注入中...' : '触发演练'}</span>
@@ -842,7 +842,7 @@ export const AlertsSimPanel: React.FC = () => {
       >
         <form onSubmit={handleAddWhitelist} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               账户类别
             </label>
             <SelectField
@@ -857,7 +857,7 @@ export const AlertsSimPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               匹配特征值
             </label>
             <input
@@ -872,7 +872,7 @@ export const AlertsSimPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               账户备注名称
             </label>
             <input
@@ -911,7 +911,7 @@ export const AlertsSimPanel: React.FC = () => {
         <form onSubmit={handleSaveNotifier} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 渠道名称
               </label>
               <input
@@ -926,7 +926,7 @@ export const AlertsSimPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-[13px] font-medium text-body">
                 推送平台
               </label>
               <SelectField
@@ -942,7 +942,7 @@ export const AlertsSimPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               最低触发风险级别
             </label>
             <SelectField
@@ -956,7 +956,7 @@ export const AlertsSimPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               Webhook 推送地址
             </label>
             <input
@@ -976,7 +976,7 @@ export const AlertsSimPanel: React.FC = () => {
           {(nProvider === 'feishu' || nProvider === 'dingtalk' || nProvider === 'webhook') && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+                <label className="block text-[13px] font-medium text-body">
                   {nProvider === 'feishu'
                     ? '飞书签名校验 Secret（可选）'
                     : nProvider === 'dingtalk'
@@ -990,7 +990,7 @@ export const AlertsSimPanel: React.FC = () => {
                     className={`text-[11px] px-2 py-0.5 rounded border transition-colors ${
                       nClearSecret
                         ? 'border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
-                        : 'border-[#CBD5E1] text-[#64748B] hover:text-rose-600 dark:border-[#334155]'
+                        : 'border-input text-muted-foreground hover:text-rose-600'
                     }`}
                   >
                     {nClearSecret ? '保存时将清除原密钥' : '清除已有密钥'}
@@ -1013,7 +1013,7 @@ export const AlertsSimPanel: React.FC = () => {
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-[13px] font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-[13px] font-medium text-body">
               出口代理 Proxy URL（可选，支持 socks5:// 或 http(s)://）
             </label>
             <input
@@ -1026,7 +1026,7 @@ export const AlertsSimPanel: React.FC = () => {
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <span className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <span className="text-xs font-medium text-body">
               启用实时告警自动推送
             </span>
             <Switch checked={nEnabled} onChange={setNEnabled} label="启用此告警推送通道" />

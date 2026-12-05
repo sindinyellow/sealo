@@ -732,15 +732,15 @@ export const AICustomerServicePanel: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0D121D]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-secondary">
       {/* 顶栏 */}
-      <div className="h-[60px] px-7 border-b border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center justify-between gap-4 shrink-0">
+      <div className="h-[60px] px-7 border-b border-border bg-background flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[15.5px] font-semibold text-[#0F172A] dark:text-white truncate">
+            <h1 className="font-serif text-[22px] leading-none tracking-[-0.01em] font-normal text-foreground truncate">
               AI 智能客服与多语言知识库
             </h1>
           </div>
@@ -794,7 +794,7 @@ export const AICustomerServicePanel: React.FC = () => {
             />
             <div className="ui-card p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                <span className="text-xs font-medium text-muted-foreground">
                   多语言向量索引
                 </span>
                 {overview?.reindex?.running ? (
@@ -836,7 +836,7 @@ export const AICustomerServicePanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSubTab('policy')}
-                  className="ui-btn-secondary h-8 px-3 text-xs w-full justify-center text-[#2563EB]"
+                  className="ui-btn-secondary h-8 px-3 text-xs w-full justify-center text-primary"
                 >
                   <Cpu className="w-3.5 h-3.5" />
                   <span>去配置 BGE-M3 / Embedding</span>
@@ -849,8 +849,8 @@ export const AICustomerServicePanel: React.FC = () => {
           <div className="flex-1 flex gap-4 min-h-0 overflow-hidden">
             {/* 左侧分类目录 */}
             <div className="w-60 shrink-0 ui-card flex flex-col overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground">
                   知识分类目录
                 </span>
                 <button
@@ -861,7 +861,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     setCatColor('blue');
                     setCatModalOpen(true);
                   }}
-                  className="p-1 rounded-md text-[#2563EB] hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
+                  className="p-1 rounded-md text-primary hover:bg-accent transition-colors"
                   title="新建分类"
                 >
                   <FolderPlus className="w-4 h-4" />
@@ -874,8 +874,8 @@ export const AICustomerServicePanel: React.FC = () => {
                   onClick={() => setSelectedCategory('all')}
                   className={`w-full px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
                     selectedCategory === 'all'
-                      ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#93C5FD] font-semibold'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#192234]'
+                      ? 'bg-accent text-primary font-semibold'
+                      : 'text-body hover:bg-secondary'
                   }`}
                 >
                   <span>全部知识条目</span>
@@ -889,8 +889,8 @@ export const AICustomerServicePanel: React.FC = () => {
                       key={cat.id || cat.name}
                       className={`group flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
                         active
-                          ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#93C5FD] font-semibold'
-                          : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#192234]'
+                          ? 'bg-accent text-primary font-semibold'
+                          : 'text-body hover:bg-secondary'
                       }`}
                     >
                       <button
@@ -911,7 +911,7 @@ export const AICustomerServicePanel: React.FC = () => {
                                 setCatColor(cat.color || 'blue');
                                 setCatModalOpen(true);
                               }}
-                              className="p-1 rounded hover:bg-white/80 dark:hover:bg-[#0D121D] text-[#64748B] hover:text-[#2563EB]"
+                              className="p-1 rounded hover:bg-background/80 text-muted-foreground hover:text-primary"
                               title="重命名分类"
                             >
                               <Pencil className="w-3 h-3" />
@@ -920,7 +920,7 @@ export const AICustomerServicePanel: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteCategory(cat)}
-                                className="p-1 rounded hover:bg-white/80 dark:hover:bg-[#0D121D] text-[#64748B] hover:text-rose-600"
+                                className="p-1 rounded hover:bg-background/80 text-muted-foreground hover:text-rose-600"
                                 title="删除分类（条目归入默认分类）"
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -939,10 +939,10 @@ export const AICustomerServicePanel: React.FC = () => {
             {/* 右侧知识列表 */}
             <div className="flex-1 ui-card flex flex-col overflow-hidden min-w-0">
               {/* 工具栏 */}
-              <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3 flex-wrap">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap flex-1 min-w-[260px]">
                   <div className="relative flex-1 min-w-[180px] max-w-xs">
-                    <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-muted-soft absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -1023,17 +1023,17 @@ export const AICustomerServicePanel: React.FC = () => {
               </div>
 
               {/* 列表区 */}
-              <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#222B3C]">
+              <div className="flex-1 overflow-y-auto divide-y divide-border">
                 {items.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center p-10 text-center space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-[#2563EB] flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-2xl bg-accent text-primary flex items-center justify-center">
                       <BookOpen className="w-6 h-6" />
                     </div>
                     <div className="space-y-1 max-w-sm">
-                      <div className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                      <div className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                         当前分类暂无知识内容
                       </div>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      <p className="text-xs text-muted-foreground">
                         录入产品型号、MOQ 起订量、交期、售后质保 FAQ 或批量导入文档后，AI 智能客服将自动按多语言语义精准检索回答客户。
                       </p>
                     </div>
@@ -1062,7 +1062,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     return (
                       <div
                         key={it.id}
-                        className="px-4 py-3.5 hover:bg-[#F8FAFC]/80 dark:hover:bg-[#161F30]/60 transition-colors flex items-start gap-3"
+                        className="px-4 py-3.5 hover:bg-secondary/80 transition-colors flex items-start gap-3"
                       >
                         <input
                           type="checkbox"
@@ -1074,7 +1074,7 @@ export const AICustomerServicePanel: React.FC = () => {
                                 : prev.filter((id) => id !== it.id)
                             )
                           }
-                          className="mt-1 rounded border-[#CBD5E1] text-[#2563EB]"
+                          className="mt-1 rounded border-input text-primary"
                         />
 
                         <div className="flex-1 min-w-0 space-y-1.5">
@@ -1085,7 +1085,7 @@ export const AICustomerServicePanel: React.FC = () => {
                               </Badge>
                               <Badge variant="neutral">{it.category}</Badge>
                               {renderEmbedBadge(it)}
-                              <span className="text-[11px] font-mono text-[#64748B]">
+                              <span className="text-[11px] font-mono text-muted-foreground">
                                 {it.chunk_count} 分块 · 命中 {it.hit_count} 次
                               </span>
                             </div>
@@ -1094,7 +1094,7 @@ export const AICustomerServicePanel: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => openChunkInspector(it)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1] hover:bg-[#EEF2F6] dark:hover:bg-[#1E293B]"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-body hover:bg-secondary"
                                 title="查看分块切片明细"
                               >
                                 <Layers className="w-3 h-3" />
@@ -1103,7 +1103,7 @@ export const AICustomerServicePanel: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => openEditItem(it)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-[#2563EB] hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-primary hover:bg-accent"
                               >
                                 <Pencil className="w-3 h-3" />
                                 <span>编辑</span>
@@ -1111,7 +1111,7 @@ export const AICustomerServicePanel: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteItem(it)}
-                                className="p-1 rounded-md text-[#94A3B8] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                className="p-1 rounded-md text-muted-soft hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                                 title="删除条目"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1124,17 +1124,17 @@ export const AICustomerServicePanel: React.FC = () => {
                             </div>
                           </div>
 
-                          <div className="text-[13.5px] font-semibold text-[#0F172A] dark:text-white truncate">
+                          <div className="text-[13.5px] font-semibold text-foreground truncate">
                             {it.title}
                           </div>
-                          <p className="text-xs text-[#475569] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-body line-clamp-2 leading-relaxed">
                             {it.content}
                           </p>
 
                           {(it.keywords || it.embed_error) && (
                             <div className="flex items-center gap-2 flex-wrap pt-0.5">
                               {it.keywords && (
-                                <span className="text-[11px] text-[#64748B] font-mono">
+                                <span className="text-[11px] text-muted-foreground font-mono">
                                   关键词: {it.keywords}
                                 </span>
                               )}
@@ -1161,10 +1161,10 @@ export const AICustomerServicePanel: React.FC = () => {
         <div className="flex-1 flex gap-4 p-5 overflow-hidden min-h-0">
           {/* 左侧仿真聊天窗口 */}
           <div className="flex-1 ui-card flex flex-col overflow-hidden min-w-0">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3 flex-wrap">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2">
-                <MessageSquareText className="w-4 h-4 text-[#2563EB]" />
-                <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                <MessageSquareText className="w-4 h-4 text-primary" />
+                <span className="text-xs font-semibold text-foreground">
                   模拟海外买家多轮测试窗
                 </span>
               </div>
@@ -1212,17 +1212,17 @@ export const AICustomerServicePanel: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFC]/70 dark:bg-[#0B0F19]/60">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-secondary/70">
               {simTurns.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center">
                     <Bot className="w-6 h-6" />
                   </div>
                   <div className="space-y-1 max-w-md">
-                    <div className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                    <div className="font-serif text-[22px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                       立即测试定制客服的知识检索与多语言回复效果
                     </div>
-                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                    <p className="text-xs text-muted-foreground">
                       模拟真实 WhatsApp 买家发送外语或中文提问，右侧将实时展示多语言向量相似度、关键词混合得分与 AI 工具二次搜索轨迹（不会向真实客户发送消息）。
                     </p>
                   </div>
@@ -1232,7 +1232,7 @@ export const AICustomerServicePanel: React.FC = () => {
                         key={sq}
                         type="button"
                         onClick={() => handleRunPlayground(sq)}
-                        className="px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] text-[#334155] dark:text-[#CBD5E1] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors"
+                        className="px-3 py-1.5 rounded-lg text-xs bg-background border border-border text-body hover:border-primary hover:text-primary transition-colors"
                       >
                         {sq}
                       </button>
@@ -1250,15 +1250,15 @@ export const AICustomerServicePanel: React.FC = () => {
                     <div
                       className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed shadow-sm ${
                         t.direction === 'in'
-                          ? 'bg-white dark:bg-[#161F30] text-[#0F172A] dark:text-[#F1F5F9] border border-[#E2E8F0] dark:border-[#243045]'
+                          ? 'bg-background text-foreground border border-border'
                           : t.needHuman
                           ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800'
-                          : 'bg-[#2563EB] text-white'
+                          : 'bg-primary text-white'
                       }`}
                     >
                       <div className="whitespace-pre-wrap break-words">{t.content}</div>
                       {t.zhTranslation && !t.needHuman && (
-                        <div className="mt-2 pt-1.5 border-t border-white/20 text-[11.5px] opacity-90">
+                        <div className="mt-2 pt-1.5 border-t border-background/20 text-[11.5px] opacity-90">
                           中文译文：{t.zhTranslation}
                         </div>
                       )}
@@ -1287,7 +1287,7 @@ export const AICustomerServicePanel: React.FC = () => {
                 e.preventDefault();
                 handleRunPlayground();
               }}
-              className="p-3 border-t border-[#E2E8F0] dark:border-[#222B3C] bg-white dark:bg-[#121826] flex items-center gap-2"
+              className="p-3 border-t border-border bg-background flex items-center gap-2"
             >
               <input
                 type="text"
@@ -1309,32 +1309,32 @@ export const AICustomerServicePanel: React.FC = () => {
 
           {/* 右侧 RAG 命中与轨迹诊断面板 */}
           <div className="w-[400px] shrink-0 ui-card flex flex-col overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <span className="text-xs font-semibold text-foreground">
                 知识库命中与工具检索轨迹
               </span>
               {simMode && (
                 <div className="flex items-center gap-1.5">
                   <Badge variant={simMode === 'hybrid' ? 'emerald' : 'blue'}>{simMode}</Badge>
-                  <span className="font-mono text-[11px] text-[#64748B]">{simDuration}ms</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">{simDuration}ms</span>
                 </div>
               )}
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <div className="space-y-2">
-                <div className="text-[11.5px] font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                <div className="text-[11.5px] font-semibold text-body">
                   预召回命中条目 ({simHits.length})
                 </div>
                 {simHits.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-dashed border-[#E2E8F0] dark:border-[#222B3C] text-xs text-[#64748B] text-center">
+                  <div className="p-4 rounded-xl bg-secondary border border-dashed border-border text-xs text-muted-foreground text-center">
                     发送一条模拟买家消息，即可在此查看各知识条目的语义向量得分与词法匹配度。
                   </div>
                 ) : (
                   simHits.map((h) => (
                     <div
                       key={h.item_id}
-                      className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] space-y-1.5"
+                      className="p-3 rounded-xl bg-secondary border border-border space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -1345,14 +1345,14 @@ export const AICustomerServicePanel: React.FC = () => {
                           {(h.final_score * 100).toFixed(1)}%
                         </span>
                       </div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         {h.title}
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] flex items-center gap-3">
+                      <div className="text-[11px] font-mono text-muted-foreground flex items-center gap-3">
                         <span>语义向量: {(h.vector_score * 100).toFixed(1)}%</span>
                         <span>词法/SKU: {(h.lexical_score * 100).toFixed(1)}%</span>
                       </div>
-                      <div className="text-[11.5px] text-[#475569] dark:text-[#94A3B8] line-clamp-3 leading-relaxed pt-1 border-t border-[#E2E8F0]/70 dark:border-[#222B3C]">
+                      <div className="text-[11.5px] text-body line-clamp-3 leading-relaxed pt-1 border-t border-border/70">
                         {h.matched_chunk}
                       </div>
                     </div>
@@ -1361,28 +1361,28 @@ export const AICustomerServicePanel: React.FC = () => {
               </div>
 
               {simTraces.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#222B3C]">
-                  <div className="text-[11.5px] font-semibold text-[#334155] dark:text-[#CBD5E1]">
+                <div className="space-y-2 pt-2 border-t border-border">
+                  <div className="text-[11.5px] font-semibold text-body">
                     Agent 执行与工具补搜轨迹 ({simTraces.length})
                   </div>
                   {simTraces.map((tr, idx) => (
                     <div
                       key={`${tr.tool}-${idx}`}
-                      className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B0F19] border border-[#E2E8F0] dark:border-[#222B3C] space-y-1 text-[11px] font-mono"
+                      className="p-2.5 rounded-lg bg-secondary border border-border space-y-1 text-[11px] font-mono"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                        <span className="font-semibold text-primary">
                           {tr.tool}
                         </span>
-                        <span className="text-[#64748B]">{tr.duration_ms}ms</span>
+                        <span className="text-muted-foreground">{tr.duration_ms}ms</span>
                       </div>
                       {tr.args && (
-                        <div className="text-[#475569] dark:text-[#94A3B8] break-all">
+                        <div className="text-body break-all">
                           args: {tr.args}
                         </div>
                       )}
                       {tr.result_summary && (
-                        <div className="text-[#334155] dark:text-[#CBD5E1] break-all line-clamp-3">
+                        <div className="text-body break-all line-clamp-3">
                           res: {tr.result_summary}
                         </div>
                       )}
@@ -1401,16 +1401,16 @@ export const AICustomerServicePanel: React.FC = () => {
           <form onSubmit={handleSavePolicy} className="max-w-4xl mx-auto space-y-6">
             {/* 多语言向量模型配置 */}
             <div className="ui-card overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-4">
+              <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <Cpu className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                    <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                       多语言向量检索引擎 (Multilingual Embedding RAG)
                     </h2>
-                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                    <p className="text-xs text-muted-foreground">
                       支持跨语种语义对齐（葡语/西语/英语买家提问直接命中中文知识库）；未启用时自动降级关键词与 SKU 检索。
                     </p>
                   </div>
@@ -1424,7 +1424,7 @@ export const AICustomerServicePanel: React.FC = () => {
 
               <div className="p-6 space-y-4">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <span className="text-xs text-muted-foreground">
                     快捷填入常用多语言模型：
                   </span>
                   {EMBED_PRESETS.map((p) => (
@@ -1440,7 +1440,7 @@ export const AICustomerServicePanel: React.FC = () => {
                         });
                         setEmbedTestRes(null);
                       }}
-                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium bg-[#F1F5F9] dark:bg-[#161F30] text-[#334155] dark:text-[#CBD5E1] hover:bg-blue-50 hover:text-[#2563EB] dark:hover:bg-blue-950/50 transition-colors"
+                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium bg-secondary text-body hover:bg-accent hover:text-primary transition-colors"
                     >
                       {p.label}
                     </button>
@@ -1449,7 +1449,7 @@ export const AICustomerServicePanel: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       Embedding Base URL
                     </label>
                     <input
@@ -1463,7 +1463,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       Embedding 模型名
                     </label>
                     <input
@@ -1477,7 +1477,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       Embedding API Key（选填）
                     </label>
                     <input
@@ -1494,7 +1494,7 @@ export const AICustomerServicePanel: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       每次最多召回条目数 (Top-K: 1~12)
                     </label>
                     <input
@@ -1509,7 +1509,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       最低相似度阈值 (0.05~0.85)
                     </label>
                     <input
@@ -1558,16 +1558,16 @@ export const AICustomerServicePanel: React.FC = () => {
 
             {/* 客服人设与托管策略 */}
             <div className="ui-card overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-4">
+              <div className="px-6 py-4 border-b border-border flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#2563EB] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-accent text-primary flex items-center justify-center shrink-0">
                     <Sliders className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-[14.5px] font-semibold text-[#0F172A] dark:text-white">
+                    <h2 className="font-serif text-[19px] leading-tight tracking-[-0.01em] font-normal text-foreground">
                       自动回复策略、客服人设与提示词模板
                     </h2>
-                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                    <p className="text-xs text-muted-foreground">
                       对外自动回复严格与内部 CRM 查数工具物理隔离，且发送前强制经过 Sealo Shield 风控检测
                     </p>
                   </div>
@@ -1581,12 +1581,12 @@ export const AICustomerServicePanel: React.FC = () => {
 
               <div className="p-6 space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         新进线默认开启托管
                       </div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
                         新客户首次进线自动接待
                       </div>
                     </div>
@@ -1596,12 +1596,12 @@ export const AICustomerServicePanel: React.FC = () => {
                       label="新进线默认开启托管"
                     />
                   </div>
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         人工回复自动暂停
                       </div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
                         工作台/手机插话切回人工
                       </div>
                     </div>
@@ -1611,12 +1611,12 @@ export const AICustomerServicePanel: React.FC = () => {
                       label="人工回复自动暂停"
                     />
                   </div>
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         连发防抖聚合（秒）
                       </div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
                         合并连续消息后统一作答
                       </div>
                     </div>
@@ -1634,12 +1634,12 @@ export const AICustomerServicePanel: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         拟人短句与渐进式沟通
                       </div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
                         口语短句、禁列表并拆气泡
                       </div>
                     </div>
@@ -1649,12 +1649,12 @@ export const AICustomerServicePanel: React.FC = () => {
                       label="拟人短句与渐进式沟通"
                     />
                   </div>
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         单次最多气泡数
                       </div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
                         拆条上限，防刷屏也防长段落
                       </div>
                     </div>
@@ -1672,12 +1672,12 @@ export const AICustomerServicePanel: React.FC = () => {
                       <option value={4}>4 条</option>
                     </select>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl bg-secondary border border-border flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                      <div className="text-xs font-semibold text-foreground">
                         气泡停顿间隔 (ms)
                       </div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
                         拆多条气泡之间的打字节奏
                       </div>
                     </div>
@@ -1701,7 +1701,7 @@ export const AICustomerServicePanel: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       对外客服人设与语气 (Persona)
                     </label>
                     <textarea
@@ -1714,7 +1714,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       自动转人工边界规则 (Handoff Rules)
                     </label>
                     <textarea
@@ -1727,7 +1727,7 @@ export const AICustomerServicePanel: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                  <label className="block text-xs font-medium text-body">
                     全局常驻基础补充说明（可选，每次对话都会随检索结果一并注入）
                   </label>
                   <textarea
@@ -1741,7 +1741,7 @@ export const AICustomerServicePanel: React.FC = () => {
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                    <label className="block text-xs font-medium text-body">
                       系统提示词模板 (System Prompt)
                     </label>
                     <div className="flex items-center gap-2">
@@ -1776,7 +1776,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     </div>
                   </div>
                   {previewPromptMode ? (
-                    <pre className="w-full p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F19] border border-[#E2E8F0] dark:border-[#222B3C] font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap max-h-[260px] overflow-y-auto">
+                    <pre className="w-full p-3 rounded-xl bg-secondary border border-border font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap max-h-[260px] overflow-y-auto">
                       {renderPromptPreview()}
                     </pre>
                   ) : (
@@ -1793,7 +1793,7 @@ export const AICustomerServicePanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="px-6 py-4 bg-[#F8FAFC] dark:bg-[#0F1522] border-t border-[#E2E8F0] dark:border-[#222B3C] flex justify-end">
+              <div className="px-6 py-4 bg-secondary border-t border-border flex justify-end">
                 <button type="submit" disabled={savingPolicy} className="ui-btn-primary">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{savingPolicy ? '正在保存...' : '保存智能客服策略与向量配置'}</span>
@@ -1808,10 +1808,10 @@ export const AICustomerServicePanel: React.FC = () => {
       {subTab === 'logs' && (
         <div className="flex-1 flex flex-col overflow-hidden p-5 gap-4">
           <div className="ui-card flex-1 flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E2E8F0] dark:border-[#222B3C] flex items-center justify-between gap-3 flex-wrap">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2">
-                <ScrollText className="w-4 h-4 text-[#2563EB]" />
-                <span className="text-xs font-semibold text-[#0F172A] dark:text-white">
+                <ScrollText className="w-4 h-4 text-primary" />
+                <span className="text-xs font-semibold text-foreground">
                   AI 运行、知识召回与工具调用审计日志
                 </span>
               </div>
@@ -1838,9 +1838,9 @@ export const AICustomerServicePanel: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#222B3C]">
+            <div className="flex-1 overflow-y-auto divide-y divide-border">
               {runs.length === 0 ? (
-                <div className="p-10 text-center text-xs text-[#64748B]">暂无运行审计记录</div>
+                <div className="p-10 text-center text-xs text-muted-foreground">暂无运行审计记录</div>
               ) : (
                 runs.map((run) => {
                   const expanded = Boolean(expandedRunIds[run.id]);
@@ -1862,12 +1862,12 @@ export const AICustomerServicePanel: React.FC = () => {
                           >
                             {run.status}
                           </Badge>
-                          <span className="font-mono text-[11px] text-[#64748B]">
+                          <span className="font-mono text-[11px] text-muted-foreground">
                             {run.model_name} · {run.duration_ms}ms
                           </span>
                         </div>
                         <div className="flex items-center gap-2.5">
-                          <span className="text-[11px] text-[#94A3B8]">
+                          <span className="text-[11px] text-muted-soft">
                             {new Date(run.created_at).toLocaleString()}
                           </span>
                           <button
@@ -1875,7 +1875,7 @@ export const AICustomerServicePanel: React.FC = () => {
                             onClick={() =>
                               setExpandedRunIds((prev) => ({ ...prev, [run.id]: !prev[run.id] }))
                             }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F1F5F9] dark:bg-[#161F30] text-[#334155] dark:text-[#CBD5E1]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-secondary text-body"
                           >
                             {expanded ? (
                               <>
@@ -1891,23 +1891,23 @@ export const AICustomerServicePanel: React.FC = () => {
                           </button>
                         </div>
                       </div>
-                      <div className="text-[#334155] dark:text-[#CBD5E1] truncate">
+                      <div className="text-body truncate">
                         <span className="font-medium">输入：</span>
                         {run.input_summary}
                       </div>
-                      <div className="text-[#64748B] dark:text-[#94A3B8] truncate">
+                      <div className="text-muted-foreground truncate">
                         <span className="font-medium">输出：</span>
                         {run.output_summary}
                       </div>
 
                       {expanded && (
-                        <div className="mt-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0F19] border border-[#E2E8F0] dark:border-[#222B3C] space-y-2.5">
+                        <div className="mt-2 p-3 rounded-xl bg-secondary border border-border space-y-2.5">
                           {run.tool_calls_json && (
                             <div className="space-y-1">
                               <span className="text-[11px] font-semibold">
                                 知识检索与工具调用轨迹
                               </span>
-                              <pre className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] font-mono text-[11px] whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
+                              <pre className="p-2 rounded-lg bg-background border border-border font-mono text-[11px] whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
                                 {run.tool_calls_json}
                               </pre>
                             </div>
@@ -1922,13 +1922,13 @@ export const AICustomerServicePanel: React.FC = () => {
                                     navigator.clipboard?.writeText(run.system_prompt || '');
                                     toast.success('已复制 System Prompt');
                                   }}
-                                  className="inline-flex items-center gap-1 text-[11px] text-[#2563EB]"
+                                  className="inline-flex items-center gap-1 text-[11px] text-primary"
                                 >
                                   <Copy className="w-3 h-3" />
                                   <span>复制</span>
                                 </button>
                               </div>
-                              <pre className="p-2 rounded-lg bg-white dark:bg-[#121826] border border-[#E2E8F0] dark:border-[#222B3C] font-mono text-[11px] whitespace-pre-wrap break-words max-h-56 overflow-y-auto">
+                              <pre className="p-2 rounded-lg bg-background border border-border font-mono text-[11px] whitespace-pre-wrap break-words max-h-56 overflow-y-auto">
                                 {run.system_prompt}
                               </pre>
                             </div>
@@ -1964,14 +1964,14 @@ export const AICustomerServicePanel: React.FC = () => {
               ]}
             />
             <div className="flex items-center gap-2">
-              <span className="text-xs text-[#64748B]">立即启用</span>
+              <span className="text-xs text-muted-foreground">立即启用</span>
               <Switch checked={itemEnabled} onChange={setItemEnabled} label="启用知识" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 所属分类
               </label>
               <SelectField
@@ -1989,7 +1989,7 @@ export const AICustomerServicePanel: React.FC = () => {
               </SelectField>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 关键词 / SKU 型号（逗号分隔）
               </label>
               <input
@@ -2003,7 +2003,7 @@ export const AICustomerServicePanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               {itemType === 'faq' ? '标准问题 *' : '知识标题 *'}
             </label>
             <input
@@ -2022,7 +2022,7 @@ export const AICustomerServicePanel: React.FC = () => {
 
           {itemType === 'faq' && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 多语言相似问法 / 别名（选填，每行一条）
               </label>
               <textarea
@@ -2036,7 +2036,7 @@ export const AICustomerServicePanel: React.FC = () => {
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               {itemType === 'faq' ? '标准回复口径 / 答案正文 *' : '文档正文（支持 Markdown # / ## 章节） *'}
             </label>
             <textarea
@@ -2088,7 +2088,7 @@ export const AICustomerServicePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => downloadImportTemplate('csv')}
-                className="inline-flex items-center gap-1 text-xs text-[#2563EB] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>CSV 模板</span>
@@ -2096,7 +2096,7 @@ export const AICustomerServicePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => downloadImportTemplate('md')}
-                className="inline-flex items-center gap-1 text-xs text-[#2563EB] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>MD 模板</span>
@@ -2105,7 +2105,7 @@ export const AICustomerServicePanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               默认归入分类（未在文件中指定分类时生效）
             </label>
             <SelectField
@@ -2122,14 +2122,14 @@ export const AICustomerServicePanel: React.FC = () => {
 
           {importMode === 'file' ? (
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+              <label className="block text-xs font-medium text-body">
                 选择知识文件（最大 5MB）
               </label>
               <input
                 type="file"
                 accept=".csv,.md,.markdown,.txt"
                 onChange={(e) => setImportFile(e.target.files?.[0] || null)}
-                className="block w-full text-xs text-[#475569] file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EFF6FF] file:text-[#2563EB] hover:file:bg-blue-100"
+                className="block w-full text-xs text-body file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-accent file:text-primary hover:file:bg-accent"
               />
             </div>
           ) : (
@@ -2181,7 +2181,7 @@ export const AICustomerServicePanel: React.FC = () => {
       >
         <form onSubmit={handleSaveCategory} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+            <label className="block text-xs font-medium text-body">
               分类名称
             </label>
             <input
@@ -2219,16 +2219,16 @@ export const AICustomerServicePanel: React.FC = () => {
       >
         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
           {loadingChunks ? (
-            <div className="p-6 text-center text-xs text-[#64748B]">加载切片数据中...</div>
+            <div className="p-6 text-center text-xs text-muted-foreground">加载切片数据中...</div>
           ) : inspectingChunks.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#64748B]">暂无分块数据</div>
+            <div className="p-6 text-center text-xs text-muted-foreground">暂无分块数据</div>
           ) : (
             inspectingChunks.map((ch) => (
               <div
                 key={ch.id}
-                className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0D121D] border border-[#E2E8F0] dark:border-[#222B3C] space-y-1.5"
+                className="p-3 rounded-xl bg-secondary border border-border space-y-1.5"
               >
-                <div className="flex items-center justify-between text-[11px] font-mono text-[#64748B]">
+                <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
                   <span>
                     Chunk #{ch.chunk_index} · 约 {ch.token_estimate} tokens
                   </span>
@@ -2240,7 +2240,7 @@ export const AICustomerServicePanel: React.FC = () => {
                     <Badge variant="neutral">仅词法</Badge>
                   )}
                 </div>
-                <pre className="text-xs font-sans text-[#0F172A] dark:text-[#E2E8F0] whitespace-pre-wrap break-words leading-relaxed">
+                <pre className="text-xs font-sans text-foreground whitespace-pre-wrap break-words leading-relaxed">
                   {ch.chunk_text}
                 </pre>
               </div>

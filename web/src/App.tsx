@@ -15,7 +15,7 @@ export const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3.5 bg-[#F3F5F9] dark:bg-[#0B0F19] text-[#64748B]">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3.5 bg-frame text-muted-foreground">
         <SealoMark className="w-10 h-10 animate-pulse" />
         <span className="text-[13px] font-medium">正在连接 Sealo 工作空间...</span>
       </div>
